@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import InterviewHUD from '../src/components/interview-glow-up/InterviewHUD';
 import PacketSection from '../src/components/interview-glow-up/PacketSection';
 import StoriesSection from '../src/components/interview-glow-up/StoriesSection';
 import VaultSection from '../src/components/interview-glow-up/VaultSection';
@@ -133,4 +134,79 @@ it('reports general question disclosure state across collapse, cancel and reopen
     'false'
   );
   expect(screen.queryByRole('button', { name: questionName })).toBeNull();
+});
+
+const hudStory: Story = {
+  id: 'hud-story',
+  trigger: 'Capstone scraper',
+  primarySkillId: 'communication',
+  otherSkillIds: [],
+  hook: '',
+  proofSnippet: '',
+  play: 'Built the pipeline when the plan broke.',
+  proof: '',
+  confidence: 60,
+  readiness: 'solid',
+  questionPrompts: [],
+  tags: [],
+  createdAt: 1000,
+  updatedAt: 1000,
+};
+const hudPacket: InterviewPacket = { ...packet, topStoryIds: [hudStory.id] };
+
+it('opens and closes HUD search from a button, with a named search box', () => {
+  render(<InterviewHUD packet={hudPacket} stories={[hudStory]} role={role} onClose={vi.fn()} />);
+  const toggle = screen.getByRole('button', { name: 'Search these stories' });
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('textbox')).toBeNull();
+
+  // Space on the focused button is the button's own, not the HUD's "open search".
+  toggle.focus();
+  expect(fireEvent.keyDown(toggle, { key: ' ' })).toBe(true);
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  const box = screen.getByRole('textbox', { name: 'Search these stories' });
+  expect(box).toHaveFocus();
+  fireEvent.change(box, { target: { value: 'nothing matches this' } });
+  expect(screen.queryByRole('button', { name: /Capstone scraper/ })).toBeNull();
+
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(screen.getByRole('button', { name: /Capstone scraper/ })).toBeInTheDocument();
+  // A click does not focus a button in Safari; focus must still land on it.
+  expect(toggle).toHaveFocus();
+
+  fireEvent.click(toggle);
+  expect(screen.getByRole('textbox', { name: 'Search these stories' })).toHaveValue('');
+});
+
+it('unwinds Escape: search, then the open story, then the HUD', () => {
+  const onClose = vi.fn();
+  render(<InterviewHUD packet={hudPacket} stories={[hudStory]} role={role} onClose={onClose} />);
+  const dialog = screen.getByRole('dialog');
+  const story = screen.getByRole('button', { name: /Capstone scraper/ });
+  fireEvent.click(story);
+  expect(story).toHaveAttribute('aria-expanded', 'true');
+  dialog.focus();
+  fireEvent.keyDown(dialog, { key: ' ' });
+  const box = screen.getByPlaceholderText(/Search stories/);
+  expect(box).toHaveFocus();
+  fireEvent.change(box, { target: { value: 'capstone' } });
+
+  fireEvent.keyDown(box, { key: 'Escape' });
+  expect(onClose).not.toHaveBeenCalled();
+  expect(screen.queryByPlaceholderText(/Search stories/)).toBeNull();
+  expect(story).toHaveAttribute('aria-expanded', 'true');
+  expect(dialog).toHaveFocus();
+
+  fireEvent.keyDown(dialog, { key: 'Escape' });
+  expect(onClose).not.toHaveBeenCalled();
+  expect(story).toHaveAttribute('aria-expanded', 'false');
+  expect(dialog).toContainElement(document.activeElement as HTMLElement);
+
+  fireEvent.keyDown(dialog, { key: 'Escape' });
+  expect(onClose).toHaveBeenCalledTimes(1);
 });

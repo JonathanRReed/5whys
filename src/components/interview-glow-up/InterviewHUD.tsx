@@ -119,16 +119,16 @@ export default function InterviewHUD({
     }
   }, [searchOpen]);
 
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setSearchQuery('');
+  };
+
   // Keyboard handling
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Ignore if typing in input
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
-        if (e.key === 'Escape') {
-          setSearchOpen(false);
-          setSearchQuery('');
-          containerRef.current?.focus();
-        }
         return;
       }
       // A focused button, link, or toggle activates itself on Enter and
@@ -145,18 +145,6 @@ export default function InterviewHUD({
         case ' ':
           e.preventDefault();
           setSearchOpen(true);
-          break;
-        case 'Escape':
-          // Escape unwinds search, then an expanded story. Radix closes the
-          // dialog itself once there is nothing left to unwind.
-          if (searchOpen) {
-            e.stopPropagation();
-            setSearchOpen(false);
-            setSearchQuery('');
-          } else if (expandedId) {
-            e.stopPropagation();
-            setExpandedId(null);
-          }
           break;
         case 'ArrowUp':
           e.preventDefault();
@@ -186,7 +174,7 @@ export default function InterviewHUD({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [searchOpen, expandedId, displayStories, selectedIndex, panicMode]);
+  }, [expandedId, displayStories, selectedIndex, panicMode]);
 
   // Keep selected index in bounds
   React.useEffect(() => {
@@ -210,13 +198,26 @@ export default function InterviewHUD({
           event.preventDefault();
           containerRef.current?.focus();
         }}
+        // Escape unwinds search, then an expanded story, and only then lets
+        // Radix close the HUD. Radix hears Escape before any window listener.
+        onEscapeKeyDown={(event) => {
+          if (searchOpen) {
+            event.preventDefault();
+            // Move focus before the search box unmounts, or it drops to body.
+            containerRef.current?.focus();
+            closeSearch();
+          } else if (expandedId) {
+            event.preventDefault();
+            setExpandedId(null);
+          }
+        }}
         className="flex h-dvh max-h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 bg-background p-0 text-foreground shadow-none top-0 left-0 sm:max-w-none print:relative print:h-auto print:max-h-none print:overflow-visible print:bg-white print:text-black"
       >
         <DialogTitle className="sr-only">
           One-screen cheat sheet (HUD) for {roleHeading(role)}
         </DialogTitle>
         {/* Top Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/40 bg-card px-6 py-4 print:bg-gray-100 print:border-gray-300">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 bg-card px-6 py-4 print:bg-gray-100 print:border-gray-300">
           <div className="flex items-center gap-4">
             <button
               type="button"
@@ -257,6 +258,23 @@ export default function InterviewHUD({
           >
             Rehearse these questions
           </a>
+          <button
+            type="button"
+            aria-expanded={searchOpen}
+            onClick={(event) => {
+              if (searchOpen) {
+                // Safari does not focus a clicked button. Hold focus here so
+                // it does not drop to the top of the HUD when the box unmounts.
+                event.currentTarget.focus();
+                closeSearch();
+              } else {
+                setSearchOpen(true);
+              }
+            }}
+            className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-border/50 px-3 text-sm text-muted-foreground hover:bg-overlay/25 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-iris print:hidden"
+          >
+            Search these stories
+          </button>
           {onPrint && (
             <button
               type="button"
@@ -286,6 +304,7 @@ export default function InterviewHUD({
                 <input
                   ref={searchInputRef}
                   type="text"
+                  aria-label="Search these stories"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search stories by skill, keyword..."
