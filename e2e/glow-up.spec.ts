@@ -72,6 +72,15 @@ test('a job is decoded, a story is built into the packet, and the HUD opens abov
     return el.contains(target);
   });
   expect(hitTest).toBe(true);
+  // Search opens from a button, and the first Escape closes only the search.
+  const searchToggle = dialog.getByRole('button', { name: 'Search these stories' });
+  await searchToggle.click();
+  await expect(searchToggle).toHaveAttribute('aria-expanded', 'true');
+  await dialog.getByRole('textbox', { name: 'Search these stories' }).fill('Capstone');
+  await page.keyboard.press('Escape');
+  await expect(dialog.getByRole('textbox', { name: 'Search these stories' })).toHaveCount(0);
+  await expect(searchToggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 
