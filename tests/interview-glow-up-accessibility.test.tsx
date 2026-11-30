@@ -176,6 +176,8 @@ it('opens and closes HUD search from a button, with a named search box', () => {
   expect(toggle).toHaveAttribute('aria-expanded', 'false');
   expect(screen.queryByRole('textbox')).toBeNull();
   expect(screen.getByRole('button', { name: /Capstone scraper/ })).toBeInTheDocument();
+  // A click does not focus a button in Safari; focus must still land on it.
+  expect(toggle).toHaveFocus();
 
   fireEvent.click(toggle);
   expect(screen.getByRole('textbox', { name: 'Search these stories' })).toHaveValue('');

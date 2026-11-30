@@ -217,7 +217,7 @@ export default function InterviewHUD({
           One-screen cheat sheet (HUD) for {roleHeading(role)}
         </DialogTitle>
         {/* Top Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/40 bg-card px-6 py-4 print:bg-gray-100 print:border-gray-300">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 bg-card px-6 py-4 print:bg-gray-100 print:border-gray-300">
           <div className="flex items-center gap-4">
             <button
               type="button"
@@ -261,8 +261,17 @@ export default function InterviewHUD({
           <button
             type="button"
             aria-expanded={searchOpen}
-            onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
-            className="mx-2 inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-border/50 px-3 text-sm text-muted-foreground hover:bg-overlay/25 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-iris print:hidden"
+            onClick={(event) => {
+              if (searchOpen) {
+                // Safari does not focus a clicked button. Hold focus here so
+                // it does not drop to the top of the HUD when the box unmounts.
+                event.currentTarget.focus();
+                closeSearch();
+              } else {
+                setSearchOpen(true);
+              }
+            }}
+            className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-border/50 px-3 text-sm text-muted-foreground hover:bg-overlay/25 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-iris print:hidden"
           >
             Search these stories
           </button>
