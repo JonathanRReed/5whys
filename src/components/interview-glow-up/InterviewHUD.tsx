@@ -140,7 +140,6 @@ export default function InterviewHUD({
       ) {
         return;
       }
-
       switch (e.key) {
         case ' ':
           e.preventDefault();
@@ -166,6 +165,8 @@ export default function InterviewHUD({
           break;
         case 'p':
         case 'P':
+          // Ctrl+P and Cmd+P print; leave them to the browser.
+          if (e.ctrlKey || e.metaKey) break;
           e.preventDefault();
           setPanicMode(!panicMode);
           break;
@@ -218,7 +219,7 @@ export default function InterviewHUD({
         </DialogTitle>
         {/* Top Bar */}
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 bg-card px-6 py-4 print:bg-gray-100 print:border-gray-300">
-          <div className="flex items-center gap-4">
+          <div className="flex min-w-0 items-center gap-4">
             <button
               type="button"
               onClick={onClose}
@@ -236,15 +237,15 @@ export default function InterviewHUD({
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
-            <div>
+            <div className="min-w-0">
               <h1 className="text-lg font-bold text-foreground print:text-black">
                 {roleHeading(role)}
               </h1>
-              <div className="mt-1 flex gap-2">
+              <div className="mt-1 flex flex-wrap gap-2">
                 {keywords.map((kw, i) => (
                   <span
                     key={i}
-                    className="rounded-full bg-iris/20 px-2 py-0.5 text-xs font-medium text-iris print:bg-gray-100 print:text-gray-800"
+                    className="wrap-anywhere rounded-full bg-iris/20 px-2 py-0.5 text-xs font-medium text-iris print:bg-gray-100 print:text-gray-800"
                   >
                     {kw}
                   </span>
@@ -290,7 +291,7 @@ export default function InterviewHUD({
             <kbd className="rounded bg-overlay/25 px-2 py-0.5">↑↓</kbd> Navigate
             <kbd className="rounded bg-overlay/25 px-2 py-0.5">Enter</kbd> Expand
             <kbd className="rounded bg-overlay/25 px-2 py-0.5">P</kbd> Fallback story
-            <kbd className="rounded bg-overlay/25 px-2 py-0.5">Esc</kbd> Close
+            <kbd className="rounded bg-overlay/25 px-2 py-0.5">Esc</kbd> Back
           </div>
         </header>
 
@@ -329,6 +330,17 @@ export default function InterviewHUD({
                 <div className="mb-2 flex flex-wrap items-center gap-2">
                   <WarningIcon className="h-6 w-6 text-destructive" />
                   <span className="text-lg font-bold text-destructive">Fallback story</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      // Move focus before this panel unmounts, or it drops to body.
+                      containerRef.current?.focus();
+                      setPanicMode(false);
+                    }}
+                    className="ml-auto inline-flex min-h-9 shrink-0 items-center rounded-lg border border-destructive/40 px-3 text-sm text-destructive hover:bg-destructive/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-destructive print:hidden"
+                  >
+                    Hide
+                  </button>
                 </div>
                 <p className="text-lg leading-relaxed text-foreground">{packet.panicAnswer}</p>
               </div>

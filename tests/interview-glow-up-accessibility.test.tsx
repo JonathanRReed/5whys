@@ -210,3 +210,47 @@ it('unwinds Escape: search, then the open story, then the HUD', () => {
   fireEvent.keyDown(dialog, { key: 'Escape' });
   expect(onClose).toHaveBeenCalledTimes(1);
 });
+
+const fallbackPacket: InterviewPacket = {
+  ...hudPacket,
+  panicAnswer: 'The capstone demo that broke an hour before the deadline.',
+};
+
+it('opens the fallback story from a tap and hides it again without a keyboard', () => {
+  render(
+    <InterviewHUD packet={fallbackPacket} stories={[hudStory]} role={role} onClose={vi.fn()} />
+  );
+  const dialog = screen.getByRole('dialog');
+  fireEvent.click(screen.getByRole('button', { name: /fallback story/ }));
+  expect(screen.getByText(fallbackPacket.panicAnswer as string)).toBeInTheDocument();
+
+  const hide = screen.getByRole('button', { name: 'Hide' });
+  hide.focus();
+  fireEvent.click(hide);
+  expect(screen.queryByText(fallbackPacket.panicAnswer as string)).toBeNull();
+  // The panel is gone; focus must stay inside the HUD so its shortcuts still work.
+  expect(dialog).toHaveFocus();
+  expect(screen.getByRole('button', { name: /fallback story/ })).toBeInTheDocument();
+});
+
+it('leaves Ctrl+P and Cmd+P to the browser instead of toggling the fallback story', () => {
+  render(
+    <InterviewHUD packet={fallbackPacket} stories={[hudStory]} role={role} onClose={vi.fn()} />
+  );
+  const dialog = screen.getByRole('dialog');
+  dialog.focus();
+  // fireEvent returns false when a handler called preventDefault.
+  expect(fireEvent.keyDown(dialog, { key: 'p', metaKey: true })).toBe(true);
+  expect(fireEvent.keyDown(dialog, { key: 'p', ctrlKey: true })).toBe(true);
+  expect(screen.queryByText(fallbackPacket.panicAnswer as string)).toBeNull();
+
+  expect(fireEvent.keyDown(dialog, { key: 'p' })).toBe(false);
+  expect(screen.getByText(fallbackPacket.panicAnswer as string)).toBeInTheDocument();
+});
+
+it('says Escape goes back, since it only closes the HUD from the top level', () => {
+  render(<InterviewHUD packet={hudPacket} stories={[hudStory]} role={role} onClose={vi.fn()} />);
+  const legend = screen.getByText('Esc').parentElement as HTMLElement;
+  expect(legend).toHaveTextContent('Esc Back');
+  expect(legend).not.toHaveTextContent('Esc Close');
+});
