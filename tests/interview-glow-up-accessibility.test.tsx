@@ -224,7 +224,9 @@ it('opens the fallback story from a tap and hides it again without a keyboard', 
   fireEvent.click(screen.getByRole('button', { name: /fallback story/ }));
   expect(screen.getByText(fallbackPacket.panicAnswer as string)).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Hide' }));
+  const hide = screen.getByRole('button', { name: 'Hide' });
+  hide.focus();
+  fireEvent.click(hide);
   expect(screen.queryByText(fallbackPacket.panicAnswer as string)).toBeNull();
   // The panel is gone; focus must stay inside the HUD so its shortcuts still work.
   expect(dialog).toHaveFocus();

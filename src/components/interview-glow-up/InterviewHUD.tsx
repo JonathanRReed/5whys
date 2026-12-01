@@ -140,9 +140,6 @@ export default function InterviewHUD({
       ) {
         return;
       }
-      // Ctrl or Cmd with a letter belongs to the browser (Cmd+P prints).
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-
       switch (e.key) {
         case ' ':
           e.preventDefault();
@@ -168,6 +165,8 @@ export default function InterviewHUD({
           break;
         case 'p':
         case 'P':
+          // Ctrl+P and Cmd+P print; leave them to the browser.
+          if (e.ctrlKey || e.metaKey) break;
           e.preventDefault();
           setPanicMode(!panicMode);
           break;
@@ -246,7 +245,7 @@ export default function InterviewHUD({
                 {keywords.map((kw, i) => (
                   <span
                     key={i}
-                    className="rounded-full bg-iris/20 px-2 py-0.5 text-xs font-medium text-iris print:bg-gray-100 print:text-gray-800"
+                    className="wrap-anywhere rounded-full bg-iris/20 px-2 py-0.5 text-xs font-medium text-iris print:bg-gray-100 print:text-gray-800"
                   >
                     {kw}
                   </span>
