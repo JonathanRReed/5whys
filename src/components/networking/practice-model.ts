@@ -4,6 +4,7 @@
  * visitor is on, and prompts built from the application in focus. No
  * storage, no React, so each rule can be tested on its own.
  */
+import scenarioData from '../../data/networking-scenarios.json';
 import { midSentence } from '../career-5whys/shared';
 import type { Scenario } from './useNetworkingPractice';
 
@@ -136,6 +137,9 @@ export const MORE_SCENARIOS: Scenario[] = [
 ];
 
 /** A written scenario is read on a screen, not heard. */
+/** Every scenario the chooser offers, in its order. Copy that counts them reads this list. */
+export const ALL_SCENARIOS: Scenario[] = [...(scenarioData as Scenario[]), ...MORE_SCENARIOS];
+
 export function isWritten(scenario: Pick<Scenario, 'mode'> | undefined): boolean {
   return scenario?.mode === 'Written outreach';
 }

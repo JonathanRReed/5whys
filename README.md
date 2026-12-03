@@ -1,8 +1,12 @@
 # 5 Whys Career Studio
 
+Live at [5whys.jonathanrreed.com](https://5whys.jonathanrreed.com/).
+
+![The home page in the Night theme](docs/home-night.png)
+
 Six browser-based career tools by Jonathan R. Reed, for students and people changing careers. Work through a career decision, improve a resume, practice an introduction, prepare for an interview, take one job posting from decoding to a sent application, and put an offer into plain terms.
 
-Everything you write stays on your device: `localStorage` for small data, IndexedDB for recordings and your resume file. The site has no accounts, sets no cookies, loads no analytics script, and makes no third-party requests. Export everything from the dashboard to move it to another device. Hosting is disclosed on the site's privacy and subprocessors pages.
+Everything you write stays on your device: `localStorage` for small data, IndexedDB for recordings and your resume file. The site has no accounts, sets no cookies, loads no analytics script, and makes no third-party requests. The dashboard exports your work as one file to move to another device. Recordings, the original resume file you uploaded, and downloaded models are not included, and the export says so. Hosting is disclosed on the site's privacy and subprocessors pages.
 
 ## Tools
 
@@ -10,10 +14,10 @@ Everything you write stays on your device: `localStorage` for small data, Indexe
 | --- | --- |
 | Career 5 Whys, `/career/` | Work through five questions on a Career Path or Interest Path. Choose which answer is the real reason, and save it with a next step. |
 | The Resume Game, `/resume-game/` | Score achievement lines for action, result, and measurement, and rewrite weak ones. Upload a PDF or Word file to see it the way a parser reads it, repair what breaks, and export a clean copy. Match the resume against a posting, requirement by requirement. There is no "ATS score". |
-| Networking Practice, `/networking-practice/` | Choose from twelve scenarios, draft an introduction, practice with a timer, record a rep and play it back, and save a self-rating. |
+| Networking Practice, `/networking-practice/` | Choose from 14 scenarios, draft an introduction, practice with a timer, record a rep and play it back, and save a self-rating. |
 | Interview Glow Up, `/interview-glow-up/` | Identify skills in a job posting, prepare supporting stories, and rehearse likely questions out loud or in writing in the Rehearsal Room. Stories have three readiness states, not a score. |
 | Application Desk, `/application/` | One posting, six stations: decode it, mark where you stand on each requirement, write two bullets, tailor the resume, draft the letter and messages, and check it before you send. |
-| Pay, `/pay/` | Look up a job title and put an offer into hourly, weekly, and yearly terms. |
+| Pay, `/pay/` | Put an offer into hourly, weekly, and yearly terms. |
 
 Start at `/start/` to save a career profile for tool defaults. `/dashboard/` tracks applications, shows desk progress and dated steps, measures what is stored on the device, and provides the export. Every tool has a guided mode (`?guide=1`) that walks a first-timer through it.
 

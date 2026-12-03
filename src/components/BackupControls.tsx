@@ -59,6 +59,8 @@ function describe(summary: BackupSummary, stores: StudioBackup['stores']): strin
     ['interview-glow-up-data', !summary.stories, 'your interview preparation'],
     ['career-applications', !summary.applications, 'your application list'],
     ['career-application-desk', !summary.applicationDesks, 'your desk work'],
+    ['career-tools-path', true, 'the path you started'],
+    ['career-tools-guides', true, 'your guide progress'],
   ];
   for (const [key, include, label] of otherStores) {
     if (include && stores[key] !== undefined) parts.push(label);
@@ -114,7 +116,14 @@ export default function BackupControls({ onRestored, className }: Props) {
   }, []);
 
   const handleExport = async () => {
-    const backup = await downloadBackup();
+    let backup: StudioBackup;
+    try {
+      backup = await downloadBackup();
+    } catch (err) {
+      setStatus(null);
+      setError(err instanceof Error ? err.message : 'Could not export your work.');
+      return;
+    }
     setExclusions(describeExclusions(await backupExclusions()));
     setError(null);
     setStatus(
@@ -183,7 +192,7 @@ export default function BackupControls({ onRestored, className }: Props) {
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             The file holds everything you wrote, in plain text that anyone can open. Keep it
-            somewhere private.
+            somewhere private. Your theme, typeface and voice stay with this browser.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

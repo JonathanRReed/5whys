@@ -802,63 +802,79 @@ export default function PayTool() {
 
           <Announcer message={offerMessage} />
           <div className="content-start space-y-3">
-            <dl
+            <div
               className="space-y-3 rounded-xl border border-border/40 p-5"
               data-guide="offer-results"
             >
-              {(
-                [
-                  ['An hour', shown.hourly, true],
-                  ['A week', shown.weekly, true],
-                  ['A month', shown.monthly, true],
-                  ['Total base pay', shown.base, true],
+              {/* The figures are the list; the notes about them follow it. */}
+              <dl className="space-y-3">
+                {(
                   [
-                    'Overtime, if you work it',
-                    moneyRange(equivalents.overtimeAnnual, top?.overtimeAnnual, period, symbol),
-                    hasOvertime,
-                  ],
-                  [
-                    'With the guaranteed bonus',
-                    moneyRange(equivalents.annualGuaranteed, top?.annualGuaranteed, period, symbol),
-                    hasBonus,
-                  ],
-                  [
-                    fullYear ? 'First year, with the one-time bonus' : 'With the one-time bonus',
-                    moneyRange(equivalents.firstYear, top?.firstYear, period, symbol),
-                    equivalents.oneTime > 0,
-                  ],
-                  [
-                    'Each year after',
-                    moneyRange(equivalents.annualGuaranteed, top?.annualGuaranteed, period, symbol),
-                    equivalents.oneTime > 0 && fullYear,
-                  ],
-                  [
-                    notPromised,
-                    moneyRange(
-                      equivalents.annualWithVariable,
-                      top?.annualWithVariable,
-                      period,
-                      symbol
-                    ),
-                    hasOvertime || hasVariable,
-                  ],
-                ] as const
-              )
-                .filter(([, , show]) => show)
-                .map(([term, value]) => (
-                  <div key={term} className="flex flex-wrap items-baseline justify-between gap-x-4">
-                    <dt className="text-sm text-muted-foreground">{term}</dt>
-                    <dd
-                      className={cn(
-                        // A long figure wraps inside the panel instead of widening the page.
-                        'min-w-0 max-w-full font-mono text-base tabular-nums break-all',
-                        value === NEEDS_MORE ? 'text-muted-foreground' : 'text-foreground'
-                      )}
+                    ['An hour', shown.hourly, true],
+                    ['A week', shown.weekly, true],
+                    ['A month', shown.monthly, true],
+                    ['Total base pay', shown.base, true],
+                    [
+                      'Overtime, if you work it',
+                      moneyRange(equivalents.overtimeAnnual, top?.overtimeAnnual, period, symbol),
+                      hasOvertime,
+                    ],
+                    [
+                      'With the guaranteed bonus',
+                      moneyRange(
+                        equivalents.annualGuaranteed,
+                        top?.annualGuaranteed,
+                        period,
+                        symbol
+                      ),
+                      hasBonus,
+                    ],
+                    [
+                      fullYear ? 'First year, with the one-time bonus' : 'With the one-time bonus',
+                      moneyRange(equivalents.firstYear, top?.firstYear, period, symbol),
+                      equivalents.oneTime > 0,
+                    ],
+                    [
+                      'Each year after',
+                      moneyRange(
+                        equivalents.annualGuaranteed,
+                        top?.annualGuaranteed,
+                        period,
+                        symbol
+                      ),
+                      equivalents.oneTime > 0 && fullYear,
+                    ],
+                    [
+                      notPromised,
+                      moneyRange(
+                        equivalents.annualWithVariable,
+                        top?.annualWithVariable,
+                        period,
+                        symbol
+                      ),
+                      hasOvertime || hasVariable,
+                    ],
+                  ] as const
+                )
+                  .filter(([, , show]) => show)
+                  .map(([term, value]) => (
+                    <div
+                      key={term}
+                      className="flex flex-wrap items-baseline justify-between gap-x-4"
                     >
-                      {value}
-                    </dd>
-                  </div>
-                ))}
+                      <dt className="text-sm text-muted-foreground">{term}</dt>
+                      <dd
+                        className={cn(
+                          // A long figure wraps inside the panel instead of widening the page.
+                          'min-w-0 max-w-full font-mono text-base tabular-nums break-all',
+                          value === NEEDS_MORE ? 'text-muted-foreground' : 'text-foreground'
+                        )}
+                      >
+                        {value}
+                      </dd>
+                    </div>
+                  ))}
+              </dl>
               <p className="pt-1 text-xs text-muted-foreground">
                 All figures are before taxes and deductions. A month counts 52 weeks over 12 months.
               </p>
@@ -899,7 +915,7 @@ export default function PayTool() {
                   {missingHint(equivalents.missing)}
                 </p>
               )}
-            </dl>
+            </div>
             {chosen && (
               <p className="text-sm text-muted-foreground">
                 Next:{' '}

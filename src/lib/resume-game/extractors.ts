@@ -28,17 +28,17 @@ export async function extractTextFromFile(file: File): Promise<string> {
   throw new Error('Unsupported file type. Use PDF, DOCX, TXT, or Markdown.');
 }
 
+/** What happened and what to do next, in the shape of the PDF messages. */
+const DAMAGED_DOCX =
+  'Could not open this Word file. It may be damaged, or it may not be a .docx. Save it again from Word or Google Docs, or paste the resume text.';
+
 async function extractDocx(file: File): Promise<string> {
   try {
     // The same ZIP, expansion, and text limits as the structured reader: a
     // file that reader refused for its size is refused here too.
     const { readDocxDocumentXml } = await loadFeature(import('../resume-doc/docx'));
     const xml = await readDocxDocumentXml(new Uint8Array(await file.arrayBuffer()));
-    if (!xml) {
-      throw new Error(
-        'This DOCX file appears corrupted or empty. Try: (1) Re-save in Word, (2) Use .txt format, or (3) Copy-paste text directly.'
-      );
-    }
+    if (!xml) throw new Error(DAMAGED_DOCX);
 
     // Strip XML tags and normalize whitespace
     const text = xml
@@ -69,13 +69,12 @@ async function extractDocx(file: File): Promise<string> {
     if (
       err instanceof ResumeLimitError ||
       (err instanceof Error &&
-        (err.message.startsWith('This DOCX') || err.message.startsWith('DOCX extracted')))
+        (err.message === DAMAGED_DOCX || err.message.startsWith('DOCX extracted')))
     ) {
       throw err;
     }
-    throw new Error('Could not extract text from DOCX. Try pasting the text manually.', {
-      cause: err,
-    });
+    // A broken ZIP directory or unreadable XML means nothing to a student.
+    throw new Error(DAMAGED_DOCX, { cause: err });
   }
 }
 

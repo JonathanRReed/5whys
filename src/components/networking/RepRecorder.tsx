@@ -89,8 +89,8 @@ export default function RepRecorder({ label, onStart, onStop }: Props) {
       const reason = (error as { reason?: string } | null)?.reason;
       setNotice(
         reason === 'permission-denied'
-          ? 'The microphone was not allowed. You can still practise against the timer.'
-          : 'Recording could not start. You can still practise against the timer.'
+          ? 'The microphone was not allowed. You can still practice against the timer.'
+          : 'Recording could not start. You can still practice against the timer.'
       );
       recorder.current = null;
     } finally {

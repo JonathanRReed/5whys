@@ -138,6 +138,20 @@ describe('senior 2 and pros 12: a one-time bonus is counted once', () => {
     expect(row('Each year after')).toBe('$40,560 a year');
   });
 
+  it('keeps the notes about the figures outside the definition list', () => {
+    seedApps([{ id: 'a', title: 'Pharmacy technician' }]);
+    seedOffers({ a: pharmacy });
+    render(<PayTool />);
+    const list = document.querySelector('[data-guide="offer-results"] dl') as HTMLElement;
+    expect([...list.children].every((child) => child.tagName === 'DIV')).toBe(true);
+    expect(list.querySelector('p')).toBeNull();
+    expect(
+      within(document.querySelector('[data-guide="offer-results"]') as HTMLElement).getByText(
+        /All figures are before taxes/
+      )
+    ).toBeInTheDocument();
+  });
+
   it('reads several variable parts added with "+", with a name after each', () => {
     expect(parseAmount('35,000 + 40,000 LTIP', { label: 'Variable pay', sum: true })).toEqual({
       ok: true,

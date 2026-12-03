@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { loadFeature, reportFeatureFailure } from '../lib/lazy-feature';
-import { localDate } from '../lib/local-date';
+import { localDate, localDateOf } from '../lib/local-date';
 import { readProfile } from '../lib/profile';
 import type { ResumeDoc } from '../lib/resume-doc';
 import {
@@ -426,8 +426,7 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
   };
 
   const reviewName = React.useCallback(
-    () =>
-      `${REVIEW_FILE_BASE}-${(session.lastAnalyzedAt ?? new Date().toISOString()).slice(0, 10)}`,
+    () => `${REVIEW_FILE_BASE}-${localDateOf(session.lastAnalyzedAt)}`,
     [session.lastAnalyzedAt]
   );
 

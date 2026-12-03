@@ -323,7 +323,15 @@ function migrateData(oldData: GlowUpData): GlowUpData {
  * content alone.
  */
 function normalizeData(data: GlowUpData): GlowUpData {
-  const asArray = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
+  // A record that is not an object is skipped, so it cannot hide its valid siblings.
+  const asArray = <T>(value: unknown): T[] =>
+    Array.isArray(value)
+      ? (value.filter(
+          (item) => item !== null && typeof item === 'object' && !Array.isArray(item)
+        ) as T[])
+      : [];
+  const asStrings = (value: unknown): string[] =>
+    Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
   const asString = (value: unknown): string => (typeof value === 'string' ? value : '');
   const asNumber = (value: unknown): number => (typeof value === 'number' ? value : 0);
   return {
@@ -342,12 +350,12 @@ function normalizeData(data: GlowUpData): GlowUpData {
         text: asString(bullet.text),
         status: bullet.status === 'ignored' ? 'ignored' : 'active',
         primarySkillId: typeof bullet.primarySkillId === 'string' ? bullet.primarySkillId : null,
-        secondarySkillIds: asArray<string>(bullet.secondarySkillIds),
+        secondarySkillIds: asStrings(bullet.secondarySkillIds),
         suggestion: asArray<{ skillId?: unknown; matchedKeywords?: unknown }>(bullet.suggestion)
           .filter((s) => s && typeof s === 'object')
           .map((s) => ({
             skillId: asString(s.skillId),
-            matchedKeywords: asArray<string>(s.matchedKeywords),
+            matchedKeywords: asStrings(s.matchedKeywords),
           })),
         section: isPostingSection(bullet.section) ? bullet.section : 'unclassified',
         sourceSpan: isSourceSpan(bullet.sourceSpan) ? bullet.sourceSpan : null,
@@ -358,15 +366,15 @@ function normalizeData(data: GlowUpData): GlowUpData {
     stories: asArray<Story>(data.stories).map((story) => ({
       ...story,
       primarySkillId: asString(story.primarySkillId),
-      otherSkillIds: asArray<string>(story.otherSkillIds),
+      otherSkillIds: asStrings(story.otherSkillIds),
       trigger: asString(story.trigger),
       hook: asString(story.hook),
       proofSnippet: asString(story.proofSnippet),
       play: asString(story.play),
       proof: asString(story.proof),
       confidence: asNumber(story.confidence) || 60,
-      questionPrompts: asArray<string>(story.questionPrompts),
-      tags: asArray<string>(story.tags),
+      questionPrompts: asStrings(story.questionPrompts),
+      tags: asStrings(story.tags),
       createdAt: asNumber(story.createdAt),
       updatedAt: asNumber(story.updatedAt),
     })),
@@ -374,15 +382,15 @@ function normalizeData(data: GlowUpData): GlowUpData {
       ...packet,
       roleId: asString(packet.roleId),
       mode: packet.mode === 'review' || packet.mode === 'hud' ? packet.mode : 'prep',
-      topStoryIds: asArray<string>(packet.topStoryIds),
-      customQuestions: asArray<string>(packet.customQuestions),
+      topStoryIds: asStrings(packet.topStoryIds),
+      customQuestions: asStrings(packet.customQuestions),
       notes: asString(packet.notes),
       ...(packet.companyIntel && typeof packet.companyIntel === 'object'
         ? {
             companyIntel: {
-              keywords: asArray<string>(packet.companyIntel.keywords),
+              keywords: asStrings(packet.companyIntel.keywords),
               notes: asString(packet.companyIntel.notes),
-              links: asArray<string>(packet.companyIntel.links),
+              links: asStrings(packet.companyIntel.links),
             },
           }
         : {}),
@@ -399,7 +407,7 @@ function normalizeData(data: GlowUpData): GlowUpData {
               roleId: typeof answer.roleId === 'string' ? answer.roleId : null,
               question: asString(answer.question),
               requirement: typeof answer.requirement === 'string' ? answer.requirement : null,
-              skillIds: asArray<string>(answer.skillIds).filter((id) => typeof id === 'string'),
+              skillIds: asStrings(answer.skillIds).filter((id) => typeof id === 'string'),
               text: asString(answer.text),
               mode: answer.mode === 'spoken' ? 'spoken' : 'typed',
               createdAt: asNumber(answer.createdAt),

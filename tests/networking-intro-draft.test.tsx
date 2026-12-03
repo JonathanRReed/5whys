@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import * as React from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import IntroDraft from '../src/components/networking/IntroDraft';
 
@@ -182,4 +183,30 @@ it('a late rejection cannot overwrite a newer successful copy', async () => {
   });
   expect(document.execCommand).not.toHaveBeenCalled();
   expect(screen.getByRole('status')).toHaveTextContent('Copied intro draft to clipboard.');
+});
+
+it('says so when a paste is cut at the limit', () => {
+  function Harness() {
+    const [draft, setDraft] = React.useState('');
+    return <IntroDraft draft={draft} onDraftChange={setDraft} />;
+  }
+  render(<Harness />);
+  const field = screen.getByLabelText('Draft') as HTMLTextAreaElement;
+  const long = 'I run the front desk at the library. '.repeat(100);
+  fireEvent.paste(field, { clipboardData: { getData: () => long } });
+  fireEvent.change(field, { target: { value: long.slice(0, 1500) } });
+  expect(
+    screen.getByText('Kept the first 1,500 characters of your paste. The rest did not fit.')
+  ).toBeInTheDocument();
+  expect(field).toHaveAttribute('aria-describedby', 'intro-draft-cut');
+
+  fireEvent.change(field, { target: { value: 'Hi, I am Maya.' } });
+  expect(screen.queryByText(/Kept the first/)).toBeNull();
+});
+
+it('says nothing when a paste fits', () => {
+  render(<IntroDraft draft="" onDraftChange={vi.fn()} />);
+  const field = screen.getByLabelText('Draft');
+  fireEvent.paste(field, { clipboardData: { getData: () => 'Hi, I am Maya.' } });
+  expect(screen.queryByText(/Kept the first/)).toBeNull();
 });

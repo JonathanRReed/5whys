@@ -12,9 +12,14 @@
  * downloaded models are never carried: they are large, and a recording is the
  * student's voice. `backupExclusions` reports what was left behind so the
  * export dialog can say so. Files of every earlier version import unchanged.
+ *
+ * Theme, typeface and voice are display choices for this device and stay out
+ * of the file on purpose. The path a visitor started and their guide progress
+ * are saved work, so they travel.
  */
 
 import { localDate } from './applications';
+import { GUIDE_TOOLS } from './guide';
 import { isLocalDbAvailable } from './local-db/db';
 import { hasDownloadedModels } from './local-db/models';
 import {
@@ -24,6 +29,7 @@ import {
   getResumeFile,
   saveResumeDoc,
 } from './local-db/records';
+import { isPathId } from './path';
 import { isFocus, isStage } from './profile';
 
 export const STUDIO_STORAGE_KEYS = [
@@ -38,6 +44,8 @@ export const STUDIO_STORAGE_KEYS = [
   'interview-glow-up-data', // src/lib/glowup-store.ts
   'career-applications', // src/lib/applications.ts
   'career-application-desk', // src/lib/application-desk.ts
+  'career-tools-path', // src/lib/path.ts
+  'career-tools-guides', // src/lib/guide.ts
 ] as const;
 
 export type StudioStorageKey = (typeof STUDIO_STORAGE_KEYS)[number];
@@ -162,9 +170,36 @@ export function summarizeBackup(backup: StudioBackup): BackupSummary {
   };
 }
 
+/**
+ * One limit for both sides: an export over it is refused before download, an
+ * import over it is refused before parsing. Browsers hold about five million
+ * characters of localStorage. Written in Chinese, Japanese, Korean or Arabic,
+ * that is up to three UTF-8 bytes a character, about 15 MiB in the file, and
+ * the structured resume comes on top of it.
+ */
+export const MAX_BACKUP_MB = 20;
+export const MAX_BACKUP_BYTES = MAX_BACKUP_MB * 1024 * 1024;
+export const BACKUP_SIZE_MESSAGE = `That file is larger than the ${MAX_BACKUP_MB} MB backup limit. Your saved work was not changed.`;
+
+const utf8Bytes = (text: string) => new TextEncoder().encode(text).byteLength;
+/** Rounded up, so a file one byte over the limit never reads as the limit. */
+const megabytes = (bytes: number) => (Math.ceil((bytes / 1024 / 1024) * 10) / 10).toFixed(1);
+
+export function backupTooLargeMessage(bytes: number): string {
+  return `Nothing was downloaded. Your work comes to ${megabytes(bytes)} MB, and one backup file holds up to ${MAX_BACKUP_MB} MB. Press "Measure it" under "What is stored on this device" to see what takes the most room, delete what you no longer need, then export again.`;
+}
+
+/**
+ * Download the backup as one compact file. Throws with a readable message,
+ * before anything downloads, when the file would be larger than an import
+ * accepts.
+ */
 export async function downloadBackup(): Promise<StudioBackup> {
   const backup = await collectBackup();
-  const blob = new Blob([JSON.stringify(backup, null, 2)], {
+  const text = JSON.stringify(backup);
+  const size = utf8Bytes(text);
+  if (size > MAX_BACKUP_BYTES) throw new Error(backupTooLargeMessage(size));
+  const blob = new Blob([text], {
     type: 'application/json;charset=utf-8',
   });
   const url = URL.createObjectURL(blob);
@@ -176,15 +211,12 @@ export async function downloadBackup(): Promise<StudioBackup> {
   return backup;
 }
 
-/** LocalStorage commonly has a 5 MiB quota. Reject oversized text before parsing. */
-export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
-export const BACKUP_SIZE_MESSAGE =
-  'That file is larger than the 5 MiB backup limit for browser storage. Your saved work was not changed.';
-
 const isObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 const isText = (value: unknown) => typeof value === 'string';
 const isNumber = (value: unknown) => typeof value === 'number' && Number.isFinite(value);
+/** A stored time in milliseconds that a Date can hold. */
+const isTime = (value: unknown) => isNumber(value) && Math.abs(value as number) <= 8.64e15;
 const isBoolean = (value: unknown) => typeof value === 'boolean';
 const nullableText = (value: unknown) => value === null || isText(value);
 const textArray = (value: unknown) => Array.isArray(value) && value.every(isText);
@@ -203,7 +235,7 @@ function fields(
 const namedRecords = (value: unknown): value is Record<string, unknown>[] =>
   objectArray(value) &&
   value.every((entry: Record<string, unknown>) =>
-    fields(entry, { id: isText, updatedAt: (v) => isText(v) || isNumber(v) })
+    fields(entry, { id: isText, updatedAt: (v) => isText(v) || isTime(v) })
   );
 const reflection = (value: unknown) =>
   isObject(value) &&
@@ -242,6 +274,14 @@ const nullable =
 const amountLike = (value: unknown) => value === null || isNumber(value) || isText(value);
 const ratings = (value: unknown) => isObject(value) && Object.values(value).every(isNumber);
 const notes = (value: unknown) => isObject(value) && Object.values(value).every(isText);
+const guideProgress = (value: unknown) =>
+  isObject(value) &&
+  fields(value, {
+    mode: isText,
+    done: textArray,
+    finished: isBoolean,
+    challenge: isBoolean,
+  });
 
 /** Small checks for the shapes each tool's loader accepts, without rewriting old saves. */
 const STORE_CHECKS: Record<StudioStorageKey, (value: unknown) => boolean> = {
@@ -339,7 +379,7 @@ const STORE_CHECKS: Record<StudioStorageKey, (value: unknown) => boolean> = {
         company: isText,
         rawJdText: isText,
         parsedJdText: isText,
-        createdAt: isNumber,
+        createdAt: isTime,
         bullets: (b) =>
           namedRecords(b) &&
           each({
@@ -383,8 +423,8 @@ const STORE_CHECKS: Record<StudioStorageKey, (value: unknown) => boolean> = {
           skillIds: textArray,
           text: isText,
           mode: (m) => m === 'typed' || m === 'spoken',
-          createdAt: isNumber,
-          updatedAt: isNumber,
+          createdAt: isTime,
+          updatedAt: isTime,
         })(a),
     }) &&
     v.packets.every((packet: Record<string, unknown>) =>
@@ -402,6 +442,9 @@ const STORE_CHECKS: Record<StudioStorageKey, (value: unknown) => boolean> = {
   'career-applications': (v) =>
     isObject(v) &&
     namedRecords(v.applications) &&
+    // Two applications under one id would both change on one edit.
+    new Set(v.applications.map((app) => app.id).filter(isText)).size ===
+      v.applications.filter((app) => isText(app.id)).length &&
     fields(v, { version: isNumber, activeId: nullableText }) &&
     v.applications.every(
       (app: Record<string, unknown>) =>
@@ -412,10 +455,17 @@ const STORE_CHECKS: Record<StudioStorageKey, (value: unknown) => boolean> = {
           roleId: nullableText,
           sentOn: nullableText,
           setAside: nullable(object({ on: isText, reason: isText })),
-          createdAt: isNumber,
-          updatedAt: isNumber,
+          createdAt: isTime,
+          updatedAt: isTime,
         }) &&
         (isText(app.title) || isText(app.company))
+    ),
+  'career-tools-path': (v) => isObject(v) && isPathId(v.id),
+  'career-tools-guides': (v) =>
+    isObject(v) &&
+    Object.entries(v).every(
+      ([tool, progress]) =>
+        !(GUIDE_TOOLS as readonly string[]).includes(tool) || guideProgress(progress)
     ),
   'career-application-desk': (v) =>
     isObject(v) &&
@@ -427,10 +477,10 @@ const STORE_CHECKS: Record<StudioStorageKey, (value: unknown) => boolean> = {
         fields(desk, {
           qualifications: (q) =>
             namedRecords(q) &&
-            each({ requirementId: isText, status: isText, plan: isText, updatedAt: isNumber })(q),
+            each({ requirementId: isText, status: isText, plan: isText, updatedAt: isTime })(q),
           actionPlan: (a) =>
             namedRecords(a) &&
-            each({ text: isText, due: nullableText, done: isBoolean, createdAt: isNumber })(a),
+            each({ text: isText, due: nullableText, done: isBoolean, createdAt: isTime })(a),
           bullets: object({
             experience: isText,
             impact: isText,
@@ -454,7 +504,7 @@ const STORE_CHECKS: Record<StudioStorageKey, (value: unknown) => boolean> = {
             messages: (m) =>
               isObject(m) &&
               Object.values(m).every(
-                nullable(object({ text: isText, source: isText, savedAt: isNumber }))
+                nullable(object({ text: isText, source: isText, savedAt: isTime }))
               ),
           }),
           checklist: (c) => isObject(c) && Object.values(c).every(isBoolean),
@@ -475,16 +525,16 @@ const STORE_CHECKS: Record<StudioStorageKey, (value: unknown) => boolean> = {
             oneTimeBonus: amountLike,
             received: isBoolean,
             answerBy: isText,
-            editedAt: isNumber,
+            editedAt: isTime,
           }),
           resumeSelection: nullable(
             (r) =>
               isObject(r) &&
               textArray(r.bulletIds) &&
-              fields(r, { bulletTexts: textArray, updatedAt: isNumber })
+              fields(r, { bulletTexts: textArray, updatedAt: isTime })
           ),
           lastStation: isText,
-          updatedAt: isNumber,
+          updatedAt: isTime,
         })
     ),
 };
@@ -570,6 +620,15 @@ export function parseBackup(text: string): StudioBackup {
     Array.isArray(candidate.stores)
   ) {
     throw new Error('That file was not exported by 5 Whys Career Studio.');
+  }
+  // A file with no version predates the field and reads as the current one.
+  if (
+    candidate.version !== undefined &&
+    !(Number.isInteger(candidate.version) && (candidate.version as number) >= 1)
+  ) {
+    throw new Error(
+      'That file has a version number this page does not know. Pick the file this page exported.'
+    );
   }
   if (typeof candidate.version === 'number' && candidate.version > BACKUP_VERSION) {
     throw new Error('That file came from a newer version of the studio. Update this page first.');

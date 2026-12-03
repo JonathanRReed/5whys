@@ -93,7 +93,7 @@ export interface GuideProgress {
   challenge?: boolean;
 }
 
-/** A device preference, like the theme: its own key, not part of the backup. */
+/** Saved progress, carried in the backup (studio-backup.ts lists the key). */
 export const GUIDE_STORAGE_KEY = 'career-tools-guides';
 
 const DEFAULT_PROGRESS: GuideProgress = { mode: 'free', done: [], finished: false };
