@@ -86,16 +86,18 @@ let engine: Promise<PostingEngine> | null = null;
  * The parser is fetched when the visitor reaches for the button (hover,
  * focus or press), not when the page loads: most visitors never press it.
  */
-function loadEngine(): Promise<PostingEngine> {
-  engine ??= loadFeature(import('../lib/posting')).catch((error) => {
+function importEngine(): Promise<PostingEngine> {
+  engine ??= import('../lib/posting').catch((error) => {
     engine = null;
     throw error;
   });
   return engine;
 }
+/** A press reports a load failure; reaching for the button does not. */
+const loadEngine = () => loadFeature(importEngine());
 const warmEngine = () => {
-  loadEngine().catch(() => {
-    /* reported by loadFeature; the press tries again */
+  importEngine().catch(() => {
+    /* silent while warming; a press tries again and reports */
   });
 };
 
@@ -124,10 +126,19 @@ export default function HomeSpecimen() {
   });
 
   const source = own === null ? sample.text : own.slice(0, MAX_POSTING);
+  // What a press decodes: the sample chosen or the visitor's own text. A
+  // decode that finishes after this changed is for text no longer there.
+  const shownSource = own === null ? `sample:${sampleId}\n${source}` : `own\n${source}`;
+  const latestSource = React.useRef(shownSource);
+  React.useEffect(() => {
+    latestSource.current = shownSource;
+  }, [shownSource]);
   const sort = () => {
     if (!source.trim()) return;
+    const pressedFor = shownSource;
     void runFeature(async () => {
       const loaded = await loadEngine();
+      if (latestSource.current !== pressedFor) return;
       const parsed = loaded.parsePosting(source);
       moveFocus.current = 'after';
       withViewTransition(() => {
