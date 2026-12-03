@@ -37,6 +37,16 @@ describe('separate numeric fragments are refused, not joined', () => {
     expect(parseAmount('62k€')).toMatchObject({ ok: true, value: 62000 });
   });
 
+  it('does not call a sign with words before it a sign inside the number', () => {
+    for (const typed of ['US$62,000', 'about $20', 'CA$25']) {
+      const result = parseAmount(typed, { label: 'Base pay' });
+      expect(result.ok).toBe(false);
+      expect(result).not.toMatchObject({
+        error: 'Base pay has a currency sign inside the number. Put it before or after the amount.',
+      });
+    }
+  });
+
   it('refuses a percentage split by a space', () => {
     const result = parseAmount('1 2 %', { label: 'Bonus', percentOf: 65000 });
     expect(result.ok).toBe(false);

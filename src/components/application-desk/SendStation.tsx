@@ -148,7 +148,7 @@ export default function SendStation({ desk }: { desk: DeskState }) {
   const thanks = [
     'Hi [name],',
     `Thank you for talking with me today about the ${application.title.trim()} role${
-      at ? endSentence(at) : '.'
+      at ? ` ${endSentence(at)}` : '.'
     } [One thing you talked about] stayed with me because [why it matters to you].`,
     'I am glad to send anything else that would help.',
     letter.sender.trim() || '[Your name]',

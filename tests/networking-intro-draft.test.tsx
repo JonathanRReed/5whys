@@ -228,6 +228,20 @@ it('says the draft is full when a paste is added to text already there', () => {
   expect(screen.queryByText(/limit|Kept the first/)).toBeNull();
 });
 
+it('says the paste did not fit when the draft was already full', () => {
+  function Harness() {
+    const [draft, setDraft] = React.useState('a'.repeat(1500));
+    return <IntroDraft draft={draft} onDraftChange={setDraft} />;
+  }
+  render(<Harness />);
+  const field = screen.getByLabelText('Draft') as HTMLTextAreaElement;
+  field.setSelectionRange(1500, 1500);
+  fireEvent.paste(field, { clipboardData: { getData: () => 'b'.repeat(40) } });
+  expect(
+    screen.getByText('Your draft is at its 1,500 character limit. Your paste did not fit.')
+  ).toBeInTheDocument();
+});
+
 it('says nothing when a paste fits', () => {
   render(<IntroDraft draft="" onDraftChange={vi.fn()} />);
   const field = screen.getByLabelText('Draft');

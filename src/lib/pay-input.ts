@@ -151,7 +151,8 @@ export function parseAmount(input: string, options: AmountOptions = {}): ParsedA
     return { ok: false, value: null, error: `${label} has more than one currency sign in it.` };
   }
   // "12$34" is not 1234: a sign belongs at the start or the end of an amount.
-  if (symbols.length === 1 && !/^[$€£₹₦¥][^$€£₹₦¥]*$|^[^$€£₹₦¥]*[$€£₹₦¥]$/.test(text.trim())) {
+  // Only a sign between two digits is "inside": "US$62,000" and "about $20" get the plain refusal below.
+  if (symbols.length === 1 && /[\d.,]\s*[$€£₹₦¥]\s*[\d.,]/.test(text)) {
     return {
       ok: false,
       value: null,

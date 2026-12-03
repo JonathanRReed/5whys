@@ -104,6 +104,15 @@ describe('the saved reason in Before you send', () => {
     expect(station).not.toHaveTextContent('Five Whys');
   });
 
+  it('writes the thank-you note with a space before the company', async () => {
+    seed(['a']);
+    openAt('/application/?id=a&station=send');
+    render(<ApplicationDesk />);
+    await sendStation();
+    expect(document.body.textContent).toMatch(/ role at \S/);
+    expect(document.body.textContent).not.toMatch(/roleat /);
+  });
+
   it('keeps each manual checkbox its own size when its label wraps', async () => {
     seed(['a']);
     saveReason();
