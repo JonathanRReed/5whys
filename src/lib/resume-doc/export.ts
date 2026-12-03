@@ -1,4 +1,5 @@
 import { loadFeature } from '../lazy-feature';
+import { escapeXmlText, SOFT_BREAK } from '../xml-text';
 import { extractDocx } from './docx';
 import { toEditorText } from './editor-text';
 import { logicalLines } from './layout';
@@ -230,19 +231,16 @@ export function toPrintModel(doc: ResumeDoc, options: ExportOptions = {}): Print
     paragraphs,
   };
 }
-function escapeXml(text: string): string {
-  // XML 1.0 disallows these characters. Preserve a visible replacement for rechecking.
-  return [...text]
-    .map((character) => {
-      const code = character.charCodeAt(0);
-      return code < 32 && ![9, 10, 13].includes(code) ? '\uFFFD' : character;
-    })
-    .join('')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
+/**
+ * One paragraph's runs of text. A vertical tab or form feed becomes a Word
+ * line break; any other character XML 1.0 disallows becomes a visible
+ * replacement, so the recheck shows it.
+ */
+function textRuns(text: string): string {
+  return text
+    .split(SOFT_BREAK)
+    .map((part) => `<w:t xml:space="preserve">${escapeXmlText(part, '\uFFFD')}</w:t>`)
+    .join('<w:br/>');
 }
 export async function toDocx(doc: ResumeDoc, options: ExportOptions = {}): Promise<Uint8Array> {
   const model = toPrintModel(doc, options);
@@ -287,7 +285,7 @@ export async function toDocx(doc: ResumeDoc, options: ExportOptions = {}): Promi
           : paragraph.kind === 'title'
             ? '<w:rPr><w:b/></w:rPr>'
             : '';
-      return `<w:p><w:pPr>${properties}</w:pPr><w:r>${run}<w:t xml:space="preserve">${escapeXml(paragraph.text)}</w:t></w:r></w:p>`;
+      return `<w:p><w:pPr>${properties}</w:pPr><w:r>${run}${textRuns(paragraph.text)}</w:r></w:p>`;
     })
     .join('');
   zip.file(

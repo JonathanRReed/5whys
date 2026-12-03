@@ -5,18 +5,10 @@
  * is sent anywhere.
  */
 import { loadFeature } from './lazy-feature';
+import { escapeXmlText } from './xml-text';
 
 const WORD = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const PREFIX = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
 
 /** One `<w:p>` per paragraph; a single line break inside a paragraph stays a break. */
 export function letterParagraphsXml(letter: string): string {
@@ -25,9 +17,10 @@ export function letterParagraphsXml(letter: string): string {
     .map((paragraph) => paragraph.trim())
     .filter(Boolean)
     .map((paragraph) => {
+      // A vertical tab or form feed pasted in stood for a line break too.
       const runs = paragraph
-        .split('\n')
-        .map((line) => `<w:t xml:space="preserve">${escapeXml(line.trim())}</w:t>`)
+        .split(/[\n\v\f]/)
+        .map((line) => `<w:t xml:space="preserve">${escapeXmlText(line.trim())}</w:t>`)
         .join('<w:br/>');
       return `<w:p><w:r>${runs}</w:r></w:p>`;
     })
