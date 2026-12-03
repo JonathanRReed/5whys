@@ -48,14 +48,17 @@ it('two applications with one id are told apart on load, so one edit changes one
   expect(localStorage.getItem('career-applications')).toBe(stored);
 });
 
-it('an import with two applications under one id is refused', () => {
-  expect(() =>
-    parseBackup(
-      JSON.stringify({
-        format: BACKUP_FORMAT,
-        version: 2,
-        stores: { 'career-applications': twins },
-      })
-    )
-  ).toThrow(/invalid data for "career-applications"/);
+it('an import with two applications under one id tells them apart as the reader does', () => {
+  const parsed = parseBackup(
+    JSON.stringify({
+      format: BACKUP_FORMAT,
+      version: 1,
+      stores: { 'career-applications': twins },
+    })
+  );
+  localStorage.setItem('career-applications', JSON.stringify(twins));
+  const read = loadApplications().applications.map((a) => a.id);
+  const stored = parsed.stores['career-applications'] as { applications: { id: string }[] };
+  expect(stored.applications.map((a) => a.id)).toEqual(read);
+  expect(new Set(read).size).toBe(2);
 });

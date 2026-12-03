@@ -18,7 +18,7 @@
  * are saved work, so they travel.
  */
 
-import { localDate } from './applications';
+import { localDate, withDistinctApplicationIds } from './applications';
 import { GUIDE_TOOLS } from './guide';
 import { isLocalDbAvailable } from './local-db/db';
 import { hasDownloadedModels } from './local-db/models';
@@ -95,13 +95,25 @@ export interface BackupExclusions {
 const isKey = (value: string): value is StudioStorageKey =>
   (STUDIO_STORAGE_KEYS as readonly string[]).includes(value);
 
+/**
+ * A store as its reader shows it, where the reader repairs without rewriting
+ * storage. Two applications under one id leave with the ids the dashboard
+ * shows, and an older file that holds them imports with the same repair.
+ */
+function repairStore(key: StudioStorageKey, value: unknown): unknown {
+  return key === 'career-applications' ? withDistinctApplicationIds(value) : value;
+}
+
+export const EXPORT_UNREADABLE_MESSAGE =
+  'Nothing was downloaded. This file would not import back, because part of your saved work is in a shape the import refuses. Your saved work was not changed.';
+
 export async function collectBackup(): Promise<StudioBackup> {
   const stores: StudioBackup['stores'] = {};
   if (typeof window !== 'undefined') {
     for (const key of STUDIO_STORAGE_KEYS) {
       try {
         const raw = window.localStorage.getItem(key);
-        if (raw !== null) stores[key] = JSON.parse(raw);
+        if (raw !== null) stores[key] = repairStore(key, JSON.parse(raw));
       } catch {
         /* an unreadable store is skipped rather than failing the whole export */
       }
@@ -199,6 +211,12 @@ export async function downloadBackup(): Promise<StudioBackup> {
   const text = JSON.stringify(backup);
   const size = utf8Bytes(text);
   if (size > MAX_BACKUP_BYTES) throw new Error(backupTooLargeMessage(size));
+  // The file is checked by the importer's own validator before it is offered.
+  try {
+    parseBackup(text);
+  } catch (cause) {
+    throw new Error(EXPORT_UNREADABLE_MESSAGE, { cause });
+  }
   const blob = new Blob([text], {
     type: 'application/json;charset=utf-8',
   });
@@ -442,9 +460,6 @@ const STORE_CHECKS: Record<StudioStorageKey, (value: unknown) => boolean> = {
   'career-applications': (v) =>
     isObject(v) &&
     namedRecords(v.applications) &&
-    // Two applications under one id would both change on one edit.
-    new Set(v.applications.map((app) => app.id).filter(isText)).size ===
-      v.applications.filter((app) => isText(app.id)).length &&
     fields(v, { version: isNumber, activeId: nullableText }) &&
     v.applications.every(
       (app: Record<string, unknown>) =>
@@ -637,7 +652,7 @@ export function parseBackup(text: string): StudioBackup {
   for (const [key, value] of Object.entries(candidate.stores)) {
     if (isKey(key) && value !== undefined && value !== null) {
       validateStore(key, value);
-      stores[key] = value;
+      stores[key] = repairStore(key, value);
     }
   }
   const parsed: StudioBackup = {
@@ -732,7 +747,7 @@ async function restoreValidatedBackup(
     for (const key of STUDIO_STORAGE_KEYS) {
       const value = backup.stores[key];
       if (value === undefined || value === null) continue;
-      const serialized = JSON.stringify(value);
+      const serialized = JSON.stringify(repairStore(key, value));
       if (serialized === undefined) throw new Error('Unserializable store');
       staged.set(key, serialized);
     }

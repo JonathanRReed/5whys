@@ -10,6 +10,7 @@ import {
   BACKUP_FORMAT,
   BACKUP_SIZE_MESSAGE,
   downloadBackup,
+  EXPORT_UNREADABLE_MESSAGE,
   MAX_BACKUP_BYTES,
   parseBackup,
   restoreBackup,
@@ -161,3 +162,37 @@ describe('dates and versions', () => {
     expect(parseBackup(JSON.stringify({ format: BACKUP_FORMAT, stores: {} })).version).toBe(2);
   });
 });
+
+describe('two applications under one id', () => {
+  it('export writes what the dashboard shows, and both come back after an import', async () => {
+    localStorage.setItem(
+      'career-applications',
+      JSON.stringify({
+        version: 1,
+        activeId: 'same',
+        applications: [
+          { id: 'same', title: 'Barista', company: 'Larkspur', createdAt: 1, updatedAt: 1 },
+          { id: 'same', title: 'Tutor', company: 'Library', createdAt: 2, updatedAt: 2 },
+        ],
+      })
+    );
+    const shown = readCareerDashboard().applications.map((a) => a.id);
+    await downloadBackup();
+    expect(downloads).toHaveLength(1);
+    const file = await downloads[0].text();
+    const exported = JSON.parse(file).stores['career-applications'].applications;
+    expect(exported.map((a: { id: string }) => a.id)).toEqual(shown);
+    localStorage.clear();
+    await restoreBackup(parseBackup(file), true);
+    const back = readCareerDashboard().applications;
+    expect(back.map((a) => a.title).sort()).toEqual(['Barista', 'Tutor']);
+    expect(back.map((a) => a.id)).toEqual(shown);
+  });
+
+  it('offers no download the importer would refuse', async () => {
+    localStorage.setItem('career-why-history-limit', '7');
+    await expect(downloadBackup()).rejects.toThrow(EXPORT_UNREADABLE_MESSAGE);
+    expect(downloads).toHaveLength(0);
+  });
+});
+

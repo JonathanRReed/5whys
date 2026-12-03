@@ -117,7 +117,7 @@ function normalizeApplication(value: unknown): TrackedApplication | null {
  * first keeps the id; a later one gets the same id with a number after it,
  * the same on every load. Storage is not rewritten here.
  */
-function distinctIds(applications: TrackedApplication[]): TrackedApplication[] {
+function distinctIds<T extends { id: string }>(applications: T[]): T[] {
   const seen = new Set(applications.map((a) => a.id));
   const used = new Set<string>();
   return applications.map((application) => {
@@ -131,6 +131,30 @@ function distinctIds(applications: TrackedApplication[]): TrackedApplication[] {
     used.add(id);
     return { ...application, id };
   });
+}
+
+/**
+ * The stored applications store with each id the reader would show, for the
+ * backup. Entries the reader drops, or gives a fresh id, are left as written.
+ */
+export function withDistinctApplicationIds(value: unknown): unknown {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  const store = value as { applications?: unknown };
+  if (!Array.isArray(store.applications)) return value;
+  const list = store.applications as unknown[];
+  const read = list.flatMap((entry, index) => {
+    const raw = entry as { id?: unknown } | null;
+    return normalizeApplication(entry) && typeof raw?.id === 'string' && raw.id
+      ? [{ id: raw.id, index }]
+      : [];
+  });
+  const repaired = distinctIds(read).filter((item, i) => item.id !== read[i].id);
+  if (!repaired.length) return value;
+  const applications = [...list];
+  for (const { id, index } of repaired) {
+    applications[index] = { ...(list[index] as Record<string, unknown>), id };
+  }
+  return { ...store, applications };
 }
 
 export function loadApplications(): ApplicationsData {
