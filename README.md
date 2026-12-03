@@ -10,7 +10,7 @@ Everything you write stays on your device: `localStorage` for small data, Indexe
 | --- | --- |
 | Career 5 Whys, `/career/` | Work through five questions on a Career Path or Interest Path. Choose which answer is the real reason, and save it with a next step. |
 | The Resume Game, `/resume-game/` | Score achievement lines for action, result, and measurement, and rewrite weak ones. Upload a PDF or Word file to see it the way a parser reads it, repair what breaks, and export a clean copy. Match the resume against a posting, requirement by requirement. There is no "ATS score". |
-| Networking Practice, `/networking-practice/` | Choose from twelve scenarios, draft an introduction, practice with a timer, record a rep and play it back, and save a self-rating. |
+| Networking Practice, `/networking-practice/` | Choose from 14 scenarios, draft an introduction, practice with a timer, record a rep and play it back, and save a self-rating. |
 | Interview Glow Up, `/interview-glow-up/` | Identify skills in a job posting, prepare supporting stories, and rehearse likely questions out loud or in writing in the Rehearsal Room. Stories have three readiness states, not a score. |
 | Application Desk, `/application/` | One posting, six stations: decode it, mark where you stand on each requirement, write two bullets, tailor the resume, draft the letter and messages, and check it before you send. |
 | Pay, `/pay/` | Look up a job title and put an offer into hourly, weekly, and yearly terms. |

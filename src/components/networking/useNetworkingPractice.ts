@@ -1,5 +1,4 @@
 import * as React from 'react';
-import scenarioData from '../../data/networking-scenarios.json';
 import { readFocusedApplication } from '../../lib/career-bridge';
 import { localDate } from '../../lib/local-date';
 import {
@@ -27,10 +26,10 @@ import {
   saveVersion,
 } from '../../utils/storage';
 import {
+  ALL_SCENARIOS,
   applicationPrompts,
   customizeScenario,
   type FocusedApplication,
-  MORE_SCENARIOS,
   repSeconds,
   repStep,
   repTitle,
@@ -199,7 +198,7 @@ const FALLBACK_SCENARIO: Scenario = {
   questionTemplates: [],
 };
 
-const SCENARIOS: Scenario[] = [...(scenarioData as Scenario[]), ...MORE_SCENARIOS];
+const SCENARIOS: Scenario[] = ALL_SCENARIOS;
 
 /**
  * The first situation for a visitor with no saved intro. Students start at

@@ -1,4 +1,5 @@
 import QuickStartTiles from '../QuickStartTiles';
+import { ALL_SCENARIOS } from './practice-model';
 
 type Props = {
   showHeader?: boolean;
@@ -32,17 +33,17 @@ export default function NetworkingHeader({ showHeader = true }: Props) {
         Networking Practice Studio
       </h1>
       <p className="mx-auto max-w-3xl text-base text-muted-foreground">
-        Twelve scenarios, from a career fair with a line behind you to a cold email to a professor.
-        Draft the intro in your own words, run it against a timer set to the situation (thirty
-        seconds for a career fair), score it honestly, and keep every rep so you can watch the intro
-        improve.
+        {ALL_SCENARIOS.length} scenarios, from a career fair with a line behind you to a cold email
+        to a professor. Draft the intro in your own words, run it against a timer set to the
+        situation (thirty seconds for a career fair), score it honestly, and keep every rep so you
+        can watch the intro improve.
       </p>
       <QuickStartTiles
         className="max-w-3xl"
         items={[
           {
             title: 'Pick a scenario',
-            body: 'Twelve situations for students and career changers. Each includes sample lines, plus honest ones that work with zero experience.',
+            body: `${ALL_SCENARIOS.length} situations for students and career changers. Each includes sample lines, plus honest ones that work with zero experience.`,
           },
           {
             title: 'Draft and run a rep',
