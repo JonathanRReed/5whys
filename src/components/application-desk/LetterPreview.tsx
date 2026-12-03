@@ -1,16 +1,13 @@
 import * as React from 'react';
 import type { LetterDraft } from '../../lib/application-desk';
 import { findPlaceholders, fullLetter } from '../../lib/desk-checks';
+import { slugFileName } from '../../lib/file-slug';
 import { loadFeature, reportFeatureFailure } from '../../lib/lazy-feature';
 import { Button } from '../ui/button';
 
 /** A file name from the role and company: "letter-marketing-intern-northwind.docx". */
 export function letterFileName(title: string, company: string): string {
-  const slug = `${title} ${company}`
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return `letter-${slug || 'application'}.docx`;
+  return `${slugFileName('letter', `${title} ${company}`, 'application')}.docx`;
 }
 
 /**
