@@ -174,3 +174,36 @@ test('one button clears everything written on a shared computer', async ({ page 
   const left = await page.evaluate(() => Object.keys(localStorage).sort());
   expect(left).toEqual(['career-tools-theme']);
 });
+
+test.describe('calendar days', () => {
+  test.use({ timezoneId: 'America/Los_Angeles' });
+
+  test('work saved at 23:55 reads as yesterday ten minutes later', async ({ page }) => {
+    // 23:55 on 1 November and 00:05 on 2 November, Los Angeles time (UTC-8 after the fall-back).
+    await page.clock.install({ time: new Date('2026-11-02T08:05:00Z') });
+    await page.addInitScript(() => {
+      const saved = '2026-11-02T07:55:00.000Z';
+      window.localStorage.setItem(
+        'career-why-history',
+        JSON.stringify([
+          {
+            id: 'late',
+            timestamp: saved,
+            whyStatement: 'Late reflection.',
+            rootReason: 'Late reflection.',
+            nextStep: 'Sleep on it.',
+            track: 'interest',
+            topic: 'biology',
+            responses: ['a', 'b', 'c', 'd', 'e'],
+            updatedAt: saved,
+            version: 3,
+          },
+        ])
+      );
+    });
+    await page.goto('/dashboard/');
+    await waitForHydration(page);
+    await expect(page.getByText('Yesterday', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Today', { exact: true })).toHaveCount(0);
+  });
+});
