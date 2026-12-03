@@ -40,7 +40,13 @@
  */
 import { STOPWORDS } from './constants';
 import { STRONG_SCORE } from './thresholds';
-import { hasBuriedVerb, leadingAction, sameVerb } from './verbs';
+import {
+  hasBuriedVerb,
+  LEADING_GLYPHS,
+  leadingAction,
+  opensWithChangeWordSubject,
+  sameVerb,
+} from './verbs';
 
 export const PART_MAX = { action: 20, work: 25, result: 40, measure: 15 } as const;
 /** Result points for a line that says only what the work was for. */
@@ -58,10 +64,16 @@ export { STRONG_SCORE };
 const NUMBER_TOKEN = /[$€£₹₦¥]?\d[\d,]*(?:\.\d+)?%?(?:[kKmMxX]\b)?/g;
 const YEAR = /^(?:19|20)\d{2}$/;
 const DATE_RANGE = /\b(?:19|20)\d{2}\s*(?:[-–—]|to)\s*(?:(?:19|20)\d{2}|present|current|now)\b/gi;
-const PHONE = /(?:\+?\d{1,2}[\s.-])?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}/g;
-// Dates written with numbers only: "2021.09", "2021/09", "09/2021", "01/07/2025".
+// Phone numbers: "312-555-0198", "(312) 555-0198", "(312)555-0198", a run of
+// ten digits ("3125550198"), and international numbers that start with "+"
+// ("+44 20 7946 0958").
+const PHONE =
+  /(?:\+?\d{1,2}[\s.-])?(?:\(\d{3}\)\s?|\d{3}[\s.-])\d{3}[\s.-]\d{4}|(?<![\d,.$€£₹₦¥])1?\d{10}(?![\d,.%]|[kKmMxX]\b)/g;
+const INTERNATIONAL_PHONE = /\+\d{1,3}(?:[\s.-]\(?\d{1,5}\)?){1,5}/g;
+// Dates written with numbers only: "2021.09", "2021/09", "09/2021",
+// "01/07/2025", and a full date with hyphens ("2025-03-14", "03-14-2025").
 const NUMERIC_DATE =
-  /\b(?:(?:19|20)\d{2}[./](?:0?[1-9]|1[0-2])(?:[./](?:0?[1-9]|[12]\d|3[01]))?|(?:0?[1-9]|[12]\d|3[01])[./](?:0?[1-9]|[12]\d|3[01])[./](?:19|20)\d{2}|(?:0?[1-9]|1[0-2])[./](?:19|20)\d{2})\b/g;
+  /\b(?:(?:19|20)\d{2}[./](?:0?[1-9]|1[0-2])(?:[./](?:0?[1-9]|[12]\d|3[01]))?|(?:19|20)\d{2}-(?:0?[1-9]|1[0-2])-(?:0?[1-9]|[12]\d|3[01])|(?:0?[1-9]|[12]\d|3[01])([./-])(?:0?[1-9]|[12]\d|3[01])\1(?:19|20)\d{2}|(?:0?[1-9]|1[0-2])[./](?:19|20)\d{2})\b/g;
 const ORDINAL = /^\d+(?:st|nd|rd|th)$/i;
 // A grade point average is a record of school, not a measure of the work:
 // "GPA 3.6", "GPA: 3.6/4.0", "3.6 GPA", "3.8 cumulative GPA".
@@ -123,13 +135,19 @@ const blank = (match: string) => ' '.repeat(match.length);
  * are positions in the original line.
  */
 function stripNonMeasures(text: string): string {
-  return text
-    .replace(DATE_RANGE, blank)
-    .replace(NUMERIC_DATE, blank)
-    .replace(PHONE, blank)
-    .replace(GPA, blank)
-    .replace(REFERENCE_CODE, blank)
-    .replace(LETTER_CODE, blank);
+  return (
+    text
+      .replace(DATE_RANGE, blank)
+      .replace(NUMERIC_DATE, blank)
+      .replace(PHONE, blank)
+      // Seven or more digits after a "+" is a phone number, not "+15%".
+      .replace(INTERNATIONAL_PHONE, (match) =>
+        (match.match(/\d/g) ?? []).length >= 7 ? blank(match) : match
+      )
+      .replace(GPA, blank)
+      .replace(REFERENCE_CODE, blank)
+      .replace(LETTER_CODE, blank)
+  );
 }
 
 type Candidate = { token: string; index: number; word: boolean };
@@ -174,8 +192,22 @@ export function findNumbers(text: string): FoundNumber[] {
   return findNumberSpans(text).map(({ text: found, kind }) => ({ text: found, kind }));
 }
 
+/** Zero in each digit set read as digits: full-width, Arabic-Indic, Persian, Devanagari, Bengali. */
+const DIGIT_ZEROS = [0xff10, 0x0660, 0x06f0, 0x0966, 0x09e6];
+const OTHER_DIGIT = /[\uff10-\uff19\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\u09e6-\u09ef]/g;
+
+/** "２０" and "٢٠" as "20". Each digit stays one character, so positions hold. */
+function asciiDigits(text: string): string {
+  return text.replace(OTHER_DIGIT, (digit) => {
+    const code = digit.charCodeAt(0);
+    const zero = DIGIT_ZEROS.find((z) => code >= z && code <= z + 9) ?? 0x30;
+    return String(code - zero);
+  });
+}
+
 /** findNumbers, with the position of each number's token in the line. */
-export function findNumberSpans(text: string): NumberSpan[] {
+export function findNumberSpans(line: string): NumberSpan[] {
+  const text = asciiDigits(line);
   if (!/\d/.test(text) && !HAS_NUMBER_WORD.test(text)) return [];
   const stripped = stripNonMeasures(text);
   const found: NumberSpan[] = [];
@@ -220,7 +252,12 @@ export function findNumberSpans(text: string): NumberSpan[] {
       found.push({ text: token, kind: 'bare', ...span });
     }
   }
-  return found;
+  if (text === line) return found;
+  // Show the number as the visitor wrote it: "٢٠ support", not "20 support".
+  return found.map((item) => {
+    const written = line.slice(item.start, item.end);
+    return { ...item, token: written, text: written + item.text.slice(item.token.length) };
+  });
 }
 
 /** Numbers that say what they count. */
@@ -375,10 +412,15 @@ function onTimeResult(text: string): boolean {
   return !!opening && !opening.involvement;
 }
 
+// "so the office runs smoothly": a "so" clause in the present says what the
+// work was for. Read only after every result pattern has failed.
+const SO_PRESENT =
+  /\bso\s+(?:that\s+)?(?:the|our|their|its|my|every|each|this)\s+(?:[a-z'-]+\s+){1,2}?(?:is|has|does|[a-z]+[^s\W]s)\b/i;
+
 function purposeKind(text: string): 'result' | 'aim' | null {
   if (ATTEMPT_PATTERN.test(text)) return null;
   const clause = text.match(PURPOSE_PATTERN)?.[0];
-  if (!clause) return null;
+  if (!clause) return SO_PRESENT.test(text) ? 'aim' : null;
   const sized =
     /\b(?:by|in) half\b/i.test(clause) ||
     findNumbers(clause).some((item) => item.kind === 'measure');
@@ -389,7 +431,15 @@ function purposeKind(text: string): 'result' | 'aim' | null {
  * What the line says happened: a result, only an aim ("to cut overtime"),
  * an attempt that failed, or nothing.
  */
-export function resultKind(text: string): ResultKind {
+export function resultKind(line: string): ResultKind {
+  // "Cut waiting time targets were discussed": the change word names the
+  // subject, so it is not read as a change that happened.
+  const text = opensWithChangeWordSubject(line)
+    ? line
+        .replace(LEADING_GLYPHS, '')
+        .trim()
+        .replace(/^[A-Za-z]+/, '')
+    : line;
   if (FAILED_PATTERN.test(text) || DENIED_OPENING.test(text)) return 'failed';
   // "…, leading to none really": the joining words are there, the result is not.
   if (NON_ANSWER_RESULT.test(text)) return 'none';
@@ -428,10 +478,7 @@ export type ScoreParts = {
 };
 
 function clean(line: string): string {
-  return line
-    .replace(/^\s*[-•*◦○●▪–—]\s*/, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return line.replace(LEADING_GLYPHS, '').replace(/\s+/g, ' ').trim();
 }
 
 /**
