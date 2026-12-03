@@ -452,18 +452,58 @@ export type LeadingAction = {
   involvement: boolean;
 };
 
+/**
+ * Bullet marks, emoji, arrows, and check marks a line can open with: "•",
+ * "–", "🧮", "✅", "➤". The line is read from the words after them.
+ */
+export const LEADING_GLYPHS =
+  /^\s*(?:(?:[-•*◦○●▪–—·\p{Extended_Pictographic}\p{Emoji_Modifier}\u2190-\u21FF\u25A0-\u25FF\u2700-\u27BF]|\u200D|\uFE0F|\u20E3)\s*)+/u;
+
 function stripGlyph(line: string): string {
-  return line.replace(/^\s*[-•*◦○●▪–—]\s*/, '').trim();
+  return line.replace(LEADING_GLYPHS, '').trim();
 }
+
+/**
+ * A word that opens a noun, not an action: "Stock market weekly price
+ * reports" is a list of things, not something the visitor stocked. "File
+ * names" is a noun only when a verb or the end follows it ("File names were
+ * standardized"); "File names and addresses by postcode" is the verb File.
+ */
+const NOUN_OPENING =
+  /^(?:stock\s+(?:markets?|exchanges?|prices?|tickers?|options?)|cash\s+flows?|file\s+(?:cabinets?|formats?)|file\s+names?(?=\s*(?:[.,;:]|$|\s+(?:was|were|is|are|has|have|had|must|should|can|could|will|would|now|follow(?:ed)?|match(?:ed)?)\b))|price\s+lists?)\b/i;
+
+/**
+ * "File" opening the subject of a passive sentence: "File names and addresses
+ * were standardized". The line's verb is "were standardized", so nothing says
+ * the visitor filed anything. Without a later passive verb, "File names and
+ * addresses by postcode" is the verb File.
+ */
+const FILE_PASSIVE_SUBJECT =
+  /^file\s+(?:(?!(?:that|which|who|whose|when|while|because|if|after|before|until|once|so)\b)[a-z'-]+,?\s+){1,8}(?:was|were|is|are|(?:has|have|had)\s+been|been)\s+(?:being\s+)?[a-z]+(?:ed|en)\b/i;
+
+/**
+ * A change word that describes the subject of a passive sentence: "Cut
+ * waiting time targets were discussed", "Increased demand was expected".
+ * Nothing in the line says the visitor cut or increased anything.
+ */
+const CHANGE_WORD_SUBJECT =
+  /^(?:cut|reduced|decreased|lowered|increased|raised|improved|grew|saved)\s+(?:(?!(?:that|which|who|and|or|but|so|to|by|for|with|in|on|at|from|when|while|because)\b)[a-z'-]+\s+){1,4}(?:was|were|is|are|has\s+been|have\s+been)\s+(?:being\s+)?[a-z]+(?:ed|en)\b/i;
 
 /** The verb or involvement phrase a line opens with, or null. */
 export function leadingAction(line: string): LeadingAction | null {
   const text = stripGlyph(line);
   const involvement = text.match(INVOLVEMENT_PATTERN);
   if (involvement) return { text: involvement[1], involvement: true };
+  if (NOUN_OPENING.test(text) || FILE_PASSIVE_SUBJECT.test(text) || CHANGE_WORD_SUBJECT.test(text))
+    return null;
   const first = text.match(/^([A-Za-z][A-Za-z-]*)/)?.[1];
   if (first && isVerbWord(first)) return { text: first, involvement: false };
   return null;
+}
+
+/** True when the line opens with a change word that only describes its subject. */
+export function opensWithChangeWordSubject(line: string): boolean {
+  return CHANGE_WORD_SUBJECT.test(stripGlyph(line));
 }
 
 /** True when the line opens with a verb or an involvement phrase. */
@@ -473,9 +513,22 @@ export function startsWithVerb(line: string): boolean {
 
 const BURIED_VERB_PATTERN = new RegExp(`\\b(${ACTION_VERBS.join('|')})\\b`, 'i');
 
+/**
+ * "During the fall term, I reconciled ...": a phrase about when or where,
+ * a comma, then what the visitor did.
+ */
+const OPENING_PHRASE_THEN_VERB =
+  /^(?:during|in|over|after|before|since|throughout|across|at|while|each|every|this|last|from|on)\b[^,;.]{1,60},\s*(?:(i|we)\s+)?([A-Za-z][A-Za-z-]*)/i;
+
 /** True when a known action verb appears later in the line. */
 export function hasBuriedVerb(line: string): boolean {
-  return BURIED_VERB_PATTERN.test(stripGlyph(line));
+  const text = stripGlyph(line);
+  if (BURIED_VERB_PATTERN.test(text)) return true;
+  const opening = text.match(OPENING_PHRASE_THEN_VERB);
+  if (!opening) return false;
+  const [, pronoun, word] = opening;
+  // After "I" or "we" any verb form; otherwise only a past form ("reconciled").
+  return isVerbWord(word) && (!!pronoun || /ed$/i.test(word) || PAST_FORMS.has(word.toLowerCase()));
 }
 
 const IRREGULAR_GERUND: Record<string, string> = {

@@ -5,6 +5,7 @@ import {
   setChecklistTick,
 } from '../../lib/application-desk';
 import { localDate, markSent } from '../../lib/applications';
+import { readReflectionReason } from '../../lib/career-bridge';
 import {
   conditionWarnings,
   countWord,
@@ -102,6 +103,13 @@ const MANUAL = [
   { id: 'proofread', label: 'Someone else has read it' },
 ];
 
+/**
+ * Asked only when the Five Whys has a saved reason. Like the checks above it,
+ * only the visitor can answer it: nothing compares the letter to the reason,
+ * and the reason itself is shown only when asked for.
+ */
+export const SAYS_WHY = { id: 'says-why', label: 'It says why I want this, in my own words' };
+
 export default function SendStation({ desk }: { desk: DeskState }) {
   const { application, role, changeDesks, changeApplications } = desk;
   // What was last copied, so the button says "copied" only while that is
@@ -114,6 +122,13 @@ export default function SendStation({ desk }: { desk: DeskState }) {
     window.requestAnimationFrame(() =>
       document.getElementById('after-interview')?.scrollIntoView({ block: 'start' })
     );
+  }, []);
+  // The reason the visitor chose in the Five Whys, read after hydration.
+  // It is private writing, so it stays folded until the visitor opens it.
+  const [reason, setReason] = React.useState<{ reason: string; topic: string } | null>(null);
+  const [showReason, setShowReason] = React.useState(false);
+  React.useEffect(() => {
+    setReason(readReflectionReason());
   }, []);
   const requirements = React.useMemo(
     () => requirementsFromBullets(role?.bullets ?? []),
@@ -133,12 +148,13 @@ export default function SendStation({ desk }: { desk: DeskState }) {
   const thanks = [
     'Hi [name],',
     `Thank you for talking with me today about the ${application.title.trim()} role${
-      at ? endSentence(at) : '.'
+      at ? ` ${endSentence(at)}` : '.'
     } [One thing you talked about] stayed with me because [why it matters to you].`,
     'I am glad to send anything else that would help.',
     letter.sender.trim() || '[Your name]',
   ].join('\n\n');
   const thanksCopied = copiedThanks === thanks;
+  const manual = reason ? [...MANUAL, SAYS_WHY] : MANUAL;
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -146,7 +162,7 @@ export default function SendStation({ desk }: { desk: DeskState }) {
         <h2 className="text-2xl font-semibold">Before you send</h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
           The first {countWord(checks.length).toLowerCase()} are checked against what you wrote. The
-          last {countWord(MANUAL.length).toLowerCase()} only you can answer.
+          last {countWord(manual.length).toLowerCase()} only you can answer.
         </p>
       </div>
 
@@ -193,7 +209,7 @@ export default function SendStation({ desk }: { desk: DeskState }) {
             </div>
           </li>
         ))}
-        {MANUAL.map((item) => (
+        {manual.map((item) => (
           <li key={item.id} className="rounded-xl border border-border/40 p-4">
             <label className="flex cursor-pointer items-center gap-3">
               <input
@@ -204,10 +220,29 @@ export default function SendStation({ desk }: { desk: DeskState }) {
                     setChecklistTick(data, application.id, item.id, event.target.checked)
                   )
                 }
-                className="h-5 w-5 accent-[hsl(var(--lichen))]"
+                className="h-5 w-5 shrink-0 accent-[hsl(var(--lichen))]"
               />
               <span className="font-medium text-foreground">{item.label}</span>
             </label>
+            {item.id === SAYS_WHY.id && reason && (
+              <details
+                className="mt-2 pl-8 text-sm"
+                data-testid="saved-reason"
+                onToggle={(event) => setShowReason(event.currentTarget.open)}
+              >
+                <summary className="cursor-pointer text-muted-foreground">
+                  {showReason ? 'Hide my saved reason' : 'Show my saved reason'}
+                </summary>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground wrap-anywhere">
+                  {reason.topic
+                    ? `From your Five Whys on "${reason.topic}":`
+                    : 'From your Five Whys:'}
+                </p>
+                <p className="mt-1 leading-relaxed italic text-foreground wrap-anywhere">
+                  {reason.reason}
+                </p>
+              </details>
+            )}
           </li>
         ))}
       </ul>

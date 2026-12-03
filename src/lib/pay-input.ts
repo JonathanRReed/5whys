@@ -62,11 +62,22 @@ const AMOUNT_NAME = /\s+(?![km]\b)[a-z][a-z .()/&'-]*$/i;
 const RANGE = /^(.+?)\s*(?:-|–|—|\bto\b)\s*(.+)$/i;
 
 /**
- * The largest amount the worksheet works with. Past this a number can no
- * longer be held exactly, and multiplying it by hours and weeks can run past
- * what the browser can count at all.
+ * The largest amount the worksheet works with. The most it multiplies an
+ * amount by is 100 hours and 52 weeks, plus 60 hours of overtime at time and
+ * a half, under 10,000 in all. Past this bound a yearly figure could no longer
+ * be held exactly.
  */
-export const LARGEST_AMOUNT = Number.MAX_SAFE_INTEGER;
+export const LARGEST_AMOUNT = Math.floor(Number.MAX_SAFE_INTEGER / 10_000);
+
+/**
+ * Spaces between digits only group thousands: "62 000", "1 250 000". "31 25"
+ * could be 31.25 or two numbers, so it is refused rather than joined.
+ */
+function spacedDigitsAreGroups(text: string): boolean {
+  const bare = text.trim();
+  if (!/\d\s+\d/.test(bare)) return true;
+  return /^\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?$/.test(bare);
+}
 
 const SEPARATOR_MESSAGE =
   'was not understood. Use a point for cents, such as 26.50, and commas only between thousands, such as 62,000.';
@@ -106,6 +117,9 @@ export function parseAmount(input: string, options: AmountOptions = {}): ParsedA
   if (options.sum && (text.includes('+') || AMOUNT_NAME.test(text))) return readSum(text, options);
 
   const percent = text.replace(/\s+/g, '').match(/^([\d.,]+)%$/);
+  if (percent && !spacedDigitsAreGroups(text.replace(/%\s*$/, ''))) {
+    return { ok: false, value: null, error: `${label} ${SEPARATOR_MESSAGE}` };
+  }
   if (percent) {
     if (options.percentOf === undefined) {
       return { ok: false, value: null, error: `${label} needs an amount, not a percentage.` };
@@ -131,6 +145,22 @@ export function parseAmount(input: string, options: AmountOptions = {}): ParsedA
   }
   if (symbols.length === 1 && options.money === false) {
     return { ok: false, value: null, error: `${label} is a number, not an amount of money.` };
+  }
+  // "$12$34" is two amounts run together, not 1234.
+  if ((text.match(CURRENCY) ?? []).length > 1) {
+    return { ok: false, value: null, error: `${label} has more than one currency sign in it.` };
+  }
+  // "12$34" is not 1234: a sign belongs at the start or the end of an amount.
+  // Only a sign between two digits is "inside": "US$62,000" and "about $20" get the plain refusal below.
+  if (symbols.length === 1 && /[\d.,]\s*[$€£₹₦¥]\s*[\d.,]/.test(text)) {
+    return {
+      ok: false,
+      value: null,
+      error: `${label} has a currency sign inside the number. Put it before or after the amount.`,
+    };
+  }
+  if (!spacedDigitsAreGroups(text.replace(CURRENCY, ''))) {
+    return { ok: false, value: null, error: `${label} ${SEPARATOR_MESSAGE}` };
   }
   const match = text
     .replace(CURRENCY, '')

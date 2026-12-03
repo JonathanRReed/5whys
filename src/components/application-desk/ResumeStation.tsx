@@ -2,6 +2,7 @@ import * as React from 'react';
 import { setResumeSelection, updateBulletsFlow } from '../../lib/application-desk';
 import { readResumeRewrites, readResumeText } from '../../lib/career-bridge';
 import { deskRequirements } from '../../lib/desk-checks';
+import { slugFileName } from '../../lib/file-slug';
 import { loadFeature, reportFeatureFailure } from '../../lib/lazy-feature';
 import { extractRequirementTerms, findTermMatches } from '../../lib/posting';
 import type { ResumeDoc, ResumeLine } from '../../lib/resume-doc';
@@ -427,11 +428,7 @@ export default function ResumeStation({ desk }: { desk: DeskState }) {
         })
       );
       const link = document.createElement('a');
-      const slug = `${application.title} ${application.company}`
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
-      const name = `resume-${slug || 'tailored'}.docx`;
+      const name = `${slugFileName('resume', `${application.title} ${application.company}`, 'tailored')}.docx`;
       link.href = url;
       link.download = name;
       link.click();

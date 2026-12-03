@@ -35,8 +35,9 @@ const PAY = new RegExp(
   String.raw`(${AMOUNT})(?:\s*(?:-|–|—|to)\s*(${SECOND}))?\s*(?:(?:\/|per\s+|an?\s+|each\s+)\s*(hour|hr|week|wk|month|mo|year|yr|annum)|(hourly|weekly|monthly|annual(?:ly)?|yearly))\b`,
   'i'
 );
+// Up to three digits, so the worksheet's own maximum of 100 hours is read.
 const HOURS =
-  /\b(\d{1,2}(?:\.\d+)?)(?:\s*(?:-|–|—|to)\s*(\d{1,2}(?:\.\d+)?))?\s*(?:hrs?|hours)\s*(?:\/|per|a|each)\s*(?:week|wk)\b/i;
+  /\b(\d{1,3}(?:\.\d+)?)(?:\s*(?:-|–|—|to)\s*(\d{1,3}(?:\.\d+)?))?\s*(?:hrs?|hours)\s*(?:\/|per|a|each)\s*(?:week|wk)\b/i;
 
 const amount = (text: string | undefined): number | null => {
   if (!text) return null;

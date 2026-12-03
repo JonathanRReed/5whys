@@ -112,6 +112,51 @@ function normalizeApplication(value: unknown): TrackedApplication | null {
   };
 }
 
+/**
+ * Two saved applications with one id would both change on one edit. The
+ * first keeps the id; a later one gets the same id with a number after it,
+ * the same on every load. Storage is not rewritten here.
+ */
+function distinctIds<T extends { id: string }>(applications: T[]): T[] {
+  const seen = new Set(applications.map((a) => a.id));
+  const used = new Set<string>();
+  return applications.map((application) => {
+    if (!used.has(application.id)) {
+      used.add(application.id);
+      return application;
+    }
+    let n = 2;
+    while (seen.has(`${application.id}-${n}`) || used.has(`${application.id}-${n}`)) n += 1;
+    const id = `${application.id}-${n}`;
+    used.add(id);
+    return { ...application, id };
+  });
+}
+
+/**
+ * The stored applications store with each id the reader would show, for the
+ * backup. Entries the reader drops, or gives a fresh id, are left as written.
+ */
+export function withDistinctApplicationIds(value: unknown): unknown {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  const store = value as { applications?: unknown };
+  if (!Array.isArray(store.applications)) return value;
+  const list = store.applications as unknown[];
+  const read = list.flatMap((entry, index) => {
+    const raw = entry as { id?: unknown } | null;
+    return normalizeApplication(entry) && typeof raw?.id === 'string' && raw.id
+      ? [{ id: raw.id, index }]
+      : [];
+  });
+  const repaired = distinctIds(read).filter((item, i) => item.id !== read[i].id);
+  if (!repaired.length) return value;
+  const applications = [...list];
+  for (const { id, index } of repaired) {
+    applications[index] = { ...(list[index] as Record<string, unknown>), id };
+  }
+  return { ...store, applications };
+}
+
 export function loadApplications(): ApplicationsData {
   if (typeof window === 'undefined') return createDefaultApplications();
   try {
@@ -119,9 +164,9 @@ export function loadApplications(): ApplicationsData {
     if (!raw) return createDefaultApplications();
     const parsed = JSON.parse(raw) as Partial<ApplicationsData>;
     const list = Array.isArray(parsed.applications) ? parsed.applications : [];
-    const applications = list
-      .map(normalizeApplication)
-      .filter((a): a is TrackedApplication => a !== null);
+    const applications = distinctIds(
+      list.map(normalizeApplication).filter((a): a is TrackedApplication => a !== null)
+    );
     const activeId =
       typeof parsed.activeId === 'string' && applications.some((a) => a.id === parsed.activeId)
         ? parsed.activeId

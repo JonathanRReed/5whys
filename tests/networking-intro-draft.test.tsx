@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import * as React from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import IntroDraft from '../src/components/networking/IntroDraft';
 
@@ -182,4 +183,68 @@ it('a late rejection cannot overwrite a newer successful copy', async () => {
   });
   expect(document.execCommand).not.toHaveBeenCalled();
   expect(screen.getByRole('status')).toHaveTextContent('Copied intro draft to clipboard.');
+});
+
+it('says so when a paste is cut at the limit', () => {
+  function Harness() {
+    const [draft, setDraft] = React.useState('');
+    return <IntroDraft draft={draft} onDraftChange={setDraft} />;
+  }
+  render(<Harness />);
+  const field = screen.getByLabelText('Draft') as HTMLTextAreaElement;
+  const long = 'I run the front desk at the library. '.repeat(100);
+  fireEvent.paste(field, { clipboardData: { getData: () => long } });
+  fireEvent.change(field, { target: { value: long.slice(0, 1500) } });
+  expect(
+    screen.getByText('Kept the first 1,500 characters of your paste. The rest did not fit.')
+  ).toBeInTheDocument();
+  expect(field).toHaveAttribute('aria-describedby', 'intro-draft-cut');
+
+  fireEvent.change(field, { target: { value: 'Hi, I am Maya.' } });
+  expect(screen.queryByText(/Kept the first/)).toBeNull();
+});
+
+it('says the draft is full when a paste is added to text already there', () => {
+  function Harness() {
+    const [draft, setDraft] = React.useState('a'.repeat(1400));
+    return <IntroDraft draft={draft} onDraftChange={setDraft} />;
+  }
+  render(<Harness />);
+  const field = screen.getByLabelText('Draft') as HTMLTextAreaElement;
+  field.setSelectionRange(1400, 1400);
+  fireEvent.paste(field, { clipboardData: { getData: () => 'b'.repeat(500) } });
+  fireEvent.change(field, { target: { value: `${'a'.repeat(1400)}${'b'.repeat(100)}` } });
+  expect(
+    screen.getByText(
+      'Your draft is at its 1,500 character limit. The rest of your paste did not fit.'
+    )
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/Kept the first/)).toBeNull();
+
+  // Below the limit the notice is gone, and typing back up to it does not bring it back.
+  fireEvent.change(field, { target: { value: 'a'.repeat(1499) } });
+  expect(screen.queryByText(/limit/)).toBeNull();
+  fireEvent.change(field, { target: { value: 'a'.repeat(1500) } });
+  expect(screen.queryByText(/limit|Kept the first/)).toBeNull();
+});
+
+it('says the paste did not fit when the draft was already full', () => {
+  function Harness() {
+    const [draft, setDraft] = React.useState('a'.repeat(1500));
+    return <IntroDraft draft={draft} onDraftChange={setDraft} />;
+  }
+  render(<Harness />);
+  const field = screen.getByLabelText('Draft') as HTMLTextAreaElement;
+  field.setSelectionRange(1500, 1500);
+  fireEvent.paste(field, { clipboardData: { getData: () => 'b'.repeat(40) } });
+  expect(
+    screen.getByText('Your draft is at its 1,500 character limit. Your paste did not fit.')
+  ).toBeInTheDocument();
+});
+
+it('says nothing when a paste fits', () => {
+  render(<IntroDraft draft="" onDraftChange={vi.fn()} />);
+  const field = screen.getByLabelText('Draft');
+  fireEvent.paste(field, { clipboardData: { getData: () => 'Hi, I am Maya.' } });
+  expect(screen.queryByText(/Kept the first/)).toBeNull();
 });

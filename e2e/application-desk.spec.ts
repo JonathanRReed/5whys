@@ -86,3 +86,50 @@ test('a posting is pasted once and worked through the desk, and it survives a re
   const origin = new URL(page.url()).origin;
   expect(requests.every((url) => new URL(url).origin === origin)).toBe(true);
 });
+
+test('Before you send asks whether the letter says why, and keeps the saved reason folded', async ({
+  page,
+}) => {
+  const reason = 'I like being the person who makes a busy counter calm.';
+  await useStudentProfile(page);
+  await page.addInitScript((saved) => {
+    window.localStorage.setItem(
+      'career-why-history',
+      JSON.stringify([
+        {
+          id: 'saved',
+          timestamp: '2026-09-01T00:00:00Z',
+          updatedAt: '2026-09-01T00:00:00Z',
+          version: 2,
+          track: 'career',
+          topic: 'Why I want to work in retail',
+          responses: ['One.', 'Two.', 'Three.', 'Four.', 'Five.'],
+          whyStatement: 'A statement.',
+          rootReason: saved,
+          nextStep: 'A step.',
+        },
+      ])
+    );
+  }, reason);
+  await page.goto('/application/');
+  await waitForHydration(page);
+  await page.getByLabel('Role').fill('Cashier');
+  await page.getByRole('button', { name: 'Start this application' }).click();
+  await page.getByRole('tab', { name: /Before you send/ }).click();
+
+  const check = page.getByRole('checkbox', { name: 'It says why I want this, in my own words' });
+  await expect(check).not.toBeChecked();
+  await expect(page.getByText(reason)).toBeHidden();
+  await page.getByText('Show my saved reason').click();
+  await expect(page.getByText(reason)).toBeVisible();
+  await expect(
+    page.getByText('From your Five Whys on "Why I want to work in retail":')
+  ).toBeVisible();
+  await check.check();
+  await page.reload();
+  await waitForHydration(page);
+  await expect(
+    page.getByRole('checkbox', { name: 'It says why I want this, in my own words' })
+  ).toBeChecked();
+  await expect(page.getByText(reason)).toBeHidden();
+});

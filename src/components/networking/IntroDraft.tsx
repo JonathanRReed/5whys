@@ -36,6 +36,25 @@ export default function IntroDraft({ draft, onDraftChange, written = false, refl
   const shape = draftShape(draft);
   const reflectionAdded = Boolean(reflection && draft.includes(reflection.statement));
   const [reflectionOpen, setReflectionOpen] = React.useState(true);
+  // A paste longer than the box holds is cut by the browser without a word.
+  // 'paste' when the box held nothing else, 'draft' when the paste was added
+  // to text already there and only part of it fit, 'full' when none of it fit.
+  const [pasteCut, setPasteCut] = React.useState<'paste' | 'draft' | 'full' | null>(null);
+  const onPaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const pasted = event.clipboardData.getData('text').length;
+    const field = event.currentTarget;
+    const kept = field.value.length - (field.selectionEnd - field.selectionStart);
+    const over = kept + pasted > DRAFT_MAX_LENGTH;
+    setPasteCut(!over ? null : kept >= DRAFT_MAX_LENGTH ? 'full' : kept > 0 ? 'draft' : 'paste');
+  };
+  // Once the draft drops below the limit the notice is spent, so typing back
+  // up to it cannot bring it back.
+  const belowLimit = draft.length < DRAFT_MAX_LENGTH;
+  React.useEffect(() => {
+    if (belowLimit) setPasteCut(null);
+  }, [belowLimit]);
+  const showPasteCut = pasteCut !== null && !belowLimit;
+  const limit = DRAFT_MAX_LENGTH.toLocaleString('en-US');
   // Adds the statement on its own line at the end. It never replaces the draft.
   const addReflection = () => {
     if (!reflection || reflectionAdded) return;
@@ -91,9 +110,20 @@ export default function IntroDraft({ draft, onDraftChange, written = false, refl
             value={draft}
             maxLength={DRAFT_MAX_LENGTH}
             onChange={(event) => onDraftChange(event.target.value)}
+            onPaste={onPaste}
+            aria-describedby={showPasteCut ? 'intro-draft-cut' : undefined}
             placeholder="Opener, who you are, one honest value line, one question. Your words, not the samples."
             className="min-h-[180px] bg-overlay/30 border-border/60 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-foam"
           />
+          {showPasteCut && (
+            <p id="intro-draft-cut" role="status" className="text-xs text-foreground">
+              {pasteCut === 'full'
+                ? `Your draft is at its ${limit} character limit. Your paste did not fit.`
+                : pasteCut === 'draft'
+                  ? `Your draft is at its ${limit} character limit. The rest of your paste did not fit.`
+                  : `Kept the first ${limit} characters of your paste. The rest did not fit.`}
+            </p>
+          )}
         </div>
         {reflection && reflectionOpen && (
           <div

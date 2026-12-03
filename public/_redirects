@@ -13,3 +13,10 @@
 /5whys/interview-glow-up/ /interview-glow-up/ 301
 /5whys/interview-glow-up /interview-glow-up/ 301
 /5whys/* /:splat 301
+/5whys / 301
+
+# Removed pages. The posting decoder now lives on the Application Desk.
+/role-decoder /application/ 301
+/role-decoder/* /application/ 301
+/blog / 301
+/blog/* / 301

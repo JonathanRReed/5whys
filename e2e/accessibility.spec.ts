@@ -136,3 +136,18 @@ test.describe('phone menu', () => {
     await expect(page.locator('#primary-navigation')).toHaveAttribute('inert', '');
   });
 });
+
+test('the Pay notes sit after the list of figures, not inside it', async ({ page }) => {
+  await page.goto('/pay/');
+  await waitForHydration(page);
+  await page.getByLabel('Base pay').fill('20');
+  await page.getByLabel('Paid').selectOption('hour');
+  await page.getByLabel('Hours a week').fill('40');
+  await page.getByLabel('Weeks a year').fill('52');
+  const list = page.locator('[data-guide="offer-results"] dl');
+  await expect(list.locator('> div').filter({ hasText: 'An hour' })).toContainText('$20');
+  await expect(list.locator('> p')).toHaveCount(0);
+  await expect(page.locator('[data-guide="offer-results"] > p').first()).toContainText(
+    'before taxes'
+  );
+});

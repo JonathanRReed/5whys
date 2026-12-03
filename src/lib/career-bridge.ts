@@ -97,6 +97,18 @@ const textOr = <T>(value: unknown, fallback: T): string | T =>
 const numberOr = <T>(value: unknown, fallback: T): number | T =>
   typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 
+/** A stored time in milliseconds, only when a Date can hold it. */
+const timeOr = <T>(value: unknown, fallback: T): number | T => {
+  const at = numberOr(value, null);
+  return at !== null && Math.abs(at) <= 8.64e15 ? at : fallback;
+};
+
+/** An ISO date for a stored time, or null when it is not one a Date can hold. */
+const isoOf = (at: number): string | null => {
+  const when = new Date(at);
+  return Number.isNaN(when.getTime()) ? null : when.toISOString();
+};
+
 /** Run a reader; if it fails anyway, use what an empty store would give. */
 function safely<T>(read: () => T, empty: T): T {
   try {
@@ -318,25 +330,25 @@ function readGlowUpRaw(): GlowUpRaw | null {
         jobTitle: textOr(role.jobTitle, undefined),
         company: textOr(role.company, undefined),
         rawJdText: textOr(role.rawJdText, undefined),
-        updatedAt: numberOr(role.updatedAt, undefined),
+        updatedAt: timeOr(role.updatedAt, undefined),
         bullets: records(role.bullets).map((bullet) => ({
           status: textOr(bullet.status, undefined),
         })),
       })),
     stories: records(data.stories).map((story) => ({
       id: textOr(story.id, undefined),
-      updatedAt: numberOr(story.updatedAt, undefined),
+      updatedAt: timeOr(story.updatedAt, undefined),
     })),
     packets: records(data.packets).map((packet) => ({
       roleId: textOr(packet.roleId, undefined),
       topStoryIds: Array.isArray(packet.topStoryIds) ? packet.topStoryIds : [],
-      updatedAt: numberOr(packet.updatedAt, undefined),
+      updatedAt: timeOr(packet.updatedAt, undefined),
     })),
     answers: records(data.answers)
       .filter((answer) => typeof answer.id === 'string' && textOr(answer.text, '').trim())
       .map((answer) => ({
         roleId: textOr(answer.roleId, null),
-        updatedAt: numberOr(answer.updatedAt, undefined),
+        updatedAt: timeOr(answer.updatedAt, undefined),
       })),
     currentRoleId: textOr(data.currentRoleId, null),
   };
@@ -1002,7 +1014,7 @@ export function readCareerDashboard(): CareerDashboardData {
           : glowup.roleCount
             ? `Decoded ${glowup.roleCount === 1 ? 'a posting' : `${glowup.roleCount} postings`}`
             : 'Started prep',
-      date: new Date(glowup.lastUpdated).toISOString(),
+      date: isoOf(glowup.lastUpdated),
       url: TOOL_URLS['Interview Glow Up'],
     });
   }
@@ -1379,8 +1391,9 @@ function findLeftOff(
     const name = applicationName(app);
     // Pay writes to the same store as the desk, so the desk's time moves too.
     // The worksheet was the last thing touched when the two times agree.
-    const payAt = app.payEditedAt ?? null;
-    const deskAt = app.deskUpdatedAt ?? null;
+    // A time a Date cannot hold is left out, so one bad record cannot throw here.
+    const payAt = timeOr(app.payEditedAt, null);
+    const deskAt = timeOr(app.deskUpdatedAt, null);
     if (payAt !== null && deskAt !== null && deskAt - payAt < 1000) {
       candidates.push({
         tool: 'Pay',

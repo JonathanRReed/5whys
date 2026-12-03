@@ -21,6 +21,18 @@ import {
   saveApplications,
 } from './applications';
 import { generateId } from './glowup-store';
+import {
+  count,
+  evaluateWorking,
+  money,
+  over,
+  plus,
+  times,
+  toCents,
+  type Working,
+  type WorkingStep,
+  working,
+} from './pay-working';
 
 export const APPLICATION_DESK_KEY = 'career-application-desk';
 const CURRENT_VERSION = 1;
@@ -1157,66 +1169,248 @@ const validPay = (value: number | null | undefined): value is number =>
 const MONTHS_PER_YEAR = 12;
 const WEEKS_PER_CALENDAR_YEAR = 52;
 
+/** An input a figure needs, named the way the worksheet's fields are. */
+export type PayInput = 'basePay' | 'payPeriod' | 'hoursPerWeek' | 'weeksPerYear';
+
 /**
- * Pay for one week at this rate, or null when an input it needs is missing.
- * An hourly rate needs hours per week; a yearly figure needs weeks per year.
+ * How a figure is worked out from the worksheet, or which inputs it still
+ * needs. `working` is null exactly when the figure is.
  */
-function weeklyPay(
+export interface FigureWorking {
+  working: Working | null;
+  needs: PayInput[];
+}
+
+const needing = (...needs: PayInput[]): FigureWorking => ({ working: null, needs });
+const worked = (w: Working): FigureWorking => ({ working: w, needs: [] });
+
+type RateInputs = [
   pay: number | null | undefined,
   period: PayPeriod | null | undefined,
   hoursPerWeek: number | null | undefined,
-  weeksPerYear: number | null | undefined
-): number | null {
-  if (!validPay(pay) || !period) return null;
+  weeksPerYear: number | null | undefined,
+];
+
+/** The inputs a rate needs before anything can be worked out from it. */
+function rateNeeds(pay: number | null | undefined, period: PayPeriod | null | undefined) {
+  const needs: PayInput[] = [];
+  if (!validPay(pay)) needs.push('basePay');
+  if (!period) needs.push('payPeriod');
+  return needs;
+}
+
+/** The inputs among hours and weeks that this figure needs and does not have. */
+function blanks(
+  hoursPerWeek: number | null | undefined,
+  weeksPerYear: number | null | undefined,
+  wants: 'hours' | 'weeks' | 'both'
+) {
+  const needs: PayInput[] = [];
+  if (wants !== 'weeks' && !positive(hoursPerWeek)) needs.push('hoursPerWeek');
+  if (wants !== 'hours' && !positive(weeksPerYear)) needs.push('weeksPerYear');
+  return needs;
+}
+
+/**
+ * Pay for one week at this rate. An hourly rate needs hours per week; a
+ * yearly figure needs weeks per year.
+ */
+function weeklyWorking(...[pay, period, hours, weeks]: RateInputs): FigureWorking {
+  const needs = rateNeeds(pay, period);
+  if (needs.length > 0 || !validPay(pay)) return needing(...needs);
   switch (period) {
     case 'hour':
-      return positive(hoursPerWeek) ? pay * hoursPerWeek : null;
+      return positive(hours)
+        ? worked(working(money(pay), times(count(hours))))
+        : needing('hoursPerWeek');
     case 'week':
-      return pay;
+      return worked(working(money(pay)));
     case 'month':
-      return (pay * MONTHS_PER_YEAR) / WEEKS_PER_CALENDAR_YEAR;
+      return worked(
+        working(money(pay), times(count(MONTHS_PER_YEAR)), over(count(WEEKS_PER_CALENDAR_YEAR)))
+      );
     case 'year':
-      return positive(weeksPerYear) ? pay / weeksPerYear : null;
+      return positive(weeks)
+        ? worked(working(money(pay), over(count(weeks))))
+        : needing('weeksPerYear');
     default:
-      return null;
+      return needing('payPeriod');
   }
 }
+
+/**
+ * Pay for one hour, from the hours and weeks the student entered. Never
+ * assumes a forty-hour week or a fifty-two-week year.
+ */
+function hourlyWorking(...inputs: RateInputs): FigureWorking {
+  const [pay, period, hours, weeks] = inputs;
+  if (period === 'hour') return validPay(pay) ? worked(working(money(pay))) : needing('basePay');
+  const needs = rateNeeds(pay, period);
+  const missing = blanks(hours, weeks, period === 'year' ? 'both' : 'hours');
+  if (needs.length > 0 || missing.length > 0 || !positive(hours)) {
+    return needing(...needs, ...missing);
+  }
+  const weekly = weeklyWorking(...inputs).working;
+  return weekly ? worked({ ...weekly, steps: [...weekly.steps, over(count(hours))] }) : needing();
+}
+
+/**
+ * Pay for one month. A salary is divided by twelve and a monthly rate is the
+ * rate; anything else counts 52 weeks over 12 months.
+ */
+function monthlyWorking(...inputs: RateInputs): FigureWorking {
+  const [pay, period] = inputs;
+  const needs = rateNeeds(pay, period);
+  if (needs.length > 0 || !validPay(pay)) return needing(...needs);
+  if (period === 'month') return worked(working(money(pay)));
+  if (period === 'year') return worked(working(money(pay), over(count(MONTHS_PER_YEAR))));
+  const weekly = weeklyWorking(...inputs);
+  if (!weekly.working) return weekly;
+  return worked({
+    ...weekly.working,
+    steps: [
+      ...weekly.working.steps,
+      times(count(WEEKS_PER_CALENDAR_YEAR)),
+      over(count(MONTHS_PER_YEAR)),
+    ],
+  });
+}
+
+/**
+ * Pay over the weeks worked in a year. A yearly figure is as entered, and a
+ * monthly rate over a full 52 weeks is twelve months of it.
+ */
+function annualWorking(...inputs: RateInputs): FigureWorking {
+  const [pay, period, hours, weeks] = inputs;
+  if (period === 'year') return validPay(pay) ? worked(working(money(pay))) : needing('basePay');
+  const needs = rateNeeds(pay, period);
+  const missing = blanks(hours, weeks, period === 'hour' ? 'both' : 'weeks');
+  if (needs.length > 0 || missing.length > 0 || !positive(weeks) || !validPay(pay)) {
+    return needing(...needs, ...missing);
+  }
+  if (period === 'month' && weeks === WEEKS_PER_CALENDAR_YEAR) {
+    return worked(working(money(pay), times(count(MONTHS_PER_YEAR))));
+  }
+  const weekly = weeklyWorking(...inputs).working;
+  return weekly ? worked({ ...weekly, steps: [...weekly.steps, times(count(weeks))] }) : needing();
+}
+
+const evaluated = (figure: FigureWorking): number | null =>
+  figure.working ? evaluateWorking(figure.working) : null;
 
 /**
  * The hourly equivalent of a rate, from the hours and weeks the student
  * entered. Null when any input it needs is missing; never assumes a
  * forty-hour week or a fifty-two-week year.
  */
-export function hourlyEquivalent(
-  pay: number | null | undefined,
-  period: PayPeriod | null | undefined,
-  hoursPerWeek: number | null | undefined,
-  weeksPerYear: number | null | undefined
-): number | null {
-  if (period === 'hour') return validPay(pay) ? pay : null;
-  if (!positive(hoursPerWeek)) return null;
-  const weekly = weeklyPay(pay, period, hoursPerWeek, weeksPerYear);
-  return weekly === null ? null : weekly / hoursPerWeek;
+export function hourlyEquivalent(...inputs: RateInputs): number | null {
+  return evaluated(hourlyWorking(...inputs));
 }
 
 /**
  * Pay over the weeks worked in a year at this rate. Null when any input it
  * needs is missing. A yearly figure is returned as entered.
  */
-export function annualEquivalent(
-  pay: number | null | undefined,
-  period: PayPeriod | null | undefined,
-  hoursPerWeek: number | null | undefined,
-  weeksPerYear: number | null | undefined
-): number | null {
-  if (period === 'year') return validPay(pay) ? pay : null;
-  if (!positive(weeksPerYear)) return null;
-  const weekly = weeklyPay(pay, period, hoursPerWeek, weeksPerYear);
-  return weekly === null ? null : weekly * weeksPerYear;
+export function annualEquivalent(...inputs: RateInputs): number | null {
+  return evaluated(annualWorking(...inputs));
 }
 
 /** Overtime is counted at time and a half, the usual rate for hourly work in the US. */
 export const OVERTIME_MULTIPLIER = 1.5;
+
+/** The figures the offer worksheet shows, each with its working. */
+export type WorkedFigure =
+  | 'hourly'
+  | 'weekly'
+  | 'monthly'
+  | 'annualBase'
+  | 'overtimeAnnual'
+  | 'annualGuaranteed'
+  | 'annualWithVariable'
+  | 'firstYear';
+
+export type OfferWorkings = Record<WorkedFigure, FigureWorking>;
+
+/**
+ * How each figure on the worksheet is worked out. `offerEquivalents`
+ * evaluates these, so the working shown under a figure is the calculation
+ * that produced it. A figure too large to count is no figure: it is shown as
+ * missing, never as infinity.
+ */
+export function offerWorkings(offer: OfferWorksheet): OfferWorkings {
+  const inputs: RateInputs = [
+    offer.basePay,
+    offer.payPeriod,
+    offer.hoursPerWeek,
+    offer.weeksPerYear,
+  ];
+  const finite = (figure: FigureWorking): FigureWorking => {
+    const value = evaluated(figure);
+    return value === null || Number.isFinite(value) ? figure : needing();
+  };
+  const hourly = finite(hourlyWorking(...inputs));
+  const weekly = finite(weeklyWorking(...inputs));
+  const monthly = finite(monthlyWorking(...inputs));
+  const annualBase = finite(annualWorking(...inputs));
+  // The lines below build on base pay and overtime as the page prints them,
+  // to the cent, so a visitor who works a line from what is printed gets the
+  // figure shown.
+  const shown = (value: number | null) => (value === null ? null : toCents(value));
+  const regular = shown(evaluated(annualBase));
+
+  // Overtime only exists for hourly pay, at time and a half.
+  const overtimeAnnual =
+    offer.payPeriod === 'hour' &&
+    validPay(offer.basePay) &&
+    positive(offer.overtimeHoursPerWeek) &&
+    positive(offer.weeksPerYear)
+      ? finite(
+          worked(
+            working(
+              money(offer.basePay),
+              times(count(OVERTIME_MULTIPLIER)),
+              times(count(offer.overtimeHoursPerWeek)),
+              times(count(offer.weeksPerYear))
+            )
+          )
+        )
+      : needing();
+  const overtime = shown(evaluated(overtimeAnnual)) ?? 0;
+
+  // A share typed as a percentage follows the base pay it is a share of. An
+  // extra left blank adds nothing, because a blank on an offer means none
+  // was offered; the base itself is never guessed.
+  const extra = (field: PercentField): WorkingStep[] => {
+    const share = offer.percentOfBase?.[field];
+    if (typeof share === 'number' && regular !== null) {
+      return share === 0
+        ? []
+        : [plus({ kind: 'share', percent: share, of: 'base pay', base: regular })];
+    }
+    const value = offer[field] ?? 0;
+    return value === 0 ? [] : [plus(money(value))];
+  };
+  const oneTime = positive(offer.oneTimeBonus) ? offer.oneTimeBonus : 0;
+  const onBase = (...steps: WorkingStep[]): FigureWorking =>
+    regular === null
+      ? { working: null, needs: annualBase.needs }
+      : finite(worked(working({ kind: 'figure', name: 'base pay', value: regular }, ...steps)));
+  const guaranteed = extra('guaranteedBonus');
+  return {
+    hourly,
+    weekly,
+    monthly,
+    annualBase,
+    overtimeAnnual,
+    annualGuaranteed: onBase(...guaranteed),
+    annualWithVariable: onBase(
+      ...guaranteed,
+      ...extra('variablePay'),
+      ...(overtime > 0 ? [plus({ kind: 'figure', name: 'overtime', value: overtime })] : [])
+    ),
+    firstYear: onBase(...guaranteed, ...(oneTime > 0 ? [plus(money(oneTime, true))] : [])),
+  };
+}
 
 export interface OfferEquivalents {
   /** Base pay per hour, or null. */
@@ -1256,50 +1450,12 @@ export interface OfferEquivalents {
 }
 
 /**
- * Normalize the worksheet to hourly and annual figures. A bonus or variable
- * amount left blank adds nothing, because a blank on an offer means none was
- * offered; the base itself is never guessed.
+ * Normalize the worksheet to hourly and annual figures, by evaluating the
+ * working for each (see `offerWorkings`).
  */
 export function offerEquivalents(offer: OfferWorksheet): OfferEquivalents {
   const { basePay, payPeriod, hoursPerWeek, weeksPerYear } = offer;
-  // A figure too large to count is no figure: it is shown as missing, never
-  // as infinity.
-  const finite = (value: number | null): number | null =>
-    value !== null && Number.isFinite(value) ? value : null;
-  const hourly = finite(hourlyEquivalent(basePay, payPeriod, hoursPerWeek, weeksPerYear));
-  const regular = finite(annualEquivalent(basePay, payPeriod, hoursPerWeek, weeksPerYear));
-  // Overtime only exists for hourly pay, at time and a half.
-  const overtimeAnnual =
-    payPeriod === 'hour' &&
-    basePay !== null &&
-    positive(offer.overtimeHoursPerWeek) &&
-    positive(weeksPerYear)
-      ? (finite(basePay * OVERTIME_MULTIPLIER * offer.overtimeHoursPerWeek * weeksPerYear) ?? 0)
-      : 0;
-  // A share typed as a percentage follows the base pay it is a share of.
-  const extra = (field: PercentField): number => {
-    const share = offer.percentOfBase?.[field];
-    if (typeof share === 'number' && regular !== null) return (share / 100) * regular;
-    return offer[field] ?? 0;
-  };
-  const annualBase = regular;
-  const annualGuaranteed =
-    annualBase === null ? null : finite(annualBase + extra('guaranteedBonus'));
-  const annualWithVariable =
-    annualGuaranteed === null
-      ? null
-      : finite(annualGuaranteed + extra('variablePay') + overtimeAnnual);
-  const weekly = finite(weeklyPay(basePay, payPeriod, hoursPerWeek, weeksPerYear));
-  const monthly =
-    payPeriod === 'year'
-      ? validPay(basePay)
-        ? finite(basePay / MONTHS_PER_YEAR)
-        : null
-      : weekly === null
-        ? null
-        : finite((weekly * WEEKS_PER_CALENDAR_YEAR) / MONTHS_PER_YEAR);
-  const oneTime = positive(offer.oneTimeBonus) ? offer.oneTimeBonus : 0;
-  const firstYear = annualGuaranteed === null ? null : finite(annualGuaranteed + oneTime);
+  const w = offerWorkings(offer);
 
   // Whatever the period, one of the two figures needs hours and one needs
   // weeks, so a complete worksheet always has both.
@@ -1309,16 +1465,31 @@ export function offerEquivalents(offer: OfferWorksheet): OfferEquivalents {
   if (!positive(hoursPerWeek)) missing.push('hoursPerWeek');
   if (!positive(weeksPerYear)) missing.push('weeksPerYear');
   return {
-    hourly,
-    weekly,
-    monthly,
-    annualBase,
-    overtimeAnnual,
-    annualGuaranteed,
-    annualWithVariable,
-    oneTime,
-    firstYear,
+    hourly: evaluated(w.hourly),
+    weekly: evaluated(w.weekly),
+    monthly: evaluated(w.monthly),
+    annualBase: evaluated(w.annualBase),
+    overtimeAnnual: evaluated(w.overtimeAnnual) ?? 0,
+    annualGuaranteed: evaluated(w.annualGuaranteed),
+    annualWithVariable: evaluated(w.annualWithVariable),
+    oneTime: positive(offer.oneTimeBonus) ? offer.oneTimeBonus : 0,
+    firstYear: evaluated(w.firstYear),
     missing,
+  };
+}
+
+/** The workings for both ends of a posted range, matching `offerRange`. */
+export function offerRangeWorkings(offer: OfferWorksheet): {
+  low: OfferWorkings;
+  high: OfferWorkings | null;
+} {
+  const top = offer.basePayTo;
+  return {
+    low: offerWorkings(offer),
+    high:
+      typeof top === 'number' && offer.basePay !== null && top > offer.basePay
+        ? offerWorkings({ ...offer, basePay: top })
+        : null,
   };
 }
 

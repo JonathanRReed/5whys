@@ -2,6 +2,7 @@ import * as React from 'react';
 import { shortDate } from '../lib/applications';
 import { type CareerDashboardData, readCareerDashboard } from '../lib/career-bridge';
 import { openRole } from '../lib/glowup-store';
+import { calendarDaysAgo } from '../lib/local-date';
 import { FOCUS_LABELS, STAGE_LABELS, stageAnswer } from '../lib/profile';
 import { STRONG_SCORE } from '../lib/resume-game/thresholds';
 import { cn } from '../lib/utils';
@@ -66,12 +67,12 @@ const TOOL_LINKS = [
 function formatDate(iso: string | null): string {
   if (!iso) return 'Not started';
   const d = new Date(iso);
-  const now = new Date();
-  const diffMs = now.getTime() - d.getTime();
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  if (Number.isNaN(d.getTime())) return 'Not started';
+  // Calendar days on the visitor's own clock: 23:55 read at 00:05 is yesterday.
+  const diffDays = calendarDaysAgo(d);
   if (diffDays === 0) return 'Today';
   if (diffDays === 1) return 'Yesterday';
-  if (diffDays < 7) return `${diffDays} days ago`;
+  if (diffDays > 1 && diffDays < 7) return `${diffDays} days ago`;
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 

@@ -26,7 +26,13 @@ import {
   inlineHeading,
   type SectionContext,
 } from './sections';
-import { mergeShortSegments, splitSentences, type TextSegment, wordCount } from './text';
+import {
+  mergeShortSegments,
+  splitSentences,
+  type TextSegment,
+  trimmedSegment,
+  wordCount,
+} from './text';
 import type {
   OccupationLookup,
   OccupationMatch,
@@ -121,11 +127,17 @@ function isNestedUnder(child: ScannedLine, parent: ScannedLine): boolean {
   if (child.indent > parent.indent) return true;
   if (child.indent < parent.indent || !child.marker || !parent.marker) return false;
   if (child.marker === parent.marker) return false;
+  // At the same indent a new marker shape alone is not nesting: a PDF paste
+  // can mix "•", "◦" and "▪" in one flat list. It nests under a line that
+  // plainly opens a list ("one of the following:").
+  if (!INTRODUCES_LIST.test(parent.text)) return false;
   return (
     NESTED_MARKERS.has(child.marker) ||
     (/^[•●]$/.test(parent.marker) && /^[-*]$/.test(child.marker))
   );
 }
+
+const INTRODUCES_LIST = /:\s*$|\b(?:the following|such as|including|for example|e\.g\.?|like)\s*$/i;
 
 const JOB_DETAIL_LINE =
   /^(?:location|locations|schedule|hours|shift|shifts|pay|pay rate|wage|wages|salary|compensation|rate|job type|employment type|position type|start date|duration|department|reports to|team|travel|work model|workplace type|openings|posted|deadline|application deadline)\s*:|^\$\s?\d[\d,.]*(?:\s*(?:-|–|to)\s*\$?\s?\d[\d,.]*)?\s*(?:\/|per\s+|an?\s+)(?:hour|hr|year|yr|week|month)\b/i;
@@ -410,7 +422,41 @@ class PostingParser {
       splitSentences(this.raw, span.start, span.end, splitOnSemicolon),
       minWords
     );
-    for (const sentence of sentences) this.sentence(sentence, shortAllowed);
+    for (const sentence of sentences) {
+      for (const part of this.conditionParts(sentence)) this.sentence(part, shortAllowed);
+    }
+  }
+
+  /**
+   * "Proficiency with Microsoft Excel; ability to lift 25 pounds." holds a
+   * qualification and a hiring condition. A semicolon in a bullet is
+   * otherwise one thought, so the sentence is cut there only when one side
+   * is a condition and another is not. "SQL; ability to lift 25 pounds."
+   * keeps SQL, because a one-word part that names a skill stands alone.
+   */
+  private conditionParts(sentence: TextSegment): TextSegment[] {
+    if (!sentence.text.includes(';')) return [sentence];
+    const parts: TextSegment[] = [];
+    let from = sentence.start;
+    for (let i = sentence.start; i < sentence.end; i++) {
+      if (this.raw[i] !== ';' || !/\s/.test(this.raw[i + 1] ?? '')) continue;
+      const part = trimmedSegment(this.raw, from, i);
+      if (part) parts.push(part);
+      from = i + 1;
+    }
+    const last = trimmedSegment(this.raw, from, sentence.end);
+    if (last) parts.push(last);
+    // A part of one word stands alone only when it names a skill ("SQL").
+    const standsAlone = (text: string) =>
+      wordCount(text) >= 2 ||
+      extractRequirementTerms(cleanText(text)).some((term) => term.shape === 'named');
+    if (parts.length < 2 || !parts.every((part) => standsAlone(part.text))) return [sentence];
+    const isCondition = parts.map((part) => {
+      const label = inlineHeading(part.text);
+      const text = label ? part.text.slice(label.restOffset) : part.text;
+      return hiringCondition(cleanText(text)) !== null;
+    });
+    return isCondition.some(Boolean) && !isCondition.every(Boolean) ? parts : [sentence];
   }
 
   private sentence(segment: TextSegment, shortAllowed: boolean): void {

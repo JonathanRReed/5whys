@@ -4,6 +4,7 @@ import { createPdfDataFactory } from '../resume-game/pdf-data';
 import { MAX_RESUME_TEXT, ResumeLimitError } from './limits';
 import { recomputeDoc } from './model';
 import { normalizePdfLines } from './pdf-lines';
+import { logicalText, type PdfSegment, pdfGlyphText } from './pdf-text';
 import type { BoundingBox, ResumeDoc, ResumeLine, ResumePage, ResumeTextItem } from './types';
 
 function union(a: BoundingBox, b: BoundingBox): BoundingBox {
@@ -41,6 +42,8 @@ export async function extractPdf(file: File): Promise<ResumeDoc> {
           'This PDF has more than 50 pages. Upload only your resume pages or paste the text.'
         );
       const lines: ResumeLine[] = [];
+      // What each line was built from, to put right-to-left runs in reading order.
+      const segments = new Map<ResumeLine, PdfSegment[]>();
       const pages: ResumePage[] = [];
       let length = 0;
       for (let pageIndex = 0; pageIndex < pdf.numPages; pageIndex += 1) {
@@ -76,6 +79,8 @@ export async function extractPdf(file: File): Promise<ResumeDoc> {
               throw new ResumeLimitError(
                 'This PDF contains too much text. Upload only your resume pages or paste the text.'
               );
+            const str = pdfGlyphText(item.str);
+            const rtl = item.dir === 'rtl';
             const transform = pdfjs.Util.transform(viewport.transform, item.transform);
             const fontSize = Math.hypot(transform[2], transform[3]);
             const axis = Math.hypot(transform[0], transform[1]) || 1;
@@ -96,14 +101,14 @@ export async function extractPdf(file: File): Promise<ResumeDoc> {
               height: Math.max(...corners.map((point) => point[1])) - y,
             };
             const fragment: ResumeTextItem = {
-              text: item.str,
+              text: str,
               box,
               fontName: item.fontName,
               fontSize,
             };
             // pdf.js emits a synthetic space spanning the gutter between columns.
             // Keep its item metadata without letting it widen a text line's box.
-            if (!item.str.trim()) {
+            if (!str.trim()) {
               if (previous) previous.items.push(fragment);
               endOfLine ||= item.hasEOL;
               continue;
@@ -119,18 +124,19 @@ export async function extractPdf(file: File): Promise<ResumeDoc> {
               gap <= Math.max(12, fontSize * 2);
             if (sameLine && previous && oldBox) {
               const space =
-                gap > Math.max(1, fontSize / 10) &&
-                !/\s$/.test(previous.text) &&
-                !/^\s/.test(item.str)
+                gap > Math.max(1, fontSize / 10) && !/\s$/.test(previous.text) && !/^\s/.test(str)
                   ? ' '
                   : '';
-              previous.text += space + item.str;
+              previous.text += space + str;
+              const parts = segments.get(previous);
+              if (space) parts?.push({ text: space, rtl: false });
+              parts?.push({ text: str, rtl });
               previous.box = union(oldBox, box);
               previous.items.push(fragment);
-            } else if (item.str.trim()) {
+            } else if (str.trim()) {
               previous = {
                 id: `pdf:${pageIndex}:${lines.length}`,
-                text: item.str,
+                text: str,
                 pageIndex,
                 box,
                 fontName: item.fontName,
@@ -140,6 +146,7 @@ export async function extractPdf(file: File): Promise<ResumeDoc> {
                 items: [fragment],
               };
               lines.push(previous);
+              segments.set(previous, [{ text: str, rtl }]);
             }
             endOfLine = item.hasEOL;
           }
@@ -148,6 +155,8 @@ export async function extractPdf(file: File): Promise<ResumeDoc> {
         }
       }
       for (const line of lines) {
+        const parts = segments.get(line);
+        if (parts?.some((part) => part.rtl)) line.text = logicalText(parts);
         line.text = line.text.trimEnd();
         line.bullet = /^\s*[-•*◦○●▪]\s+/.test(line.text);
       }

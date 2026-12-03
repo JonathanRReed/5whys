@@ -351,3 +351,15 @@ it('ignores a second submission while the first import is waiting for storage', 
   });
   expect(onRestored).toHaveBeenCalledOnce();
 });
+
+it('says why an export was refused and does not claim it downloaded', async () => {
+  const message = backups.backupTooLargeMessage(backups.MAX_BACKUP_BYTES + 1);
+  vi.spyOn(backups, 'downloadBackup').mockRejectedValue(new Error(message));
+  render(<BackupControls />);
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Export my work' }));
+  });
+  expect(screen.getByRole('alert')).toHaveTextContent(message);
+  expect(screen.getByRole('status')).not.toHaveTextContent(/Exported/);
+  expect(screen.queryByTestId('export-carry-home')).toBeNull();
+});

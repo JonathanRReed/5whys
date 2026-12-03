@@ -138,6 +138,20 @@ describe('senior 2 and pros 12: a one-time bonus is counted once', () => {
     expect(row('Each year after')).toBe('$40,560 a year');
   });
 
+  it('keeps the notes about the figures outside the definition list', () => {
+    seedApps([{ id: 'a', title: 'Pharmacy technician' }]);
+    seedOffers({ a: pharmacy });
+    render(<PayTool />);
+    const list = document.querySelector('[data-guide="offer-results"] dl') as HTMLElement;
+    expect([...list.children].every((child) => child.tagName === 'DIV')).toBe(true);
+    expect(list.querySelector('p')).toBeNull();
+    expect(
+      within(document.querySelector('[data-guide="offer-results"]') as HTMLElement).getByText(
+        /All figures are before taxes/
+      )
+    ).toBeInTheDocument();
+  });
+
   it('reads several variable parts added with "+", with a name after each', () => {
     expect(parseAmount('35,000 + 40,000 LTIP', { label: 'Variable pay', sum: true })).toEqual({
       ok: true,
@@ -412,6 +426,21 @@ describe('senior 12: the comparison fits a phone', () => {
     // The yearly columns leave the one-time money out.
     expect(table).toHaveTextContent('$40,560 a year');
     expect(table).not.toHaveTextContent('$41,560');
+  });
+
+  it('shows no bonus line on a card when no bonus was entered', () => {
+    seedApps([
+      { id: 'a', title: 'Pharmacy technician' },
+      { id: 'b', title: 'Research Technician I' },
+    ]);
+    // $17.33 × 37.25 × 51 is $32,923.65... before it is rounded to the cent.
+    seedOffers({
+      a: { basePay: 17.33, payPeriod: 'hour', hoursPerWeek: 37.25, weeksPerYear: 51 },
+      b: { basePay: 46_000, payPeriod: 'year', hoursPerWeek: 40, weeksPerYear: 52 },
+    });
+    render(<PayTool />);
+    const cards = screen.getByTestId('offer-compare-cards');
+    expect(cards).not.toHaveTextContent('With guaranteed bonus');
   });
 });
 

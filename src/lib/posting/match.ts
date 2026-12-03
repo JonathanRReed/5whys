@@ -12,6 +12,7 @@ import { SKILL_BANK } from '../glowup-banks';
 import {
   CAPITALIZED_ONLY,
   canonicalTerm,
+  NOT_EVIDENCE_OF,
   SYNONYM_GROUPS,
   synonymsOf,
   UMBRELLA_KEYWORDS,
@@ -69,13 +70,57 @@ function wordPattern(word: string): { pattern: string; probe: string } {
   return { pattern: escapeRegExp(word), probe: word };
 }
 
-const BOUNDARY_BEFORE = '(?<![a-z0-9+#])';
-const BOUNDARY_AFTER = '(?![a-z0-9+#])';
+// Any letter, combining mark or digit, in any script, joins a word: "SQL" is
+// not in "PréSQL", whether the é is one character or an e and an accent.
+const BOUNDARY_BEFORE = '(?<![\\p{L}\\p{M}\\p{N}+#])';
+const BOUNDARY_AFTER = '(?![\\p{L}\\p{M}\\p{N}+#])';
+
+/** A run of A to Z that is only part of a longer word: "SQL" in "PréSQL". */
+function insideWord(text: string, token: SourceSpan): boolean {
+  return (
+    /[\p{L}\p{M}]/u.test(text[token.start - 1] ?? '') || /[\p{L}\p{M}]/u.test(text[token.end] ?? '')
+  );
+}
 
 interface CompiledVariant {
   regex: RegExp;
   probe: string;
   capitalizedOnly: boolean;
+  /** A short language name, which must also pass `shortLanguageFits`. */
+  shortLanguage: boolean;
+}
+
+/**
+ * Programming languages whose names are a letter or a common word, written
+ * the way they are always written. They count only in that exact form.
+ */
+const SHORT_LANGUAGES: ReadonlyMap<string, string> = new Map([
+  ['r', 'R'],
+  ['go', 'Go'],
+  ['c', 'C'],
+  ['c#', 'C#'],
+]);
+
+/** Words that make a requirement about programming, so "R" or "Go" in it is a language. */
+const PROGRAMMING_CONTEXT =
+  /\b(?:programming|programmers?|microservices?|languages?|coding|code|developers?|development|software|scripting|scripts?|firmware|embedded|python|java|javascript|typescript|sql|rust|ruby|scala|julia|matlab|sas|stata|spss|kotlin|swift|php|perl|rstudio|tidyverse|golang)\b|c\+\+/i;
+
+/** "Grade C", "Vitamin C", "Plan B or C", "Section C": a letter, not a language. */
+const NOT_A_LANGUAGE_BEFORE =
+  /\b(?:grades?|vitamin|plan|section|class|type|level|tier|option|part|appendix|unit|building|room|form|row|letter|team|group|block|hall|wing|gate|floor|phase|round|size|category|exhibit|schedule|step|lot|zone)\s+$|[&'’./-]$/i;
+
+/** "R&D", "C-suite", "C or better", "go above and beyond", "go-to". */
+const NOT_A_LANGUAGE_AFTER =
+  /^(?:[&'’/-]|\s+(?:or\s+(?:better|higher|above)|to|above|beyond|out|ahead|back|live|home|through|over|the|average|grade|level|suite|minor|major)\b)/i;
+
+/** "Use Go to build", where "to" starts what the language is used for. */
+const USED_TO_BUILD = /^\s+to\s+(?:build|develop|write|create|design|implement|maintain)\b/i;
+
+function shortLanguageFits(text: string, start: number, end: number): boolean {
+  const before = text.slice(Math.max(0, start - 20), start);
+  const after = text.slice(end, end + 20);
+  if (NOT_A_LANGUAGE_BEFORE.test(before)) return false;
+  return !NOT_A_LANGUAGE_AFTER.test(after) || (/\S/.test(before) && USED_TO_BUILD.test(after));
 }
 
 const variantCache = new Map<string, CompiledVariant>();
@@ -88,16 +133,27 @@ const variantCache = new Map<string, CompiledVariant>();
 function compileVariant(variant: string): CompiledVariant {
   const key = variant.toLowerCase();
   let compiled = variantCache.get(key);
+  const written = SHORT_LANGUAGES.get(key);
+  if (!compiled && written) {
+    compiled = {
+      regex: new RegExp(`${BOUNDARY_BEFORE}${escapeRegExp(written)}${BOUNDARY_AFTER}`, 'gu'),
+      probe: key,
+      capitalizedOnly: false,
+      shortLanguage: true,
+    };
+    variantCache.set(key, compiled);
+  }
   if (!compiled) {
     const words = key.split(/[\s-]+/).filter(Boolean);
     const parts = words.map(wordPattern);
     compiled = {
       regex: new RegExp(
         `${BOUNDARY_BEFORE}${parts.map((p) => p.pattern).join('[\\s-]*')}${BOUNDARY_AFTER}`,
-        'gi'
+        'giu'
       ),
       probe: parts[0]?.probe ?? key,
       capitalizedOnly: CAPITALIZED_ONLY.has(key),
+      shortLanguage: false,
     };
     variantCache.set(key, compiled);
   }
@@ -106,12 +162,13 @@ function compileVariant(variant: string): CompiledVariant {
 
 /** Every place `variant` occurs in `text` (already lowercased copy in `lower`). */
 export function findVariant(variant: string, text: string, lower: string): SourceSpan[] {
-  const { regex, probe, capitalizedOnly } = compileVariant(variant);
+  const { regex, probe, capitalizedOnly, shortLanguage } = compileVariant(variant);
   if (!lower.includes(probe)) return [];
   const spans: SourceSpan[] = [];
   for (const match of text.matchAll(regex)) {
     const start = match.index ?? 0;
     if (capitalizedOnly && !/^[A-Z]/.test(match[0])) continue;
+    if (shortLanguage && !shortLanguageFits(text, start, start + match[0].length)) continue;
     spans.push({ start, end: start + match[0].length });
   }
   return spans;
@@ -209,7 +266,10 @@ const SKILL_KEYWORD_ENTRIES: SkillKeywordEntry[] = (() => {
     const skillVariants = skill.keywords.filter(usable).flatMap((k) => [...synonymsOf(k)]);
     for (const keyword of skill.keywords) {
       if (!usable(keyword)) continue;
-      const variants = umbrella.has(keyword) ? skillVariants : [...synonymsOf(keyword)];
+      const excluded = new Set(NOT_EVIDENCE_OF[keyword] ?? []);
+      const variants = umbrella.has(keyword)
+        ? skillVariants.filter((v) => !excluded.has(v))
+        : [...synonymsOf(keyword)];
       entries.push({ keyword, skillId: skill.id, variants: [...new Set(variants)] });
     }
   }
@@ -256,6 +316,9 @@ export function tokenize(text: string): Token[] {
   const tokens: Token[] = [];
   for (const match of text.matchAll(/[A-Za-z][A-Za-z0-9'+#&]*(?:[./-][A-Za-z0-9+#&]+)*/g)) {
     const start = match.index ?? 0;
+    // Part of a word written with letters outside A to Z, such as "SQL" in
+    // "PréSQL", is not a word of its own.
+    if (insideWord(text, { start, end: start + match[0].length })) continue;
     const raw = match[0].replace(/'s$|'$/, '');
     tokens.push({ start, end: start + raw.length, text: raw, lower: raw.toLowerCase() });
   }
@@ -375,13 +438,49 @@ export function tokenRoles(text: string, tokens: Token[]): TokenRole[] {
 }
 
 function sentenceInitial(text: string, token: Token): boolean {
-  const before = text.slice(0, token.start).trimEnd();
+  // The last character before the token that is not white space. Walking back
+  // instead of slicing keeps a long one-line posting linear.
+  let k = token.start - 1;
+  while (k >= 0 && /\s/.test(text[k])) k--;
   // After a colon or semicolon a capital usually starts a name ("one of: Canva, Figma").
-  return before === '' || /[.!?(•*-]$/.test(before);
+  return k < 0 || /[.!?(•*-]/.test(text[k]);
 }
 
 function overlaps(a: SourceSpan, b: SourceSpan): boolean {
   return a.start < b.end && b.start < a.end;
+}
+
+/**
+ * Character positions covered by a set of spans. Answers "does anything
+ * already cover this span" in time proportional to the span, not to the
+ * number of spans, so a posting pasted as one long line stays linear.
+ */
+class Coverage {
+  private readonly covered: Uint8Array;
+  constructor(length: number) {
+    this.covered = new Uint8Array(length);
+  }
+  add(span: SourceSpan): void {
+    this.covered.fill(1, Math.max(0, span.start), Math.max(0, span.end));
+  }
+  overlaps(span: SourceSpan): boolean {
+    for (let k = Math.max(0, span.start); k < span.end && k < this.covered.length; k++) {
+      if (this.covered[k] === 1) return true;
+    }
+    return false;
+  }
+}
+
+/** The index of the first token that starts at or after `offset`. */
+function firstTokenFrom(tokens: Token[], offset: number): number {
+  let lo = 0;
+  let hi = tokens.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (tokens[mid].start < offset) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
 }
 
 const PRONOUNS = new Set(['them', 'it', 'this', 'these', 'those', 'that']);
@@ -393,18 +492,27 @@ const PRONOUNS = new Set(['them', 'it', 'this', 'these', 'those', 'that']);
  * before a pronoun ("own them to resolution" continues the clause before).
  */
 export function splitClauses(text: string, tokens: Token[] = tokenize(text)): SourceSpan[] {
-  const depthAt = (index: number) => {
-    let depth = 0;
-    for (let k = 0; k < index; k++) {
-      if (text[k] === '(') depth++;
-      else if (text[k] === ')') depth = Math.max(0, depth - 1);
-    }
-    return depth;
-  };
+  // Parenthesis depth before each position, worked out once.
+  const depths = new Uint32Array(text.length + 1);
+  for (let k = 0; k < text.length; k++) {
+    const depth = depths[k];
+    depths[k + 1] = text[k] === '(' ? depth + 1 : text[k] === ')' ? Math.max(0, depth - 1) : depth;
+  }
+  const depthAt = (index: number) => depths[index];
   const cuts: number[] = [];
   for (let k = 0; k < text.length; k++) {
     if (text[k] === ';' && depthAt(k) === 0) cuts.push(k);
   }
+  const semicolons = cuts.length;
+  let lastVerbCut = -1;
+  // How many tokens before each index are more than a verb, a stop word, "and" or "or".
+  const notLone = new Uint32Array(tokens.length + 1);
+  tokens.forEach((t, k) => {
+    const lone =
+      ACTION_VERBS.has(t.lower) || isStopWord(t.lower) || t.lower === 'and' || t.lower === 'or';
+    notLone[k + 1] = notLone[k] + (lone ? 0 : 1);
+  });
+  let semicolonIndex = 0;
   for (let t = 1; t < tokens.length; t++) {
     const token = tokens[t];
     if (!ACTION_VERBS.has(token.lower)) continue;
@@ -418,13 +526,17 @@ export function splitClauses(text: string, tokens: Token[] = tokenize(text)): So
     const at = joined ? previous.start : previous.end;
     // "Plan and schedule ...", "Build and maintain ...": a lone verb before
     // "and" shares the object that follows, so it is not a clause of its own.
-    const since = Math.max(0, ...cuts.filter((c) => c < at));
-    const before = tokens.filter((t) => t.start >= since && t.end <= at);
-    const loneVerb = before.every(
-      (t) =>
-        ACTION_VERBS.has(t.lower) || isStopWord(t.lower) || t.lower === 'and' || t.lower === 'or'
-    );
-    if (depthAt(at) === 0 && !loneVerb) cuts.push(at);
+    while (semicolonIndex < semicolons && cuts[semicolonIndex] < at) semicolonIndex++;
+    const lastSemicolon = semicolonIndex > 0 ? cuts[semicolonIndex - 1] : 0;
+    const since = Math.max(0, lastSemicolon, lastVerbCut);
+    // Tokens between the last cut and here; `at` always falls on a token boundary.
+    const from = firstTokenFrom(tokens, since);
+    const to = firstTokenFrom(tokens, at);
+    const loneVerb = notLone[to] - notLone[from] === 0;
+    if (depthAt(at) === 0 && !loneVerb) {
+      cuts.push(at);
+      lastVerbCut = at;
+    }
   }
   cuts.sort((a, b) => a - b);
   const spans: SourceSpan[] = [];
@@ -485,8 +597,11 @@ export function extractTermsWithClauses(
   const tokens = tokenize(text);
   const roles = tokenRoles(text, tokens);
   const hasLowercase = /[a-z]/.test(text);
-  const ignoredSpan = (span: SourceSpan) =>
-    tokens.some((t, k) => roles[k] === 'ignored' && overlaps(t, span));
+  const ignored = new Coverage(text.length);
+  tokens.forEach((t, k) => {
+    if (roles[k] === 'ignored') ignored.add(t);
+  });
+  const ignoredSpan = (span: SourceSpan) => ignored.overlaps(span);
 
   const named: RequirementTerm[] = [];
   // The caller's dataset first, so it wins a tie with an authored synonym.
@@ -533,13 +648,35 @@ export function extractTermsWithClauses(
       });
     }
   }
+  // ".NET", in any case and in any company, keeps its dot, so the word "net"
+  // is not evidence of it.
+  const dotNet = new Set<number>();
+  tokens.forEach((token, k) => {
+    if (token.lower !== 'net' || text[token.start - 1] !== '.' || roles[k] === 'ignored') return;
+    dotNet.add(k);
+    if (/[\p{L}\p{N}]/u.test(text[token.start - 2] ?? '')) return;
+    const span = { start: token.start - 1, end: token.end };
+    named.push({
+      ...termFrom(text, span, 'synonym', 'named', ['.net', 'asp.net', 'dotnet']),
+      key: '.net',
+    });
+  });
   if (hasLowercase) {
     // Acronyms: "WMS", "KPIs", "CPR".
     tokens.forEach((token, k) => {
+      if (dotNet.has(k)) return;
       if (roles[k] === 'content' && isAcronym(token)) {
         named.push(termFrom(text, token, 'phrase', 'named'));
       }
     });
+    // "R", "Go", "C", "C#" in a requirement about programming.
+    if (PROGRAMMING_CONTEXT.test(text)) {
+      for (const token of tokens) {
+        if (SHORT_LANGUAGES.get(token.lower) !== token.text) continue;
+        if (!shortLanguageFits(text, token.start, token.end)) continue;
+        named.push(termFrom(text, token, 'synonym', 'named'));
+      }
+    }
     // Capitalized runs that are not places or names: "Blue Yonder", "Smartsheet".
     let run: number[] = [];
     const flush = () => {
@@ -568,9 +705,16 @@ export function extractTermsWithClauses(
   // Longest named term wins where two overlap ("React Native" over "React").
   named.sort((a, b) => b.span.end - b.span.start - (a.span.end - a.span.start));
   const accepted: RequirementTerm[] = [];
+  const namedCover = new Coverage(text.length);
   for (const term of named) {
-    if (!accepted.some((t) => overlaps(t.span, term.span))) accepted.push(term);
+    if (!namedCover.overlaps(term.span)) {
+      accepted.push(term);
+      namedCover.add(term.span);
+    }
   }
+  // Everything accepted so far, named or not.
+  const acceptedCover = new Coverage(text.length);
+  for (const term of accepted) acceptedCover.add(term.span);
 
   // Phrases: two words side by side, at least one of them a content word,
   // not opening on a generic verb ("coordinate vendors" is just "vendors").
@@ -584,29 +728,42 @@ export function extractTermsWithClauses(
     if (roleA !== 'content' && roleB !== 'content') continue;
     if (WEAK_VERBS.has(a.lower) || !adjacent(text, a, b)) continue;
     const span = { start: a.start, end: b.end };
-    if (accepted.some((t) => overlaps(t.span, span) && t.shape === 'named')) continue;
+    if (namedCover.overlaps(span)) continue;
     accepted.push(termFrom(text, span, 'phrase', 'phrase'));
+    acceptedCover.add(span);
   }
 
   // Clauses; a clause with no named term or phrase falls back to its words.
   const clauseSpans = splitClauses(text, tokens);
-  const clauses = clauseSpans.map((span) => ({
-    span,
-    terms: accepted.filter((t) => t.span.start >= span.start && t.span.start < span.end),
-  }));
+  // Clause spans are in order and do not overlap, so one pass over the terms
+  // sorted by start hands each term to its clause.
+  const byStart = [...accepted].sort((a, b) => a.span.start - b.span.start);
+  let next = 0;
+  const clauses = clauseSpans.map((span) => {
+    while (next < byStart.length && byStart[next].span.start < span.start) next++;
+    const terms: RequirementTerm[] = [];
+    while (next < byStart.length && byStart[next].span.start < span.end) {
+      terms.push(byStart[next]);
+      next++;
+    }
+    return { span, terms };
+  });
   for (const clause of clauses) {
     // "inventory or logistics", "Spanish or another second language": each
     // alternative may stand alone, so the clause's words are terms too.
     const alternatives = offersAlternatives(text.slice(clause.span.start, clause.span.end));
     if (clause.terms.length > 0 && !alternatives) continue;
-    tokens.forEach((token, k) => {
-      if (roles[k] !== 'content' || token.lower.length < 3) return;
-      if (token.start < clause.span.start || token.end > clause.span.end) return;
-      if (accepted.some((t) => overlaps(t.span, token))) return;
+    for (let k = firstTokenFrom(tokens, clause.span.start); k < tokens.length; k++) {
+      const token = tokens[k];
+      if (token.start >= clause.span.end) break;
+      if (roles[k] !== 'content' || token.lower.length < 3) continue;
+      if (token.end > clause.span.end) continue;
+      if (acceptedCover.overlaps(token)) continue;
       const term = termFrom(text, token, 'phrase', 'word');
       clause.terms.push(term);
       accepted.push(term);
-    });
+      acceptedCover.add(token);
+    }
   }
   // Fold clauses with nothing in them ("Build" in "Build and maintain ...") into the next.
   const folded: ExtractedTerms['clauses'] = [];
@@ -637,17 +794,20 @@ export function extractTermsWithClauses(
       seen.add(term.key);
       return true;
     });
+  const kept = new Set(terms);
   for (const clause of folded) {
-    clause.terms = clause.terms.filter((t) => terms.includes(t));
+    clause.terms = clause.terms.filter((t) => kept.has(t));
     clause.alternatives = offersAlternatives(text.slice(clause.span.start, clause.span.end));
   }
 
   const weakTerms: RequirementTerm[] = [];
+  const weakKeys = new Set<string>();
   tokens.forEach((token, k) => {
     if (roles[k] !== 'weak' && roles[k] !== 'ignored') return;
     if (WEAK_VERBS.has(token.lower)) return;
-    if (accepted.some((t) => overlaps(t.span, token))) return;
-    if (weakTerms.some((t) => t.key === token.lower)) return;
+    if (acceptedCover.overlaps(token)) return;
+    if (weakKeys.has(token.lower)) return;
+    weakKeys.add(token.lower);
     weakTerms.push(termFrom(text, token, 'phrase', 'word'));
   });
 

@@ -4,8 +4,8 @@
  * hands the visitor to the next stop when it finishes.
  *
  * A stop is done when that tool's guide was finished, so progress is read
- * from the guides and nothing is counted twice. The path itself is a device
- * preference, like the guide choice: one small key, not part of the backup.
+ * from the guides and nothing is counted twice. The path is one small key,
+ * carried in the backup with the guide progress: both are saved work.
  */
 import { type GuideTool, loadGuideProgress } from './guide';
 import type { CareerFocus } from './profile';
