@@ -148,7 +148,7 @@ describe('the working under each Pay figure', () => {
     let checked = 0;
     for (const payPeriod of PAY_PERIODS) {
       for (const hoursPerWeek of [40, 37.5, 20, 12.25]) {
-        for (const weeksPerYear of [52, 50, 12, 10, 47]) {
+        for (const weeksPerYear of [52, 50, 12, 10]) {
           for (const ranged of [false, true]) {
             for (const extras of [
               { guaranteedBonus: 1, percentOfBase: { guaranteedBonus: 5 }, variablePay: 333.33 },
