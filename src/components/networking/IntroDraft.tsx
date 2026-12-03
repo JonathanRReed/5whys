@@ -36,6 +36,15 @@ export default function IntroDraft({ draft, onDraftChange, written = false, refl
   const shape = draftShape(draft);
   const reflectionAdded = Boolean(reflection && draft.includes(reflection.statement));
   const [reflectionOpen, setReflectionOpen] = React.useState(true);
+  // A paste longer than the box holds is cut by the browser without a word.
+  const [pasteCut, setPasteCut] = React.useState(false);
+  const onPaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const pasted = event.clipboardData.getData('text').length;
+    const field = event.currentTarget;
+    const kept = field.value.length - (field.selectionEnd - field.selectionStart);
+    setPasteCut(kept + pasted > DRAFT_MAX_LENGTH);
+  };
+  const showPasteCut = pasteCut && draft.length >= DRAFT_MAX_LENGTH;
   // Adds the statement on its own line at the end. It never replaces the draft.
   const addReflection = () => {
     if (!reflection || reflectionAdded) return;
@@ -91,9 +100,16 @@ export default function IntroDraft({ draft, onDraftChange, written = false, refl
             value={draft}
             maxLength={DRAFT_MAX_LENGTH}
             onChange={(event) => onDraftChange(event.target.value)}
+            onPaste={onPaste}
+            aria-describedby={showPasteCut ? 'intro-draft-cut' : undefined}
             placeholder="Opener, who you are, one honest value line, one question. Your words, not the samples."
             className="min-h-[180px] bg-overlay/30 border-border/60 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-foam"
           />
+          {showPasteCut && (
+            <p id="intro-draft-cut" role="status" className="text-xs text-foreground">
+              {`Kept the first ${DRAFT_MAX_LENGTH.toLocaleString('en-US')} characters of your paste. The rest did not fit.`}
+            </p>
+          )}
         </div>
         {reflection && reflectionOpen && (
           <div
