@@ -91,3 +91,16 @@ describe('what the rubric already promises', () => {
     expect(parts('<b>Reconciled county grant invoices before close.</b>')).toEqual([0, 10, 0, 0]);
   });
 });
+
+describe('a noun reading needs the noun', () => {
+  it('scores "File names and addresses" as the verb File', () => {
+    expect(parts('File names and addresses by postcode for the volunteer directory.')[0]).toBe(20);
+    expect(parts('File names were standardized across the shared drive.')[0]).toBeLessThan(20);
+  });
+
+  it('counts "2026 invoices" after "for" as a measure', () => {
+    expect(measures('Designed a filing workflow for 2026 invoices.')).toEqual(['2026 invoices']);
+    expect(measures('Prepared invoice summaries for the 2024 season.')).toEqual([]);
+    expect(measures('Mentored first-year students for 2026 graduates.')).toEqual([]);
+  });
+});

@@ -465,10 +465,12 @@ function stripGlyph(line: string): string {
 
 /**
  * A word that opens a noun, not an action: "Stock market weekly price
- * reports" is a list of things, not something the visitor stocked.
+ * reports" is a list of things, not something the visitor stocked. "File
+ * names" is a noun only when a verb or the end follows it ("File names were
+ * standardized"); "File names and addresses by postcode" is the verb File.
  */
 const NOUN_OPENING =
-  /^(?:stock\s+(?:markets?|exchanges?|prices?|tickers?|options?)|cash\s+flows?|file\s+(?:cabinets?|names?|formats?)|price\s+lists?)\b/i;
+  /^(?:stock\s+(?:markets?|exchanges?|prices?|tickers?|options?)|cash\s+flows?|file\s+(?:cabinets?|formats?)|file\s+names?(?=\s*(?:[.,;:]|$|\s+(?:was|were|is|are|has|have|had|must|should|can|could|will|would|now|follow(?:ed)?|match(?:ed)?)\b))|price\s+lists?)\b/i;
 
 /**
  * A change word that describes the subject of a passive sentence: "Cut

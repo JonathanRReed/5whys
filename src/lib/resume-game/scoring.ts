@@ -181,8 +181,12 @@ function unitAfter(after: string): { word?: string; text?: string } {
 function yearLikeIsCount(token: string, before: string, unit: string | undefined): boolean {
   if (/,/.test(token)) return true; // "2,000" is never a year.
   if (!unit || STOPWORDS.has(unit.toLowerCase())) return false;
+  const counted = /s$/i.test(unit) && !TIME_UNIT.test(unit);
+  // A counted noun right after the number outranks "for" before it: "for
+  // 2026 invoices" counts invoices, where "for the 2024 season" is a date.
+  if (counted && /\bfor\s*$/i.test(before)) return true;
   if (DATE_BEFORE.test(before)) return false;
-  return /s$/i.test(unit) && !TIME_UNIT.test(unit);
+  return counted;
 }
 
 /**
