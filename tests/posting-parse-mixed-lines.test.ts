@@ -16,6 +16,14 @@ describe('a line that mixes a qualification and a hiring condition', () => {
     expect(conditions[0].section).toBe('required');
   });
 
+  it('keeps a named skill on its own beside a condition', () => {
+    const text = 'Requirements\n- SQL; ability to lift 25 pounds.';
+    const { requirements, conditions } = splitConditions(parsePosting(text).requirements);
+    expect(requirements.map((r) => r.text)).toEqual(['SQL']);
+    expect(conditions.map((r) => r.text)).toEqual(['ability to lift 25 pounds.']);
+    expect(text.slice(requirements[0].span?.start, requirements[0].span?.end)).toBe('SQL');
+  });
+
   it('leaves a bullet that is one thought as one line', () => {
     const parsed = parsePosting('Requirements\n• No experience required; we will train you');
     expect(parsed.requirements.map((r) => r.text)).toEqual([
