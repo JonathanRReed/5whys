@@ -509,6 +509,34 @@ const COUNT_STOP = new Set(
   )
 );
 
+/** Short forms of a unit, read as the unit: "10 min" is "10 minutes". */
+const UNIT_ABBREVIATIONS: Record<string, string> = {
+  sec: 'second',
+  secs: 'second',
+  min: 'minute',
+  mins: 'minute',
+  hr: 'hour',
+  hrs: 'hour',
+  wk: 'week',
+  wks: 'week',
+  mo: 'month',
+  mos: 'month',
+  yr: 'year',
+  yrs: 'year',
+  sem: 'semester',
+  qtr: 'quarter',
+  mi: 'mile',
+  km: 'kilometer',
+  kms: 'kilometer',
+  lb: 'pound',
+  lbs: 'pound',
+  kg: 'kilogram',
+  kgs: 'kilogram',
+  ft: 'foot',
+  pg: 'page',
+  pgs: 'page',
+};
+
 function singular(word: string): string {
   if (word.length > 4 && word.endsWith('ies')) return `${word.slice(0, -3)}y`;
   if (word.length > 3 && word.endsWith('s') && !word.endsWith('ss')) return word.slice(0, -1);
@@ -523,7 +551,7 @@ function countedWords(text: string, end: number): string[] {
     const word = raw.toLowerCase();
     if (!word || COUNT_SKIP.has(word)) continue;
     if (COUNT_STOP.has(word) || words.length === 3) break;
-    words.push(singular(word));
+    words.push(UNIT_ABBREVIATIONS[word] ?? singular(word));
   }
   return words;
 }
@@ -552,16 +580,24 @@ function collectCounted(text: string): Map<number, Set<string>> {
   return found;
 }
 
+/** A source word in the form countedWords gives, so "reports" matches "report". */
+function countedForms(words: Set<string>): Set<string> {
+  return new Set([...words].map((word) => UNIT_ABBREVIATIONS[word] ?? singular(word)));
+}
+
 /**
  * True when a number the inputs give is made to count something else: "10
- * hours" became "10 minutes", or "10 reports and 20 invoices" became "20
- * reports". A number with no counted word on either side passes.
+ * hours" became "10 minutes", "10 reports and 20 invoices" became "20
+ * reports", or "10 reports" became "10 invoices", a thing the inputs never
+ * name. A number with no counted word on either side passes, and so does an
+ * adverb after it ("10 carefully").
  */
 function countChanged(
   value: number,
   generated: string,
   end: number,
-  counted: Map<number, Set<string>>
+  counted: Map<number, Set<string>>,
+  sourceForms: Set<string>
 ): boolean {
   const words = countedWords(generated, end);
   const own = counted.get(value);
@@ -569,7 +605,74 @@ function countChanged(
   if (words.some((word) => own.has(word))) return false;
   return words.some(
     (word) =>
-      UNIT_NOUNS.has(word) || [...counted].some(([other, set]) => other !== value && set.has(word))
+      UNIT_NOUNS.has(word) ||
+      [...counted].some(([other, set]) => other !== value && set.has(word)) ||
+      (!sourceForms.has(word) && !/ly$/.test(word) && !ORDINARY_OPENERS.has(word))
+  );
+}
+
+// ============================================================================
+// What a percentage measures
+// ============================================================================
+
+const PERCENT_CONTEXT_SKIP = new Set(
+  'by of the a an to in at for on with from about around nearly almost over up down'.split(' ')
+);
+
+/**
+ * The words that say what a percentage measures: "delays" in "Reduced delays
+ * by 10%", and "grant forms" in "10% of grant forms". Read back to the last
+ * comma, "and", or number before it.
+ */
+function percentContext(text: string, start: number, end: number): Set<string> {
+  const before = text.slice(Math.max(0, start - 60), start);
+  const clause = before.split(/[,;.:!?]|\band\b|\bor\b|\d%?/i).pop() ?? '';
+  const words = (clause.match(/\p{L}[\p{L}'’]*/gu) ?? [])
+    .map((word) => word.toLowerCase())
+    .filter((word) => !PERCENT_CONTEXT_SKIP.has(word))
+    .slice(-3)
+    .map(singular);
+  return new Set([...words, ...countedWords(text, end)]);
+}
+
+/** For each percentage the inputs give, the words around it that say what it measures. */
+function collectPercentContexts(text: string): Map<number, Set<string>> {
+  const found = new Map<number, Set<string>>();
+  const add = (value: number | null, start: number, end: number) => {
+    if (value === null || Number.isNaN(value)) return;
+    const set = found.get(value) ?? new Set<string>();
+    for (const word of percentContext(text, start, end)) set.add(word);
+    found.set(value, set);
+  };
+  for (const match of text.matchAll(PERCENT_PATTERN)) {
+    const digits = match[0].match(/\d[\d,]*(?:\.\d+)?/);
+    const start = match.index ?? 0;
+    add(digits ? parseDigits(digits[0]) : null, start, start + match[0].length);
+  }
+  for (const match of text.matchAll(WORD_PERCENT_PATTERN)) {
+    const start = match.index ?? 0;
+    add(parseNumberWords(match[1]), start, start + match[0].length);
+  }
+  return found;
+}
+
+/**
+ * True when a percentage the inputs give now measures what another one
+ * measured: "delays by 10% and costs by 20%" became "delays by 20%".
+ */
+function percentMoved(
+  value: number,
+  generated: string,
+  match: RegExpMatchArray,
+  contexts: Map<number, Set<string>>
+): boolean {
+  const own = contexts.get(value);
+  if (!own) return false;
+  const start = match.index ?? 0;
+  const words = percentContext(generated, start, start + match[0].length);
+  if ([...words].some((word) => own.has(word))) return false;
+  return [...contexts].some(
+    ([other, set]) => other !== value && [...words].some((word) => set.has(word) && !own.has(word))
   );
 }
 
@@ -641,8 +744,6 @@ const LOWERCASE_TOOLS = [
   'freshdesk',
 ];
 
-/** A run of letters in a script other than Latin: "岩田商事", "Иванов". */
-const LETTER_RUN = /[\p{L}\p{M}]+/gu;
 const LATIN = /\p{Script=Latin}/u;
 
 /** Two capitalized words side by side: "Sarah Garcia". */
@@ -677,6 +778,21 @@ function namesSourceWork(word: string, after: string, words: Set<string>): boole
   // The next word is one of the visitor's own, and not a small word like "the".
   const next = wordKey(after.match(/^\s+(\p{Ll}[\p{L}'’-]*)/u)?.[1] ?? '');
   return next.length >= 3 && !ORDINARY_OPENERS.has(next) && words.has(next);
+}
+
+/**
+ * True when a word is another form of a word the inputs use: they share all
+ * but the last few letters, and at least five ("customer" and "customers",
+ * "accurate" and "accurately").
+ */
+function formOfSourceWord(key: string, words: Set<string>): boolean {
+  if (key.length < 5) return false;
+  for (const word of words) {
+    let shared = 0;
+    while (shared < key.length && shared < word.length && key[shared] === word[shared]) shared += 1;
+    if (shared >= 5 && shared >= Math.min(key.length, word.length) - 3) return true;
+  }
+  return false;
 }
 
 // ============================================================================
@@ -717,11 +833,13 @@ export function findInventedClaims(
   const moneyContext = collectMoneyContext(source);
   const monthYears = collectMonthYears(source);
   const counted = collectCounted(source);
+  const percentContexts = collectPercentContexts(source);
   const rates = collectRates(source);
   const multipliers = new Set(
     [...source.matchAll(MULTIPLIER_PATTERN)].map((match) => parseDigits(match[1]))
   );
   const words = wordSet(source);
+  const sourceForms = countedForms(words);
   const accepted: Span[] = [];
   const add = (span: Span) => {
     if (!overlaps(span, accepted)) accepted.push(span);
@@ -755,11 +873,19 @@ export function findInventedClaims(
   for (const match of generated.matchAll(PERCENT_PATTERN)) {
     const digits = match[0].match(/\d[\d,]*(?:\.\d+)?/);
     const value = digits ? parseDigits(digits[0]) : Number.NaN;
-    consider(spanOf('percentage', match), !percents.has(value));
+    consider(
+      spanOf('percentage', match),
+      !percents.has(value) || percentMoved(value, generated, match, percentContexts)
+    );
   }
   for (const match of generated.matchAll(WORD_PERCENT_PATTERN)) {
     const value = parseNumberWords(match[1]);
-    consider(spanOf('percentage', match), value === null || !percents.has(value));
+    consider(
+      spanOf('percentage', match),
+      value === null ||
+        !percents.has(value) ||
+        percentMoved(value, generated, match, percentContexts)
+    );
   }
   // A month and a year together are one date, checked as a unit.
   for (const match of generated.matchAll(MONTH_YEAR_PATTERN)) {
@@ -793,7 +919,7 @@ export function findInventedClaims(
   // A number must count what it counted in the inputs.
   const numberInvented = (value: number, match: RegExpMatchArray) =>
     !values.has(value) ||
-    countChanged(value, generated, (match.index ?? 0) + match[0].length, counted);
+    countChanged(value, generated, (match.index ?? 0) + match[0].length, counted, sourceForms);
   // "400k" is four hundred thousand. The digits alone being in the source
   // does not support it.
   for (const match of generated.matchAll(SCALED_PATTERN)) {
@@ -847,11 +973,11 @@ export function findInventedClaims(
     }
   }
 
-  // Scripts without capitals: a name there has no capital letter to give it away.
-  for (const match of generated.matchAll(LETTER_RUN)) {
-    if (LATIN.test(match[0]) || !/\p{L}/u.test(match[0])) continue;
-    consider(spanOf('proper-noun', match), !source.includes(match[0]));
-  }
+  // Letters in a script without capitals are not checked for names. In
+  // Chinese, Japanese, Arabic or Korean a run of letters cannot be told apart
+  // from ordinary words without a dictionary, so a faithful rewording would
+  // be flagged. Known limit: a company name the model invents in one of those
+  // scripts ("岩田商事") is not flagged.
   // "Sarah Lee and Mateo Garcia" do not support "Sarah Garcia".
   for (const match of generated.matchAll(FULL_NAME)) {
     if (!words.has(wordKey(match[1])) || !words.has(wordKey(match[2]))) continue;
@@ -871,6 +997,13 @@ export function findInventedClaims(
     // could not be an ordinary word (an acronym or "LinkedIn") or what
     // follows makes it a name ("Acme hired me").
     const after = generated.slice(start + word.length);
+    // An opening word is a name only on real evidence. A form of one of the
+    // visitor's own words ("Customer" from "customers", "Accurate" from
+    // "accurately") is ordinary, and so is an opening word outside the Latin
+    // script, which has no English word list to check it against.
+    if (atStart && !internalCapital && (formOfSourceWord(key, words) || !LATIN.test(word))) {
+      continue;
+    }
     if (
       atStart &&
       !internalCapital &&

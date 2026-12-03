@@ -195,4 +195,3 @@ describe('two applications under one id', () => {
     expect(downloads).toHaveLength(0);
   });
 });
-
