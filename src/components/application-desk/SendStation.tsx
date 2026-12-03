@@ -220,7 +220,7 @@ export default function SendStation({ desk }: { desk: DeskState }) {
                     setChecklistTick(data, application.id, item.id, event.target.checked)
                   )
                 }
-                className="h-5 w-5 accent-[hsl(var(--lichen))]"
+                className="h-5 w-5 shrink-0 accent-[hsl(var(--lichen))]"
               />
               <span className="font-medium text-foreground">{item.label}</span>
             </label>

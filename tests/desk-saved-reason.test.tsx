@@ -104,6 +104,17 @@ describe('the saved reason in Before you send', () => {
     expect(station).not.toHaveTextContent('Five Whys');
   });
 
+  it('keeps each manual checkbox its own size when its label wraps', async () => {
+    seed(['a']);
+    saveReason();
+    openAt('/application/?id=a&station=send');
+    render(<ApplicationDesk />);
+    const station = await sendStation();
+    const boxes = within(station).getAllByRole('checkbox');
+    expect(boxes.length).toBeGreaterThanOrEqual(3);
+    for (const box of boxes) expect(box).toHaveClass('shrink-0');
+  });
+
   it('asks the question, and shows the reason only when asked', async () => {
     seed(['a']);
     saveReason();
