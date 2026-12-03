@@ -37,14 +37,23 @@ export default function IntroDraft({ draft, onDraftChange, written = false, refl
   const reflectionAdded = Boolean(reflection && draft.includes(reflection.statement));
   const [reflectionOpen, setReflectionOpen] = React.useState(true);
   // A paste longer than the box holds is cut by the browser without a word.
-  const [pasteCut, setPasteCut] = React.useState(false);
+  // 'paste' when the box held nothing else, 'draft' when the paste was added
+  // to text already there and only part of it fit.
+  const [pasteCut, setPasteCut] = React.useState<'paste' | 'draft' | null>(null);
   const onPaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
     const pasted = event.clipboardData.getData('text').length;
     const field = event.currentTarget;
     const kept = field.value.length - (field.selectionEnd - field.selectionStart);
-    setPasteCut(kept + pasted > DRAFT_MAX_LENGTH);
+    setPasteCut(kept + pasted > DRAFT_MAX_LENGTH ? (kept > 0 ? 'draft' : 'paste') : null);
   };
-  const showPasteCut = pasteCut && draft.length >= DRAFT_MAX_LENGTH;
+  // Once the draft drops below the limit the notice is spent, so typing back
+  // up to it cannot bring it back.
+  const belowLimit = draft.length < DRAFT_MAX_LENGTH;
+  React.useEffect(() => {
+    if (belowLimit) setPasteCut(null);
+  }, [belowLimit]);
+  const showPasteCut = pasteCut !== null && !belowLimit;
+  const limit = DRAFT_MAX_LENGTH.toLocaleString('en-US');
   // Adds the statement on its own line at the end. It never replaces the draft.
   const addReflection = () => {
     if (!reflection || reflectionAdded) return;
@@ -107,7 +116,9 @@ export default function IntroDraft({ draft, onDraftChange, written = false, refl
           />
           {showPasteCut && (
             <p id="intro-draft-cut" role="status" className="text-xs text-foreground">
-              {`Kept the first ${DRAFT_MAX_LENGTH.toLocaleString('en-US')} characters of your paste. The rest did not fit.`}
+              {pasteCut === 'draft'
+                ? `Your draft is at its ${limit} character limit. The rest of your paste did not fit.`
+                : `Kept the first ${limit} characters of your paste. The rest did not fit.`}
             </p>
           )}
         </div>
