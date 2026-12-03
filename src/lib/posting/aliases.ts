@@ -44,6 +44,15 @@ export const UMBRELLA_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
+ * Keywords of an umbrella skill that do not show one of its named
+ * keywords. NoSQL, MongoDB, and Redis are databases, so they show
+ * "databases", but they are not SQL.
+ */
+export const NOT_EVIDENCE_OF: Readonly<Record<string, readonly string[]>> = {
+  sql: ['nosql', 'mongodb', 'redis'],
+};
+
+/**
  * Skill-bank keywords that are fine for tagging a line on the decode screen
  * but too ambiguous to stand as a requirement term or as evidence: "change",
  * "quality", "vision" (as in vision insurance), "pivot" (as in pivot tables),

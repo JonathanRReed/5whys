@@ -373,9 +373,18 @@ const GENERIC_NAME_WORDS = new Set([
   'associate',
 ]);
 
-/** Square-bracket placeholders left in from a template, such as "[your proof]". */
+/**
+ * Square-bracket placeholders left in from a template, such as "[your proof]"
+ * or "[your full first and last name as used on your application form]".
+ * Each is returned whole; only what a message shows is clipped.
+ */
 export function findPlaceholders(text: string): string[] {
-  return [...new Set(text.match(/\[[^\]\n]{2,60}\]/g) ?? [])];
+  return [...new Set(text.match(/\[[^\]\n]{2,}\]/g) ?? [])];
+}
+
+/** A placeholder short enough to quote in a sentence. */
+function clipPlaceholder(placeholder: string): string {
+  return placeholder.length > 60 ? `${placeholder.slice(0, 56).trimEnd()}...]` : placeholder;
 }
 
 /** The checks the site can compute. Proofreading by another person is not one. */
@@ -413,7 +422,7 @@ export function runSendChecks({
         ? 'Nothing written yet.'
         : placeholders.length === 0
           ? 'No bracketed placeholders remain.'
-          : `Still to replace: ${placeholders.slice(0, 3).join(', ')}.`,
+          : `Still to replace: ${placeholders.slice(0, 3).map(clipPlaceholder).join(', ')}.`,
     },
     {
       id: 'names',

@@ -12,6 +12,8 @@
 /** Words that, on their own or together, say "I have nothing to put here". */
 const FILLER = new Set([
   'i',
+  'have',
+  'clue',
   'idk',
   'dk',
   'dunno',
@@ -93,10 +95,17 @@ export const MIN_ANSWER_WORDS = 3;
 
 /**
  * A run of letters longer than this is not counted as a word. It is longer
- * than any word a visitor would write in an answer, so it catches a held key
- * or a pasted string without judging what real words say.
+ * than any word a visitor would write in an answer, German compounds
+ * included, so it catches a pasted string without judging what real words say.
  */
-export const MAX_WORD_LETTERS = 30;
+export const MAX_WORD_LETTERS = 64;
+
+/**
+ * Past this many letters a word must not be one short run typed again and
+ * again ("asdfasdfasdf..."): that is a held key or a mash, not a long word
+ * such as "Krankenhausverwaltungsinformationssysteme".
+ */
+const LONG_WORD_LETTERS = 30;
 
 /** One Han or kana character: scripts written without spaces between words. */
 const UNSPACED_LETTER = '[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}]';
@@ -137,8 +146,12 @@ function rawWords(text: string): string[] {
 /** One character typed again and again ("aaaa", "ああああ"): a held key. */
 function isHeldKey(word: string): boolean {
   const letters = Array.from(word);
-  return letters.length >= 3 && letters.every((letter) => letter === letters[0]);
+  if (letters.length >= 3 && letters.every((letter) => letter === letters[0])) return true;
+  return letters.length > LONG_WORD_LETTERS && /^(.+?)\1+$/su.test(word);
 }
+
+/** "1 2 3" or "123": numbers alone say nothing yet. */
+const NUMBER_ONLY = /^[\p{N}.,]+$/u;
 
 function words(text: string): string[] {
   const normalized = text
@@ -177,7 +190,7 @@ export function isNonAnswer(raw: unknown): boolean {
   const list = words(text);
   if (list.length === 0) return true;
   if (list.length < MIN_ANSWER_WORDS) return true;
-  return list.every((word) => FILLER.has(word));
+  return list.every((word) => FILLER.has(word) || NUMBER_ONLY.test(word));
 }
 
 /** True when the text is a real answer: present and not a placeholder. */

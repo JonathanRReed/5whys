@@ -1271,7 +1271,7 @@ export function offerEquivalents(offer: OfferWorksheet): OfferEquivalents {
   // Overtime only exists for hourly pay, at time and a half.
   const overtimeAnnual =
     payPeriod === 'hour' &&
-    basePay !== null &&
+    validPay(basePay) &&
     positive(offer.overtimeHoursPerWeek) &&
     positive(weeksPerYear)
       ? (finite(basePay * OVERTIME_MULTIPLIER * offer.overtimeHoursPerWeek * weeksPerYear) ?? 0)

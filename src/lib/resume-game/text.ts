@@ -86,3 +86,16 @@ export function uniqueId(prefix: string, index: number) {
   }
   return `${prefix}-${index}-${Math.random().toString(36).slice(2, 7)}`;
 }
+
+/** Zero in each digit set read as digits: full-width, Arabic-Indic, Persian, Devanagari, Bengali. */
+const DIGIT_ZEROS = [0xff10, 0x0660, 0x06f0, 0x0966, 0x09e6];
+const OTHER_DIGIT = /[\uff10-\uff19\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\u09e6-\u09ef]/g;
+
+/** "２０" and "٢٠" as "20". Each digit stays one character, so positions hold. */
+export function asciiDigits(text: string): string {
+  return text.replace(OTHER_DIGIT, (digit) => {
+    const code = digit.charCodeAt(0);
+    const zero = DIGIT_ZEROS.find((z) => code >= z && code <= z + 9) ?? 0x30;
+    return String(code - zero);
+  });
+}

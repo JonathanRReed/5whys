@@ -209,7 +209,8 @@ describe('match offsets', () => {
   it('reports found and missing terms separately', () => {
     const evidence = findRequirementEvidence('Python or R for data analysis', resume);
     expect(evidence.foundTerms.map((t) => t.key)).toEqual(['data analysis']);
-    expect(evidence.missingTerms.map((t) => t.key)).toEqual(['python']);
+    // R is a language named in a programming context, so it is asked for too.
+    expect(evidence.missingTerms.map((t) => t.key)).toEqual(['python', 'r']);
   });
 });
 
