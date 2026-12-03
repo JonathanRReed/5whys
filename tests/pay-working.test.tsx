@@ -122,6 +122,13 @@ function expectWorkingsMatch(offer: OfferWorksheet) {
     }
     expect(row.working, `${row.term} has a working`).not.toBe('');
     const shown = shownNumbers(row.value);
+    // A figure "as written" is the number typed, to the digit: read back from
+    // the figure printed, it equals the typed amount exactly, not once rounded.
+    if (row.working === 'as written') {
+      expect(shown.map(num), `${row.term} as written for ${JSON.stringify(offer)}`).toEqual(
+        typed.map(num)
+      );
+    }
     const values = evaluateLine(row.working, typed, refs);
     // A line that other lines name is read back exactly as printed.
     if (row.term === 'Total base pay') refs['base pay'] = shown.map(num);
@@ -289,6 +296,7 @@ describe('the working under each Pay figure', () => {
       sheet({ basePay: 601.8, payPeriod: 'week', hoursPerWeek: 40, weeksPerYear: 52 })
     ).byTerm;
     expect(weekly('An hour')).toMatchObject({ value: '$15.05 an hour', working: '$601.80 ÷ 40' });
+    expect(weekly('A week')).toMatchObject({ value: '$601.80 a week', working: 'as written' });
     const yearly = expectWorkingsMatch(
       sheet({ basePay: 31_293.6, payPeriod: 'year', hoursPerWeek: 40, weeksPerYear: 52 })
     ).byTerm;

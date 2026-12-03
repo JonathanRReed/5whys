@@ -427,6 +427,21 @@ describe('senior 12: the comparison fits a phone', () => {
     expect(table).toHaveTextContent('$40,560 a year');
     expect(table).not.toHaveTextContent('$41,560');
   });
+
+  it('shows no bonus line on a card when no bonus was entered', () => {
+    seedApps([
+      { id: 'a', title: 'Pharmacy technician' },
+      { id: 'b', title: 'Research Technician I' },
+    ]);
+    // $17.33 × 37.25 × 51 is $32,923.65... before it is rounded to the cent.
+    seedOffers({
+      a: { basePay: 17.33, payPeriod: 'hour', hoursPerWeek: 37.25, weeksPerYear: 51 },
+      b: { basePay: 46_000, payPeriod: 'year', hoursPerWeek: 40, weeksPerYear: 52 },
+    });
+    render(<PayTool />);
+    const cards = screen.getByTestId('offer-compare-cards');
+    expect(cards).not.toHaveTextContent('With guaranteed bonus');
+  });
 });
 
 describe('senior 8: the dashboard agrees with the workspace', () => {

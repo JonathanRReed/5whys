@@ -184,17 +184,21 @@ export function offerFigureRows(offer: OfferWorksheet): FigureRow[] {
   ): FigureRow => {
     const lowWorking: FigureWorking = workings.low[key];
     const highWorking = workings.high?.[key].working ?? null;
+    const working = lowWorking.working
+      ? rangeWorkingText(lowWorking.working, highWorking, symbol)
+      : null;
+    const lowValue = key === 'overtimeAnnual' ? low.overtimeAnnual : low[key];
+    // A figure "as written" shows the amount as it was typed: $601.80 a
+    // week, not $602.
+    const asWritten = working === AS_WRITTEN;
     const value = moneyRange(
-      key === 'overtimeAnnual' ? low.overtimeAnnual : low[key],
+      lowValue,
       top?.[key],
       per,
       symbol,
-      cents
+      cents || (asWritten && hasCents(lowValue, top?.[key]))
     );
-    if (lowWorking.working) {
-      const working = rangeWorkingText(lowWorking.working, highWorking, symbol);
-      return { term, value, working, arithmetic: working !== AS_WRITTEN };
-    }
+    if (working !== null) return { term, value, working, arithmetic: !asWritten };
     // Before any pay is typed every figure is blank, and the hint below the
     // list says what to fill in; after that, a blank figure names its inputs.
     const waiting =
@@ -1031,7 +1035,7 @@ export default function PayTool() {
                   [
                     'With guaranteed bonus',
                     moneyRange(figures.annualGuaranteed, high?.annualGuaranteed, per, sign),
-                    figures.annualGuaranteed !== figures.annualBase,
+                    (row.guaranteedBonus ?? 0) > 0 || (row.percentOfBase?.guaranteedBonus ?? 0) > 0,
                   ],
                   ['One-time', money(figures.oneTime, 'once', sign), figures.oneTime > 0],
                   [
