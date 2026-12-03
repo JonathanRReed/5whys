@@ -12,6 +12,7 @@ import { SKILL_BANK } from '../glowup-banks';
 import {
   CAPITALIZED_ONLY,
   canonicalTerm,
+  NOT_EVIDENCE_OF,
   SYNONYM_GROUPS,
   synonymsOf,
   UMBRELLA_KEYWORDS,
@@ -69,13 +70,45 @@ function wordPattern(word: string): { pattern: string; probe: string } {
   return { pattern: escapeRegExp(word), probe: word };
 }
 
-const BOUNDARY_BEFORE = '(?<![a-z0-9+#])';
-const BOUNDARY_AFTER = '(?![a-z0-9+#])';
+// Any letter or digit, in any script, joins a word: "SQL" is not in "PréSQL".
+const BOUNDARY_BEFORE = '(?<![\\p{L}\\p{N}+#])';
+const BOUNDARY_AFTER = '(?![\\p{L}\\p{N}+#])';
 
 interface CompiledVariant {
   regex: RegExp;
   probe: string;
   capitalizedOnly: boolean;
+  /** A short language name, which must also pass `shortLanguageFits`. */
+  shortLanguage: boolean;
+}
+
+/**
+ * Programming languages whose names are a letter or a common word, written
+ * the way they are always written. They count only in that exact form.
+ */
+const SHORT_LANGUAGES: ReadonlyMap<string, string> = new Map([
+  ['r', 'R'],
+  ['go', 'Go'],
+  ['c', 'C'],
+  ['c#', 'C#'],
+]);
+
+/** Words that make a requirement about programming, so "R" or "Go" in it is a language. */
+const PROGRAMMING_CONTEXT =
+  /\b(?:programming|programmers?|languages?|coding|code|developers?|development|software|scripting|scripts?|firmware|embedded|python|java|javascript|typescript|sql|rust|ruby|scala|julia|matlab|sas|stata|spss|kotlin|swift|php|perl|rstudio|tidyverse|golang)\b|c\+\+/i;
+
+/** "Grade C", "Vitamin C", "Plan B or C", "Section C": a letter, not a language. */
+const NOT_A_LANGUAGE_BEFORE =
+  /\b(?:grades?|vitamin|plan|section|class|type|level|tier|option|part|appendix|unit|building|room|form|row|letter|team|group|block|hall|wing|gate|floor|phase|round|size|category|exhibit|schedule|step|lot|zone)\s+$|[&'’./-]$/i;
+
+/** "R&D", "C-suite", "C or better", "go above and beyond", "go-to". */
+const NOT_A_LANGUAGE_AFTER =
+  /^(?:[&'’/-]|\s+(?:or\s+(?:better|higher|above)|to|above|beyond|out|ahead|back|live|home|through|over|the|average|grade|level|suite|minor|major)\b)/i;
+
+function shortLanguageFits(text: string, start: number, end: number): boolean {
+  const before = text.slice(Math.max(0, start - 20), start);
+  const after = text.slice(end, end + 20);
+  return !NOT_A_LANGUAGE_BEFORE.test(before) && !NOT_A_LANGUAGE_AFTER.test(after);
 }
 
 const variantCache = new Map<string, CompiledVariant>();
@@ -88,16 +121,27 @@ const variantCache = new Map<string, CompiledVariant>();
 function compileVariant(variant: string): CompiledVariant {
   const key = variant.toLowerCase();
   let compiled = variantCache.get(key);
+  const written = SHORT_LANGUAGES.get(key);
+  if (!compiled && written) {
+    compiled = {
+      regex: new RegExp(`${BOUNDARY_BEFORE}${escapeRegExp(written)}${BOUNDARY_AFTER}`, 'gu'),
+      probe: key,
+      capitalizedOnly: false,
+      shortLanguage: true,
+    };
+    variantCache.set(key, compiled);
+  }
   if (!compiled) {
     const words = key.split(/[\s-]+/).filter(Boolean);
     const parts = words.map(wordPattern);
     compiled = {
       regex: new RegExp(
         `${BOUNDARY_BEFORE}${parts.map((p) => p.pattern).join('[\\s-]*')}${BOUNDARY_AFTER}`,
-        'gi'
+        'giu'
       ),
       probe: parts[0]?.probe ?? key,
       capitalizedOnly: CAPITALIZED_ONLY.has(key),
+      shortLanguage: false,
     };
     variantCache.set(key, compiled);
   }
@@ -106,12 +150,13 @@ function compileVariant(variant: string): CompiledVariant {
 
 /** Every place `variant` occurs in `text` (already lowercased copy in `lower`). */
 export function findVariant(variant: string, text: string, lower: string): SourceSpan[] {
-  const { regex, probe, capitalizedOnly } = compileVariant(variant);
+  const { regex, probe, capitalizedOnly, shortLanguage } = compileVariant(variant);
   if (!lower.includes(probe)) return [];
   const spans: SourceSpan[] = [];
   for (const match of text.matchAll(regex)) {
     const start = match.index ?? 0;
     if (capitalizedOnly && !/^[A-Z]/.test(match[0])) continue;
+    if (shortLanguage && !shortLanguageFits(text, start, start + match[0].length)) continue;
     spans.push({ start, end: start + match[0].length });
   }
   return spans;
@@ -209,7 +254,10 @@ const SKILL_KEYWORD_ENTRIES: SkillKeywordEntry[] = (() => {
     const skillVariants = skill.keywords.filter(usable).flatMap((k) => [...synonymsOf(k)]);
     for (const keyword of skill.keywords) {
       if (!usable(keyword)) continue;
-      const variants = umbrella.has(keyword) ? skillVariants : [...synonymsOf(keyword)];
+      const excluded = new Set(NOT_EVIDENCE_OF[keyword] ?? []);
+      const variants = umbrella.has(keyword)
+        ? skillVariants.filter((v) => !excluded.has(v))
+        : [...synonymsOf(keyword)];
       entries.push({ keyword, skillId: skill.id, variants: [...new Set(variants)] });
     }
   }
@@ -589,9 +637,27 @@ export function extractTermsWithClauses(
     // Acronyms: "WMS", "KPIs", "CPR".
     tokens.forEach((token, k) => {
       if (roles[k] === 'content' && isAcronym(token)) {
+        // ".NET" keeps its dot, so the word "net" is not evidence of it.
+        if (token.lower === 'net' && text[token.start - 1] === '.') {
+          if (/[\p{L}\p{N}]/u.test(text[token.start - 2] ?? '')) return;
+          const span = { start: token.start - 1, end: token.end };
+          named.push({
+            ...termFrom(text, span, 'synonym', 'named', ['.net', 'asp.net', 'dotnet']),
+            key: '.net',
+          });
+          return;
+        }
         named.push(termFrom(text, token, 'phrase', 'named'));
       }
     });
+    // "R", "Go", "C", "C#" in a requirement about programming.
+    if (PROGRAMMING_CONTEXT.test(text)) {
+      for (const token of tokens) {
+        if (SHORT_LANGUAGES.get(token.lower) !== token.text) continue;
+        if (!shortLanguageFits(text, token.start, token.end)) continue;
+        named.push(termFrom(text, token, 'synonym', 'named'));
+      }
+    }
     // Capitalized runs that are not places or names: "Blue Yonder", "Smartsheet".
     let run: number[] = [];
     const flush = () => {

@@ -6407,6 +6407,7 @@ exports[`term extraction on ordinary postings > reads the fixtures the same way 
             true,
             [
               "python",
+              "r",
               "data analysis",
             ],
           ],
@@ -6422,6 +6423,12 @@ exports[`term extraction on ordinary postings > reads the fixtures the same way 
             "named",
             0,
             6,
+          ],
+          [
+            "r",
+            "named",
+            10,
+            11,
           ],
           [
             "data analysis",
