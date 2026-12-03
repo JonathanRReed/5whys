@@ -14,24 +14,47 @@ import { APPLICATIONS_KEY } from '../src/lib/applications';
 /**
  * Reads a working line the way a visitor would, with nothing from the code
  * that produced it: numbers as printed, × and ÷ before +, "base pay" and
- * "overtime" as the lines above. A range line ("$44,000 to $48,000, each
- * ÷ 52") is worked once for each end.
+ * "overtime" as the figures printed on those lines. A range line ("$44,000
+ * to $48,000, each ÷ 52") is worked once for each end. The arithmetic is
+ * exact, in fractions, and rounded half up only to compare with the figure.
  */
 const SYMBOL = /[$€£₹₦¥]/g;
-const num = (text: string) => Number(text.replace(SYMBOL, '').replace(/,/g, ''));
 
-type Lines = Record<string, number[]>;
-
-function evaluateTerm(term: string, refs: Lines, end: number): number {
-  const share = term.match(/^([\d.]+)% of (base pay|overtime)$/);
-  if (share) return (Number(share[1]) / 100) * refs[share[2]][end];
-  if (term in refs) return refs[term][end];
-  const value = num(term.replace(/ once$/, ''));
-  if (!Number.isFinite(value)) throw new Error(`Cannot read "${term}"`);
-  return value;
+/** An exact fraction, numerator over a positive denominator. */
+type Q = readonly [bigint, bigint];
+const gcd = (a: bigint, b: bigint): bigint => (b === 0n ? (a < 0n ? -a : a) : gcd(b, a % b));
+const norm = ([n, d]: Q): Q => {
+  const g = gcd(n, d) || 1n;
+  return d < 0n ? [-n / g, -d / g] : [n / g, d / g];
+};
+const add = (a: Q, b: Q): Q => norm([a[0] * b[1] + b[0] * a[1], a[1] * b[1]]);
+const mul = (a: Q, b: Q): Q => norm([a[0] * b[0], a[1] * b[1]]);
+const div = (a: Q, b: Q): Q => norm([a[0] * b[1], a[1] * b[0]]);
+/** "32,493.75" or "$17.33" as an exact fraction. */
+function num(text: string): Q {
+  const plain = text.replace(SYMBOL, '').replace(/,/g, '');
+  if (!/^\d+(\.\d+)?$/.test(plain)) throw new Error(`Cannot read "${text}"`);
+  const [whole, fraction = ''] = plain.split('.');
+  return norm([BigInt(whole + fraction), 10n ** BigInt(fraction.length)]);
+}
+/** Rounded half up to `places`, written without grouping: "34118" or "15.05". */
+function rounded([n, d]: Q, places: number): string {
+  const scale = 10n ** BigInt(places);
+  const units = (2n * n * scale + d) / (2n * d);
+  const text = units.toString().padStart(places + 1, '0');
+  return places ? `${text.slice(0, -places)}.${text.slice(-places)}` : text;
 }
 
-function evaluateProduct(product: string, refs: Lines, end: number): number {
+type Lines = Record<string, Q[]>;
+
+function evaluateTerm(term: string, refs: Lines, end: number): Q {
+  const share = term.match(/^([\d.]+)% of (base pay|overtime)$/);
+  if (share) return mul(div(num(share[1]), [100n, 1n]), refs[share[2]][end]);
+  if (term in refs) return refs[term][end];
+  return num(term.replace(/ once$/, ''));
+}
+
+function evaluateProduct(product: string, refs: Lines, end: number): Q {
   const parts = product.trim().split(' ');
   // Terms can hold spaces ("5% of base pay", "$5,000 once"), so read
   // operator by operator.
@@ -49,21 +72,21 @@ function evaluateProduct(product: string, refs: Lines, end: number): number {
   let result = evaluateTerm(terms[0], refs, end);
   ops.forEach((op, index) => {
     const value = evaluateTerm(terms[index + 1], refs, end);
-    result = op === '×' ? result * value : result / value;
+    result = op === '×' ? mul(result, value) : div(result, value);
   });
   return result;
 }
 
-function evaluateExpression(expression: string, refs: Lines, end: number): number {
+function evaluateExpression(expression: string, refs: Lines, end: number): Q {
   return expression
     .split(' + ')
     .map((sum) => evaluateProduct(sum, refs, end))
-    .reduce((total, value) => total + value);
+    .reduce((total, value) => add(total, value));
 }
 
 /** The value of each end a line shows, from its working alone. */
-function evaluateLine(working: string, typed: number[], refs: Lines): number[] {
-  if (working === 'as written') return typed;
+function evaluateLine(working: string, typed: string[], refs: Lines): Q[] {
+  if (working === 'as written') return typed.map(num);
   const range = working.match(/^(.+?) to (.+?), each (.+)$/);
   if (range) {
     return [range[1], range[2]].map((start, end) =>
@@ -73,20 +96,19 @@ function evaluateLine(working: string, typed: number[], refs: Lines): number[] {
   return typed.map((_, end) => evaluateExpression(working, refs, end));
 }
 
-/** The number or numbers a figure shows: "$44,000 to $48,000 a year" is [44000, 48000]. */
+/** The number or numbers a figure shows: "$44,000 to $48,000 a year" is ["44000", "48000"]. */
 const shownNumbers = (value: string) =>
-  [...value.matchAll(/[$€£₹₦¥]([\d,]+(?:\.\d+)?)/g)].map((match) => match[1]);
+  [...value.matchAll(/[$€£₹₦¥]([\d,]+(?:\.\d+)?)/g)].map((match) => match[1].replace(/,/g, ''));
 
-const asShown = (value: number, cents: boolean) =>
-  new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: cents ? 2 : 0,
-    maximumFractionDigits: cents ? 2 : 0,
-  }).format(value);
-
-/** Checks every line of the worksheet: the working, worked by hand, gives the figure shown. */
+/**
+ * Checks every line of the worksheet from the page text alone: the working,
+ * worked by hand from the numbers printed, gives the figure printed.
+ */
 function expectWorkingsMatch(offer: OfferWorksheet) {
   const rows = offerFigureRows(offer);
-  const typed = [offer.basePay ?? 0, ...(offer.basePayTo !== undefined ? [offer.basePayTo] : [])];
+  const typed = [offer.basePay, ...(offer.basePayTo !== undefined ? [offer.basePayTo] : [])].map(
+    (value) => String(value ?? 0)
+  );
   const refs: Lines = {};
   const byTerm = (term: string) => rows.find((row) => row.term === term);
   const ordered: FigureRow[] = [
@@ -99,14 +121,16 @@ function expectWorkingsMatch(offer: OfferWorksheet) {
       continue;
     }
     expect(row.working, `${row.term} has a working`).not.toBe('');
+    const shown = shownNumbers(row.value);
     const values = evaluateLine(row.working, typed, refs);
-    if (row.term === 'Total base pay') refs['base pay'] = values;
-    if (row.term.startsWith('Overtime')) refs.overtime = values;
-    const cents = row.term === 'An hour';
+    // A line that other lines name is read back exactly as printed.
+    if (row.term === 'Total base pay') refs['base pay'] = shown.map(num);
+    if (row.term.startsWith('Overtime')) refs.overtime = shown.map(num);
     expect(
-      values.map((value) => asShown(value, cents)),
+      values.map((value, end) => rounded(value, shown[end]?.split('.')[1]?.length ?? 0)),
       `${row.term}: ${row.working} for ${JSON.stringify(offer)}`
-    ).toEqual(shownNumbers(row.value));
+    ).toEqual(shown);
+    if (row.term === 'An hour') expect(shown.every((text) => /\.\d\d$/.test(text))).toBe(true);
   }
   return { rows, byTerm };
 }
@@ -116,7 +140,7 @@ const sheet = (changes: Partial<OfferWorksheet>): OfferWorksheet => ({
   ...changes,
 });
 
-const BASE: Record<PayPeriod, number> = { hour: 17.25, week: 800, month: 3000, year: 62_000 };
+const BASE: Record<PayPeriod, number> = { hour: 17.33, week: 601.8, month: 3000, year: 31_293.6 };
 const TOP: Record<PayPeriod, number> = { hour: 19.5, week: 950, month: 3400, year: 68_500 };
 
 describe('the working under each Pay figure', () => {
@@ -124,9 +148,10 @@ describe('the working under each Pay figure', () => {
     let checked = 0;
     for (const payPeriod of PAY_PERIODS) {
       for (const hoursPerWeek of [40, 37.5, 20, 12.25]) {
-        for (const weeksPerYear of [52, 50, 12, 10]) {
+        for (const weeksPerYear of [52, 50, 12, 10, 47]) {
           for (const ranged of [false, true]) {
             for (const extras of [
+              { guaranteedBonus: 1, percentOfBase: { guaranteedBonus: 5 }, variablePay: 333.33 },
               {},
               { guaranteedBonus: 2000 },
               { guaranteedBonus: 3100, percentOfBase: { guaranteedBonus: 5 } },
@@ -257,6 +282,46 @@ describe('the working under each Pay figure', () => {
       sheet({ basePay: 26.5, payPeriod: 'hour', hoursPerWeek: 37.5, weeksPerYear: 48 })
     );
     expect(byTerm('Total base pay')?.working).toBe('$26.50 × 37.5 × 48');
+  });
+
+  it('rounds an exact half cent up, as the working reads', () => {
+    const weekly = expectWorkingsMatch(
+      sheet({ basePay: 601.8, payPeriod: 'week', hoursPerWeek: 40, weeksPerYear: 52 })
+    ).byTerm;
+    expect(weekly('An hour')).toMatchObject({ value: '$15.05 an hour', working: '$601.80 ÷ 40' });
+    const yearly = expectWorkingsMatch(
+      sheet({ basePay: 31_293.6, payPeriod: 'year', hoursPerWeek: 40, weeksPerYear: 52 })
+    ).byTerm;
+    expect(yearly('An hour')).toMatchObject({
+      value: '$15.05 an hour',
+      working: '$31,293.60 ÷ 52 ÷ 40',
+    });
+  });
+
+  it('prints base pay and overtime to the cent when the lines below build on them', () => {
+    const { byTerm } = expectWorkingsMatch(
+      sheet({
+        basePay: 17.33,
+        payPeriod: 'hour',
+        hoursPerWeek: 37.5,
+        weeksPerYear: 50,
+        overtimeHoursPerWeek: 5,
+        guaranteedBonus: 1625,
+        percentOfBase: { guaranteedBonus: 5 },
+      })
+    );
+    expect(byTerm('Total base pay')).toMatchObject({
+      value: '$32,493.75 over 50 weeks',
+      working: '$17.33 × 37.5 × 50',
+    });
+    expect(byTerm('With the guaranteed bonus')).toMatchObject({
+      value: '$34,118 over 50 weeks',
+      working: 'base pay + 5% of base pay',
+    });
+    expect(byTerm('Overtime, if you work it')).toMatchObject({
+      value: '$6,498.75 over 50 weeks',
+      working: '$17.33 × 1.5 × 5 × 50',
+    });
   });
 
   it('writes the working in the currency typed', () => {

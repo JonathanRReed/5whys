@@ -48,7 +48,7 @@ import {
 } from '../../lib/pay';
 import { type PostingPay, readPostingPay } from '../../lib/pay/posting-pay';
 import { type ParsedAmount, parseAmount } from '../../lib/pay-input';
-import { AS_WRITTEN, rangeWorkingText } from '../../lib/pay-working';
+import { AS_WRITTEN, rangeWorkingText, roundedDigits } from '../../lib/pay-working';
 import { cn, focusWhenReady } from '../../lib/utils';
 import Announcer, { useSettledAnnouncement } from '../shared/Announcer';
 import WordHelp from '../shared/WordHelp';
@@ -70,18 +70,27 @@ const NEEDS_MORE = 'Needs more detail';
  * for: "an hour", "a week", "a year", or "over 10 weeks".
  */
 export const money = (value: number | null, per: string, symbol = '$', cents = false) =>
-  value === null
-    ? NEEDS_MORE
-    : `${symbol}${new Intl.NumberFormat('en-US', {
-        minimumFractionDigits: cents ? 2 : 0,
-        maximumFractionDigits: cents ? 2 : 0,
-      }).format(value)} ${per}`;
+  value === null ? NEEDS_MORE : `${symbol}${amountText(value, cents)} ${per}`;
 
-const amountText = (value: number, cents = false) =>
-  new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: cents ? 2 : 0,
-    maximumFractionDigits: cents ? 2 : 0,
-  }).format(value);
+/**
+ * An amount rounded once, half up, from its exact value: $15.045 is $15.05.
+ * Intl reads the rounded digits as a decimal string, so it rounds nothing.
+ */
+const amountText = (value: number, cents = false) => {
+  const places = cents ? 2 : 0;
+  return new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: places,
+    maximumFractionDigits: places,
+  }).format(roundedDigits(value, places) as `${number}`);
+};
+
+/**
+ * True when an amount, rounded to the cent, is not a whole number of
+ * dollars. Base pay and overtime are then printed to the cent, because the
+ * lines below are worked from them.
+ */
+const hasCents = (...values: Array<number | null | undefined>) =>
+  values.some((value) => typeof value === 'number' && !roundedDigits(value, 2).endsWith('.00'));
 
 /**
  * An amount, or both ends of a range when the posting gave one: "$21.15 to
@@ -200,8 +209,17 @@ export function offerFigureRows(offer: OfferWorksheet): FigureRow[] {
     // On a job shorter than a year, a month's pay is what a working month
     // pays, not what arrives every month of the year.
     row(fullYear ? 'A month' : 'A month of work', 'monthly', 'a month'),
-    row('Total base pay', 'annualBase', period),
-    ...(hasOvertime ? [row('Overtime, if you work it', 'overtimeAnnual', period)] : []),
+    row('Total base pay', 'annualBase', period, hasCents(low.annualBase, top?.annualBase)),
+    ...(hasOvertime
+      ? [
+          row(
+            'Overtime, if you work it',
+            'overtimeAnnual',
+            period,
+            hasCents(low.overtimeAnnual, top?.overtimeAnnual)
+          ),
+        ]
+      : []),
     ...(hasBonus ? [row('With the guaranteed bonus', 'annualGuaranteed', period)] : []),
     ...(low.oneTime > 0
       ? [
@@ -459,7 +477,13 @@ export default function PayTool() {
     hourly: moneyRange(equivalents.hourly, top?.hourly, 'an hour', symbol, true),
     weekly: moneyRange(equivalents.weekly, top?.weekly, 'a week', symbol),
     monthly: moneyRange(equivalents.monthly, top?.monthly, 'a month', symbol),
-    base: moneyRange(equivalents.annualBase, top?.annualBase, period, symbol),
+    base: moneyRange(
+      equivalents.annualBase,
+      top?.annualBase,
+      period,
+      symbol,
+      hasCents(equivalents.annualBase, top?.annualBase)
+    ),
   };
   const offerMessage = useSettledAnnouncement(
     shown.hourly === NEEDS_MORE && shown.base === NEEDS_MORE

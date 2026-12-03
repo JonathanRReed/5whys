@@ -28,6 +28,7 @@ import {
   over,
   plus,
   times,
+  toCents,
   type Working,
   type WorkingStep,
   working,
@@ -1351,7 +1352,11 @@ export function offerWorkings(offer: OfferWorksheet): OfferWorkings {
   const weekly = finite(weeklyWorking(...inputs));
   const monthly = finite(monthlyWorking(...inputs));
   const annualBase = finite(annualWorking(...inputs));
-  const regular = evaluated(annualBase);
+  // The lines below build on base pay and overtime as the page prints them,
+  // to the cent, so a visitor who works a line from what is printed gets the
+  // figure shown.
+  const shown = (value: number | null) => (value === null ? null : toCents(value));
+  const regular = shown(evaluated(annualBase));
 
   // Overtime only exists for hourly pay, at time and a half.
   const overtimeAnnual =
@@ -1370,7 +1375,7 @@ export function offerWorkings(offer: OfferWorksheet): OfferWorkings {
           )
         )
       : needing();
-  const overtime = evaluated(overtimeAnnual) ?? 0;
+  const overtime = shown(evaluated(overtimeAnnual)) ?? 0;
 
   // A share typed as a percentage follows the base pay it is a share of. An
   // extra left blank adds nothing, because a blank on an offer means none
