@@ -23,6 +23,8 @@ const validStores = {
   'interview-glow-up-data': { roles: [], stories: [], packets: [] },
   'career-applications': { applications: [] },
   'career-application-desk': { desks: {} },
+  'career-tools-path': { id: 'offer' },
+  'career-tools-guides': { career: { mode: 'guided', done: [], finished: false } },
 } satisfies StudioBackup['stores'];
 
 describe('studio backup', () => {
