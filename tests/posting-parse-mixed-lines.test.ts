@@ -10,7 +10,7 @@ describe('a line that mixes a qualification and a hiring condition', () => {
     expect(requirements.map((r) => r.text)).toEqual(['Proficiency with Microsoft Excel']);
     expect(conditions.map((r) => r.text)).toEqual(['ability to lift 25 pounds.']);
     for (const r of parsed.requirements) {
-      expect(text.slice(r.span.start, r.span.end)).toContain(r.text.replace(/\.$/, ''));
+      expect(text.slice(r.span?.start, r.span?.end)).toContain(r.text.replace(/\.$/, ''));
     }
     expect(requirements[0].section).toBe('required');
     expect(conditions[0].section).toBe('required');
