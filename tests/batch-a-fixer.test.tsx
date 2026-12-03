@@ -99,10 +99,12 @@ it('says a repair was not saved when the device refuses it, and can try again', 
   render(<ResumeGame />);
 
   fireEvent.click(await screen.findByRole('button', { name: 'Retype this line' }));
-  fireEvent.change(screen.getByLabelText('The line as it should read'), {
+  // The field opens after the click renders, so wait for it rather than
+  // looking it up in the same tick.
+  fireEvent.change(await screen.findByLabelText('The line as it should read'), {
     target: { value: 'Python, Excel' },
   });
-  fireEvent.click(screen.getByRole('button', { name: 'Use this wording' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Use this wording' }));
 
   const alert = await screen.findByTestId('machine-save-error');
   expect(alert).toHaveTextContent('This copy is not saved on this device.');
@@ -110,8 +112,9 @@ it('says a repair was not saved when the device refuses it, and can try again', 
   expect(db.save).toHaveBeenCalledTimes(1);
 
   db.save.mockResolvedValue({ ok: true, value: { doc: null, savedAt: 1 } });
+  const retry = await screen.findByRole('button', { name: 'Try saving again' });
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Try saving again' }));
+    fireEvent.click(retry);
   });
   await waitFor(() => expect(screen.queryByTestId('machine-save-error')).toBeNull());
   expect(db.save).toHaveBeenCalledTimes(2);
