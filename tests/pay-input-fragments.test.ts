@@ -26,6 +26,17 @@ describe('separate numeric fragments are refused, not joined', () => {
     });
   });
 
+  it('refuses a currency sign inside an amount, and keeps one at either end', () => {
+    expect(parseAmount('12$34', { label: 'Base pay' })).toMatchObject({
+      ok: false,
+      error: 'Base pay has a currency sign inside the number. Put it before or after the amount.',
+    });
+    expect(parseAmount('$1234')).toEqual({ ok: true, value: 1234 });
+    expect(parseAmount('1234$')).toEqual({ ok: true, value: 1234 });
+    expect(parseAmount('€ 62 000')).toMatchObject({ ok: true, value: 62000 });
+    expect(parseAmount('62k€')).toMatchObject({ ok: true, value: 62000 });
+  });
+
   it('refuses a percentage split by a space', () => {
     const result = parseAmount('1 2 %', { label: 'Bonus', percentOf: 65000 });
     expect(result.ok).toBe(false);

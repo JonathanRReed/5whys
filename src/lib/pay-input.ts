@@ -150,6 +150,14 @@ export function parseAmount(input: string, options: AmountOptions = {}): ParsedA
   if ((text.match(CURRENCY) ?? []).length > 1) {
     return { ok: false, value: null, error: `${label} has more than one currency sign in it.` };
   }
+  // "12$34" is not 1234: a sign belongs at the start or the end of an amount.
+  if (symbols.length === 1 && !/^[$€£₹₦¥][^$€£₹₦¥]*$|^[^$€£₹₦¥]*[$€£₹₦¥]$/.test(text.trim())) {
+    return {
+      ok: false,
+      value: null,
+      error: `${label} has a currency sign inside the number. Put it before or after the amount.`,
+    };
+  }
   if (!spacedDigitsAreGroups(text.replace(CURRENCY, ''))) {
     return { ok: false, value: null, error: `${label} ${SEPARATOR_MESSAGE}` };
   }
