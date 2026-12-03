@@ -104,6 +104,16 @@ describe('named terms at the edges of a word', () => {
     ]);
   });
 
+  it('reads .NET in any case, alone or among other words', () => {
+    for (const text of ['.NET', '.net', 'EXPERIENCE WITH .NET', '.NET and SQL']) {
+      expect(terms(text)[0], text).toEqual({
+        key: '.net',
+        variants: ['.net', 'asp.net', 'dotnet'],
+      });
+      expect(terms(text).map((term) => term.key)).not.toContain('net');
+    }
+  });
+
   it('does not find SQL inside a word with an accent, composed or not', () => {
     for (const text of ['Experience with PréSQL', 'Experience with PréSQL']) {
       expect(terms(text).map((term) => term.key)).not.toContain('sql');

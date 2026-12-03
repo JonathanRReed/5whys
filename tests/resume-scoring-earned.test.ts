@@ -98,8 +98,15 @@ describe('a noun reading needs the noun', () => {
     expect(parts('File names were standardized across the shared drive.')[0]).toBeLessThan(20);
   });
 
-  it('counts "2026 invoices" after "for" as a measure', () => {
-    expect(measures('Designed a filing workflow for 2026 invoices.')).toEqual(['2026 invoices']);
+  it('reads "File" as a noun when the line’s verb comes later, in passive form', () => {
+    expect(parts('File names and addresses were standardized.')[0]).toBeLessThan(20);
+    expect(parts('File names and addresses by postcode for the volunteer directory.')[0]).toBe(20);
+  });
+
+  it('reads a year after "for" as a date, even before a plural noun', () => {
+    expect(measures('Designed signs for 2026 elections.')).toEqual([]);
+    expect(scoreParts('Designed signs for 2026 elections.').measure.points).toBe(0);
+    expect(measures('Designed a filing workflow for 2026 invoices.')).toEqual([]);
     expect(measures('Prepared invoice summaries for the 2024 season.')).toEqual([]);
     expect(measures('Mentored first-year students for 2026 graduates.')).toEqual([]);
   });

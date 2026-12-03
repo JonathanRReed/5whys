@@ -32,4 +32,30 @@ describe('the home posting sample while the parser loads', () => {
     expect(await screen.findByRole('button', { name: 'Put it back' })).toBeInTheDocument();
     expect(document.body).toHaveTextContent('Experience working with vendors');
   });
+
+  it('drops a decode whose sample changed before its view transition ran', async () => {
+    // The browser runs the update callback later; hold it until the sample changes.
+    let pending: (() => void) | null = null;
+    const done = Promise.resolve();
+    const start = vi.fn((update: () => void) => {
+      pending = update;
+      return { ready: done, updateCallbackDone: done, finished: done, skipTransition() {} };
+    });
+    Object.assign(document, { startViewTransition: start });
+    try {
+      render(<HomeSpecimen />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Decode this posting' }));
+      await act(async () => {
+        await import('../src/lib/posting');
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(start).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole('radio', { name: 'A coordinator role' }));
+      act(() => pending?.());
+      expect(screen.queryByRole('button', { name: 'Put it back' })).toBeNull();
+      expect(screen.getByRole('radio', { name: 'A coordinator role' })).toBeChecked();
+    } finally {
+      Reflect.deleteProperty(document, 'startViewTransition');
+    }
+  });
 });

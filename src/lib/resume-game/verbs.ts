@@ -473,6 +473,15 @@ const NOUN_OPENING =
   /^(?:stock\s+(?:markets?|exchanges?|prices?|tickers?|options?)|cash\s+flows?|file\s+(?:cabinets?|formats?)|file\s+names?(?=\s*(?:[.,;:]|$|\s+(?:was|were|is|are|has|have|had|must|should|can|could|will|would|now|follow(?:ed)?|match(?:ed)?)\b))|price\s+lists?)\b/i;
 
 /**
+ * "File" opening the subject of a passive sentence: "File names and addresses
+ * were standardized". The line's verb is "were standardized", so nothing says
+ * the visitor filed anything. Without a later passive verb, "File names and
+ * addresses by postcode" is the verb File.
+ */
+const FILE_PASSIVE_SUBJECT =
+  /^file\s+(?:(?!(?:that|which|who|whose|when|while|because|if|after|before|until|once|so)\b)[a-z'-]+,?\s+){1,8}(?:was|were|is|are|(?:has|have|had)\s+been|been)\s+(?:being\s+)?[a-z]+(?:ed|en)\b/i;
+
+/**
  * A change word that describes the subject of a passive sentence: "Cut
  * waiting time targets were discussed", "Increased demand was expected".
  * Nothing in the line says the visitor cut or increased anything.
@@ -485,7 +494,8 @@ export function leadingAction(line: string): LeadingAction | null {
   const text = stripGlyph(line);
   const involvement = text.match(INVOLVEMENT_PATTERN);
   if (involvement) return { text: involvement[1], involvement: true };
-  if (NOUN_OPENING.test(text) || CHANGE_WORD_SUBJECT.test(text)) return null;
+  if (NOUN_OPENING.test(text) || FILE_PASSIVE_SUBJECT.test(text) || CHANGE_WORD_SUBJECT.test(text))
+    return null;
   const first = text.match(/^([A-Za-z][A-Za-z-]*)/)?.[1];
   if (first && isVerbWord(first)) return { text: first, involvement: false };
   return null;

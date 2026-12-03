@@ -648,20 +648,23 @@ export function extractTermsWithClauses(
       });
     }
   }
+  // ".NET", in any case and in any company, keeps its dot, so the word "net"
+  // is not evidence of it.
+  const dotNet = new Set<number>();
+  tokens.forEach((token, k) => {
+    if (token.lower !== 'net' || text[token.start - 1] !== '.' || roles[k] === 'ignored') return;
+    dotNet.add(k);
+    if (/[\p{L}\p{N}]/u.test(text[token.start - 2] ?? '')) return;
+    const span = { start: token.start - 1, end: token.end };
+    named.push({
+      ...termFrom(text, span, 'synonym', 'named', ['.net', 'asp.net', 'dotnet']),
+      key: '.net',
+    });
+  });
   if (hasLowercase) {
     // Acronyms: "WMS", "KPIs", "CPR".
     tokens.forEach((token, k) => {
-      // ".NET", or ".net" in lower case, keeps its dot, so the word "net" is
-      // not evidence of it.
-      if (token.lower === 'net' && text[token.start - 1] === '.' && roles[k] !== 'ignored') {
-        if (/[\p{L}\p{N}]/u.test(text[token.start - 2] ?? '')) return;
-        const span = { start: token.start - 1, end: token.end };
-        named.push({
-          ...termFrom(text, span, 'synonym', 'named', ['.net', 'asp.net', 'dotnet']),
-          key: '.net',
-        });
-        return;
-      }
+      if (dotNet.has(k)) return;
       if (roles[k] === 'content' && isAcronym(token)) {
         named.push(termFrom(text, token, 'phrase', 'named'));
       }

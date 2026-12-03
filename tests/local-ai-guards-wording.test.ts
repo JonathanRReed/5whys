@@ -24,6 +24,11 @@ describe('a number keeps counting what it counted', () => {
     expect(claimed('Reduced wait by 10 min.', 'Reduced wait by 10 hours.')).toEqual(['10']);
   });
 
+  it('checks only the number itself when the words around it are not in Latin script', () => {
+    expect(claimed('راجعت 10 تقارير.', 'تمت مراجعة 10 من التقارير.')).toEqual([]);
+    expect(claimed('راجعت 10 تقارير.', 'تمت مراجعة 12 من التقارير.')).toEqual(['12']);
+  });
+
   it('accepts a reworded line that keeps the counted thing', () => {
     expect(claimed('Reviewed 10 reports.', 'Reviewed 10 monthly reports carefully.')).toEqual([]);
     expect(claimed('Reviewed 10 reports.', 'Reviewed 10 carefully.')).toEqual([]);

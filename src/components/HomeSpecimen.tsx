@@ -140,8 +140,10 @@ export default function HomeSpecimen() {
       const loaded = await loadEngine();
       if (latestSource.current !== pressedFor) return;
       const parsed = loaded.parsePosting(source);
-      moveFocus.current = 'after';
       withViewTransition(() => {
+        // The browser may run this later still, after another sample was chosen.
+        if (latestSource.current !== pressedFor) return;
+        moveFocus.current = 'after';
         setParser(loaded);
         setText(parsed.text);
         setRequirements(parsed.requirements);

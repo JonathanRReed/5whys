@@ -585,6 +585,8 @@ function countedForms(words: Set<string>): Set<string> {
   return new Set([...words].map((word) => UNIT_ABBREVIATIONS[word] ?? singular(word)));
 }
 
+const LATIN_WORD = /^[\p{Script=Latin}\p{M}'’]+$/u;
+
 /**
  * True when a number the inputs give is made to count something else: "10
  * hours" became "10 minutes", "10 reports and 20 invoices" became "20
@@ -602,6 +604,10 @@ function countChanged(
   const words = countedWords(generated, end);
   const own = counted.get(value);
   if (words.length === 0 || !own || own.size === 0) return false;
+  // Word forms are compared only in Latin script: "التقارير" and "تقارير" are
+  // one word, which singular() cannot tell. Elsewhere the number is checked
+  // only against the numbers the inputs give.
+  if (![...words, ...own].every((word) => LATIN_WORD.test(word))) return false;
   if (words.some((word) => own.has(word))) return false;
   return words.some(
     (word) =>
