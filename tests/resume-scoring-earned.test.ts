@@ -22,6 +22,20 @@ describe('phone numbers and dates are not measures', () => {
     expect(scoreParts(line).measure.points).toBe(0);
   });
 
+  it('reads a year followed by a comma as a year', () => {
+    for (const line of [
+      'In 2024, managed the front desk.',
+      'Since 2023, managed the front desk.',
+      'Managed the front desk in 2022, 2023, and 2024.',
+    ]) {
+      expect(measures(line)).toEqual([]);
+      expect(scoreParts(line).measure.points).toBe(0);
+    }
+    // The comma that ends a count is not part of it either.
+    expect(measures('Sold 2,000 tickets, the most in the club.')).toEqual(['2,000 tickets']);
+    expect(measures('Raised $1,450, all of it for the pantry.')).toEqual(['$1,450']);
+  });
+
   it('still counts an ordinary number beside them', () => {
     expect(measures('Answered 40 calls a night on the (312)555-0198 hotline.')).toEqual([
       '40 calls',

@@ -62,7 +62,9 @@ export const PART_LABELS = {
 export { STRONG_SCORE };
 
 // A number that reads as a measure: counts, money, percentages, multipliers.
-const NUMBER_TOKEN = /[$€£₹₦¥]?\d[\d,]*(?:\.\d+)?%?(?:[kKmMxX]\b)?/g;
+// A comma belongs to a number only between digits ("2,000"); the comma after
+// "In 2024," ends the clause, so the year is still read as a year.
+const NUMBER_TOKEN = /[$€£₹₦¥]?\d(?:,?\d)*(?:\.\d+)?%?(?:[kKmMxX]\b)?/g;
 const YEAR = /^(?:19|20)\d{2}$/;
 const DATE_RANGE = /\b(?:19|20)\d{2}\s*(?:[-–—]|to)\s*(?:(?:19|20)\d{2}|present|current|now)\b/gi;
 // Phone numbers: "312-555-0198", "(312) 555-0198", "(312)555-0198", a run of
