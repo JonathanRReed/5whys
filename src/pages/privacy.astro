@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import { siteConfig } from '../config/site';
+import { hasWages } from '../config/pay';
 
 const pageUrl = new URL('/privacy/', siteConfig.siteUrl).toString();
 const privacySchemas = [
@@ -69,8 +70,10 @@ const LAST_CHANGED = '13 November 2026';
           this site never sends your text to an outside AI service. If your browser comes with its
           own local model and you choose to turn it on, your browser downloads that model from its
           maker while your writing still stays local. No model downloads automatically unless you
-          click a button that tells you what it's doing. Wage data and job title lists are loaded
-          from this site too, so what you type into a search box isn't sent anywhere.
+          click a button that tells you what it's doing.{
+            hasWages &&
+              " Wage data and job title lists are loaded from this site too, so what you type into a search box isn't sent anywhere."
+          }
         </p>
       </article>
       <article
@@ -115,8 +118,13 @@ const LAST_CHANGED = '13 November 2026';
           somewhere only you can get to.
         </p>
         <p>
-          For schools and younger visitors: because there are no accounts and no server-side logs
-          of visitor activity, the site doesn't hold any student records. Resumes naturally include
+          For schools and younger visitors: there are no accounts, and nothing a student writes is
+          sent to the site, so the site holds no student records. Cloudflare, the host, still
+          receives ordinary request details, such as an IP address and which page was loaded. The
+          <a
+            class="font-semibold text-foreground hover:text-accent"
+            href="/subprocessors/">subprocessors page</a
+          > lists them. Resumes naturally include
           a name, contact info, and a school, so the resume tools ask for those fields, but
           everything you type goes into your own resume on your own computer and nowhere else.
           Whatever a student writes stays on that machine until they export or clear it.
