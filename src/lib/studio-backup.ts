@@ -442,6 +442,9 @@ const STORE_CHECKS: Record<StudioStorageKey, (value: unknown) => boolean> = {
   'career-applications': (v) =>
     isObject(v) &&
     namedRecords(v.applications) &&
+    // Two applications under one id would both change on one edit.
+    new Set(v.applications.map((app) => app.id).filter(isText)).size ===
+      v.applications.filter((app) => isText(app.id)).length &&
     fields(v, { version: isNumber, activeId: nullableText }) &&
     v.applications.every(
       (app: Record<string, unknown>) =>
