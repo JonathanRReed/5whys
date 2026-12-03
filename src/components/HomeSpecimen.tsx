@@ -1,12 +1,8 @@
 import * as React from 'react';
-import {
-  findVaguePhrases,
-  isSourceSpan,
-  type PostingRequirement,
-  type PostingSection,
-  parsePosting,
-  SAMPLE_POSTING,
-} from '../lib/posting';
+import { loadFeature, runFeature } from '../lib/lazy-feature';
+import type { PostingRequirement } from '../lib/posting';
+import { SAMPLE_POSTING } from '../lib/posting/sample';
+import { isSourceSpan, type PostingSection } from '../lib/posting/types';
 import { POSTING_HANDOFF_KEY } from '../lib/posting-handoff';
 import { cn } from '../lib/utils';
 import { withViewTransition } from '../lib/view-transition';
@@ -84,8 +80,28 @@ const SAMPLES = [
 /** Enough for any real posting; keeps a pasted novel from stalling the page. */
 const MAX_POSTING = 20_000;
 
+type PostingEngine = typeof import('../lib/posting');
+let engine: Promise<PostingEngine> | null = null;
+/**
+ * The parser is fetched when the visitor reaches for the button (hover,
+ * focus or press), not when the page loads: most visitors never press it.
+ */
+function loadEngine(): Promise<PostingEngine> {
+  engine ??= loadFeature(import('../lib/posting')).catch((error) => {
+    engine = null;
+    throw error;
+  });
+  return engine;
+}
+const warmEngine = () => {
+  loadEngine().catch(() => {
+    /* reported by loadFeature; the press tries again */
+  });
+};
+
 export default function HomeSpecimen() {
   const [requirements, setRequirements] = React.useState<PostingRequirement[] | null>(null);
+  const [parser, setParser] = React.useState<PostingEngine | null>(null);
   const [text, setText] = React.useState<string>(SAMPLE_POSTING);
   const [sampleId, setSampleId] = React.useState<(typeof SAMPLES)[number]['id']>('student');
   const sample = SAMPLES.find((entry) => entry.id === sampleId) ?? SAMPLES[0];
@@ -110,11 +126,15 @@ export default function HomeSpecimen() {
   const source = own === null ? sample.text : own.slice(0, MAX_POSTING);
   const sort = () => {
     if (!source.trim()) return;
-    const parsed = parsePosting(source);
-    moveFocus.current = 'after';
-    withViewTransition(() => {
-      setText(parsed.text);
-      setRequirements(parsed.requirements);
+    void runFeature(async () => {
+      const loaded = await loadEngine();
+      const parsed = loaded.parsePosting(source);
+      moveFocus.current = 'after';
+      withViewTransition(() => {
+        setParser(loaded);
+        setText(parsed.text);
+        setRequirements(parsed.requirements);
+      });
     });
   };
 
@@ -146,8 +166,8 @@ export default function HomeSpecimen() {
   // Phrases that sound like information and are not: each comes with a
   // question the visitor could ask the employer.
   const vague = React.useMemo(
-    () => (requirements ? findVaguePhrases(text) : []),
-    [requirements, text]
+    () => (requirements && parser ? parser.findVaguePhrases(text) : []),
+    [requirements, parser, text]
   );
   /** The text from `from` to `to`, with any vague phrase inside it marked. */
   const slice = (from: number, to: number): React.ReactNode[] => {
@@ -260,6 +280,9 @@ export default function HomeSpecimen() {
               ref={beforeRef}
               type="button"
               onClick={sort}
+              onPointerEnter={warmEngine}
+              onPointerDown={warmEngine}
+              onFocus={warmEngine}
               disabled={!live || !source.trim()}
               className="inline-flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
             >
@@ -339,10 +362,13 @@ export default function HomeSpecimen() {
           />
         </div>
       ) : (
-        // Named, so a browser that puts the scroller in the Tab order announces it.
+        // A named region in the Tab order: the box scrolls, and a keyboard user
+        // has to be able to reach it to scroll it.
         <section
           aria-label={own === null ? 'Sample posting' : 'Your posting, sorted'}
-          className="rounded-xl sm:max-h-[30rem] sm:overflow-y-auto border border-border/50 bg-card/60 p-5 text-sm leading-7 whitespace-pre-wrap sm:p-6"
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must take focus to be scrolled by keyboard
+          tabIndex={0}
+          className="rounded-xl sm:max-h-[30rem] sm:overflow-y-auto border border-border/50 bg-card/60 p-5 text-sm leading-7 whitespace-pre-wrap sm:p-6 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           style={{ viewTransitionName: 'home-specimen' }}
           data-testid="home-specimen"
         >
