@@ -40,8 +40,35 @@ export interface DeliveryFactsInput {
   pauseThresholdSeconds?: number;
   fillers?: readonly (string | FillerDefinition)[];
 }
+/** Scripts written without spaces between words. */
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
+type WordSegmenter = { segment(text: string): Iterable<{ segment: string; isWordLike?: boolean }> };
+let segmenter: WordSegmenter | null | undefined;
+function wordSegmenter(): WordSegmenter | null {
+  if (segmenter === undefined) {
+    const Segmenter = (
+      Intl as unknown as { Segmenter?: new (locale?: string, options?: object) => WordSegmenter }
+    ).Segmenter;
+    segmenter = Segmenter ? new Segmenter(undefined, { granularity: 'word' }) : null;
+  }
+  return segmenter;
+}
+/** Words in a run with no spaces: the browser's word breaker, or one per character without it. */
+function unspacedWords(run: string): string[] {
+  const breaker = wordSegmenter();
+  if (!breaker) return Array.from(run);
+  return Array.from(breaker.segment(run))
+    .filter((piece) => piece.isWordLike)
+    .map((piece) => piece.segment);
+}
+// Accents typed as combining marks stay inside their word ("e" + U+0301).
 const words = (text: string) =>
-  text.toLocaleLowerCase('en-US').match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu) ?? [];
+  (
+    text
+      .normalize('NFC')
+      .toLocaleLowerCase('en-US')
+      .match(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu) ?? []
+  ).flatMap((run) => (UNSPACED.test(run) ? unspacedWords(run) : [run]));
 /** Counts only. Segment timestamps locate fillers to a segment, never an invented word boundary. */
 export function deliveryFacts({
   text,
