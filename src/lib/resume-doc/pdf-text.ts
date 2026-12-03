@@ -30,7 +30,8 @@ const neutral = (segment: PdfSegment) => !segment.rtl && !/\p{L}/u.test(segment.
 /**
  * One line's segments in reading order. Each run of right-to-left segments,
  * with the spaces and numbers between them, is reversed; everything else
- * stays where it is.
+ * stays where it is. Left-to-right items next to each other inside the run
+ * move as one piece in their own order, so "12", ",", "000" stays "12,000".
  */
 export function logicalText(segments: readonly PdfSegment[]): string {
   const out: string[] = [];
@@ -46,7 +47,13 @@ export function logicalText(segments: readonly PdfSegment[]): string {
       if (segments[next].rtl) end = next;
       else if (!neutral(segments[next])) break;
     }
-    for (let index = end; index >= at; index -= 1) out.push(segments[index].text);
+    const pieces: string[] = [];
+    for (let index = at; index <= end; index += 1) {
+      const joinsLast = index > at && !segments[index].rtl && !segments[index - 1].rtl;
+      if (joinsLast) pieces[pieces.length - 1] += segments[index].text;
+      else pieces.push(segments[index].text);
+    }
+    out.push(...pieces.reverse());
     at = end + 1;
   }
   return out.join('');

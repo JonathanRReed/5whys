@@ -44,6 +44,20 @@ describe('text read from a PDF', () => {
     expect(logicalText(visual)).toBe('Note: عملت 3 سنوات');
   });
 
+  it('keeps the digits of a number in order when the PDF splits it', () => {
+    // "راتب 12,000 دولار" as drawn, with the number given as three items.
+    const visual = [
+      { text: 'دولار', rtl: true },
+      { text: ' ', rtl: false },
+      { text: '12', rtl: false },
+      { text: ',', rtl: false },
+      { text: '000', rtl: false },
+      { text: ' ', rtl: false },
+      { text: 'راتب', rtl: true },
+    ];
+    expect(logicalText(visual)).toBe('راتب 12,000 دولار');
+  });
+
   it('reads the audit PDF as written', async () => {
     const file = new File(
       [new Uint8Array(readFileSync('tests/fixtures/resume-unicode.pdf'))],
