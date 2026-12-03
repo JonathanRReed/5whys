@@ -46,10 +46,10 @@ export const UMBRELLA_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
 /**
  * Keywords of an umbrella skill that do not show one of its named
  * keywords. NoSQL, MongoDB, and Redis are databases, so they show
- * "databases", but they are not SQL.
+ * "databases", but they are not SQL; nor is the word "database" itself.
  */
 export const NOT_EVIDENCE_OF: Readonly<Record<string, readonly string[]>> = {
-  sql: ['nosql', 'mongodb', 'redis'],
+  sql: ['nosql', 'mongodb', 'redis', 'database', 'databases'],
 };
 
 /**

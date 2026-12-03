@@ -70,9 +70,17 @@ function wordPattern(word: string): { pattern: string; probe: string } {
   return { pattern: escapeRegExp(word), probe: word };
 }
 
-// Any letter or digit, in any script, joins a word: "SQL" is not in "PréSQL".
-const BOUNDARY_BEFORE = '(?<![\\p{L}\\p{N}+#])';
-const BOUNDARY_AFTER = '(?![\\p{L}\\p{N}+#])';
+// Any letter, combining mark or digit, in any script, joins a word: "SQL" is
+// not in "PréSQL", whether the é is one character or an e and an accent.
+const BOUNDARY_BEFORE = '(?<![\\p{L}\\p{M}\\p{N}+#])';
+const BOUNDARY_AFTER = '(?![\\p{L}\\p{M}\\p{N}+#])';
+
+/** A run of A to Z that is only part of a longer word: "SQL" in "PréSQL". */
+function insideWord(text: string, token: SourceSpan): boolean {
+  return (
+    /[\p{L}\p{M}]/u.test(text[token.start - 1] ?? '') || /[\p{L}\p{M}]/u.test(text[token.end] ?? '')
+  );
+}
 
 interface CompiledVariant {
   regex: RegExp;
@@ -95,7 +103,7 @@ const SHORT_LANGUAGES: ReadonlyMap<string, string> = new Map([
 
 /** Words that make a requirement about programming, so "R" or "Go" in it is a language. */
 const PROGRAMMING_CONTEXT =
-  /\b(?:programming|programmers?|languages?|coding|code|developers?|development|software|scripting|scripts?|firmware|embedded|python|java|javascript|typescript|sql|rust|ruby|scala|julia|matlab|sas|stata|spss|kotlin|swift|php|perl|rstudio|tidyverse|golang)\b|c\+\+/i;
+  /\b(?:programming|programmers?|microservices?|languages?|coding|code|developers?|development|software|scripting|scripts?|firmware|embedded|python|java|javascript|typescript|sql|rust|ruby|scala|julia|matlab|sas|stata|spss|kotlin|swift|php|perl|rstudio|tidyverse|golang)\b|c\+\+/i;
 
 /** "Grade C", "Vitamin C", "Plan B or C", "Section C": a letter, not a language. */
 const NOT_A_LANGUAGE_BEFORE =
@@ -105,10 +113,14 @@ const NOT_A_LANGUAGE_BEFORE =
 const NOT_A_LANGUAGE_AFTER =
   /^(?:[&'’/-]|\s+(?:or\s+(?:better|higher|above)|to|above|beyond|out|ahead|back|live|home|through|over|the|average|grade|level|suite|minor|major)\b)/i;
 
+/** "Use Go to build", where "to" starts what the language is used for. */
+const USED_TO_BUILD = /^\s+to\s+(?:build|develop|write|create|design|implement|maintain)\b/i;
+
 function shortLanguageFits(text: string, start: number, end: number): boolean {
   const before = text.slice(Math.max(0, start - 20), start);
   const after = text.slice(end, end + 20);
-  return !NOT_A_LANGUAGE_BEFORE.test(before) && !NOT_A_LANGUAGE_AFTER.test(after);
+  if (NOT_A_LANGUAGE_BEFORE.test(before)) return false;
+  return !NOT_A_LANGUAGE_AFTER.test(after) || (/\S/.test(before) && USED_TO_BUILD.test(after));
 }
 
 const variantCache = new Map<string, CompiledVariant>();
@@ -304,6 +316,9 @@ export function tokenize(text: string): Token[] {
   const tokens: Token[] = [];
   for (const match of text.matchAll(/[A-Za-z][A-Za-z0-9'+#&]*(?:[./-][A-Za-z0-9+#&]+)*/g)) {
     const start = match.index ?? 0;
+    // Part of a word written with letters outside A to Z, such as "SQL" in
+    // "PréSQL", is not a word of its own.
+    if (insideWord(text, { start, end: start + match[0].length })) continue;
     const raw = match[0].replace(/'s$|'$/, '');
     tokens.push({ start, end: start + raw.length, text: raw, lower: raw.toLowerCase() });
   }
@@ -636,17 +651,18 @@ export function extractTermsWithClauses(
   if (hasLowercase) {
     // Acronyms: "WMS", "KPIs", "CPR".
     tokens.forEach((token, k) => {
+      // ".NET", or ".net" in lower case, keeps its dot, so the word "net" is
+      // not evidence of it.
+      if (token.lower === 'net' && text[token.start - 1] === '.' && roles[k] !== 'ignored') {
+        if (/[\p{L}\p{N}]/u.test(text[token.start - 2] ?? '')) return;
+        const span = { start: token.start - 1, end: token.end };
+        named.push({
+          ...termFrom(text, span, 'synonym', 'named', ['.net', 'asp.net', 'dotnet']),
+          key: '.net',
+        });
+        return;
+      }
       if (roles[k] === 'content' && isAcronym(token)) {
-        // ".NET" keeps its dot, so the word "net" is not evidence of it.
-        if (token.lower === 'net' && text[token.start - 1] === '.') {
-          if (/[\p{L}\p{N}]/u.test(text[token.start - 2] ?? '')) return;
-          const span = { start: token.start - 1, end: token.end };
-          named.push({
-            ...termFrom(text, span, 'synonym', 'named', ['.net', 'asp.net', 'dotnet']),
-            key: '.net',
-          });
-          return;
-        }
         named.push(termFrom(text, token, 'phrase', 'named'));
       }
     });

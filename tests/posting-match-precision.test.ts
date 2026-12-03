@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { findRequirementEvidence } from '../src/lib/posting/evidence';
-import { findVariant } from '../src/lib/posting/match';
+import { extractRequirementTerms, findVariant } from '../src/lib/posting/match';
 
 const evidence = (need: string, have: string) =>
   findRequirementEvidence(need, `Experience\n${have}`);
@@ -91,5 +91,35 @@ describe('skill boundaries in Unicode text', () => {
     expect(findVariant('c++', 'Wrote C++ code.', 'wrote c++ code.')).toHaveLength(1);
     expect(findVariant('c#', 'Wrote C# code.', 'wrote c# code.')).toHaveLength(1);
     expect(findVariant('c', 'Wrote C++ code.', 'wrote c++ code.')).toEqual([]);
+  });
+});
+
+describe('named terms at the edges of a word', () => {
+  const terms = (text: string) =>
+    extractRequirementTerms(text).map((term) => ({ key: term.key, variants: term.variants }));
+
+  it('reads ".net" in lower case as .NET, not the word "net"', () => {
+    expect(terms('Experience with .net')).toEqual([
+      { key: '.net', variants: ['.net', 'asp.net', 'dotnet'] },
+    ]);
+  });
+
+  it('does not find SQL inside a word with an accent, composed or not', () => {
+    for (const text of ['Experience with PréSQL', 'Experience with PréSQL']) {
+      expect(terms(text).map((term) => term.key)).not.toContain('sql');
+    }
+  });
+
+  it('keeps SQL to SQL and its products, and lets "databases" stay wide', () => {
+    const sql = terms('Experience with SQL').find((term) => term.key === 'sql');
+    expect(sql?.variants).not.toContain('database');
+    expect(sql?.variants).not.toContain('databases');
+    const databases = terms('Experience with databases')[0];
+    expect(databases.variants).toEqual(expect.arrayContaining(['sql', 'database', 'mysql']));
+  });
+
+  it('reads Go as a language when it is used to build software', () => {
+    expect(terms('Use Go to develop microservices').map((term) => term.key)).toContain('go');
+    expect(terms('Go to the warehouse each morning').map((term) => term.key)).not.toContain('go');
   });
 });
