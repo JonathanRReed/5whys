@@ -39,6 +39,7 @@
  * gets the same score.
  */
 import { STOPWORDS } from './constants';
+import { asciiDigits } from './text';
 import { STRONG_SCORE } from './thresholds';
 import {
   hasBuriedVerb,
@@ -190,19 +191,6 @@ function yearLikeIsCount(token: string, before: string, unit: string | undefined
  */
 export function findNumbers(text: string): FoundNumber[] {
   return findNumberSpans(text).map(({ text: found, kind }) => ({ text: found, kind }));
-}
-
-/** Zero in each digit set read as digits: full-width, Arabic-Indic, Persian, Devanagari, Bengali. */
-const DIGIT_ZEROS = [0xff10, 0x0660, 0x06f0, 0x0966, 0x09e6];
-const OTHER_DIGIT = /[\uff10-\uff19\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\u09e6-\u09ef]/g;
-
-/** "２０" and "٢٠" as "20". Each digit stays one character, so positions hold. */
-function asciiDigits(text: string): string {
-  return text.replace(OTHER_DIGIT, (digit) => {
-    const code = digit.charCodeAt(0);
-    const zero = DIGIT_ZEROS.find((z) => code >= z && code <= z + 9) ?? 0x30;
-    return String(code - zero);
-  });
 }
 
 /** findNumbers, with the position of each number's token in the line. */
