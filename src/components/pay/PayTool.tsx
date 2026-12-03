@@ -902,8 +902,9 @@ export default function PayTool() {
                     <dt className="text-sm text-muted-foreground">{term}</dt>
                     <dd
                       className={cn(
-                        // A long figure wraps inside the panel instead of widening the page.
-                        'ml-auto min-w-0 max-w-full text-right font-mono text-base tabular-nums break-all',
+                        // A long figure wraps inside the panel instead of widening the page,
+                        // between words where it can ("a month", not "a m onth").
+                        'ml-auto min-w-0 max-w-full text-right font-mono text-base tabular-nums wrap-anywhere',
                         value === NEEDS_MORE ? 'text-muted-foreground' : 'text-foreground'
                       )}
                     >
@@ -917,7 +918,8 @@ export default function PayTool() {
                         data-testid="pay-working"
                       >
                         {arithmetic && <span className="sr-only">Worked out as </span>}
-                        {working}
+                        {/* An operator stays with the number after it when the line wraps. */}
+                        {working.replace(/ ([×÷+]) /g, ' $1\u00a0')}
                       </dd>
                     )}
                   </div>

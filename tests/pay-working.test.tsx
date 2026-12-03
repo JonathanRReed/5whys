@@ -308,7 +308,8 @@ describe('the working on the page', () => {
     const month = (await within(list).findByText('A month of work')).parentElement as HTMLElement;
     const [figure, working] = [...month.querySelectorAll('dd')];
     expect(figure.textContent).toBe('$3,467 a month');
-    expect(working.textContent).toBe('Worked out as $800 × 52 ÷ 12');
+    // An operator is held to the number after it with a no-break space.
+    expect(working.textContent).toBe('Worked out as $800 ×\u00a052 ÷\u00a012');
     expect(
       [...list.querySelectorAll('dl > div > *')].every((el) => /^D[TD]$/.test(el.tagName))
     ).toBe(true);
