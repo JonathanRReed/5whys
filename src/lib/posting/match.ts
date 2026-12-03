@@ -375,13 +375,49 @@ export function tokenRoles(text: string, tokens: Token[]): TokenRole[] {
 }
 
 function sentenceInitial(text: string, token: Token): boolean {
-  const before = text.slice(0, token.start).trimEnd();
+  // The last character before the token that is not white space. Walking back
+  // instead of slicing keeps a long one-line posting linear.
+  let k = token.start - 1;
+  while (k >= 0 && /\s/.test(text[k])) k--;
   // After a colon or semicolon a capital usually starts a name ("one of: Canva, Figma").
-  return before === '' || /[.!?(•*-]$/.test(before);
+  return k < 0 || /[.!?(•*-]/.test(text[k]);
 }
 
 function overlaps(a: SourceSpan, b: SourceSpan): boolean {
   return a.start < b.end && b.start < a.end;
+}
+
+/**
+ * Character positions covered by a set of spans. Answers "does anything
+ * already cover this span" in time proportional to the span, not to the
+ * number of spans, so a posting pasted as one long line stays linear.
+ */
+class Coverage {
+  private readonly covered: Uint8Array;
+  constructor(length: number) {
+    this.covered = new Uint8Array(length);
+  }
+  add(span: SourceSpan): void {
+    this.covered.fill(1, Math.max(0, span.start), Math.max(0, span.end));
+  }
+  overlaps(span: SourceSpan): boolean {
+    for (let k = Math.max(0, span.start); k < span.end && k < this.covered.length; k++) {
+      if (this.covered[k] === 1) return true;
+    }
+    return false;
+  }
+}
+
+/** The index of the first token that starts at or after `offset`. */
+function firstTokenFrom(tokens: Token[], offset: number): number {
+  let lo = 0;
+  let hi = tokens.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (tokens[mid].start < offset) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
 }
 
 const PRONOUNS = new Set(['them', 'it', 'this', 'these', 'those', 'that']);
@@ -393,18 +429,27 @@ const PRONOUNS = new Set(['them', 'it', 'this', 'these', 'those', 'that']);
  * before a pronoun ("own them to resolution" continues the clause before).
  */
 export function splitClauses(text: string, tokens: Token[] = tokenize(text)): SourceSpan[] {
-  const depthAt = (index: number) => {
-    let depth = 0;
-    for (let k = 0; k < index; k++) {
-      if (text[k] === '(') depth++;
-      else if (text[k] === ')') depth = Math.max(0, depth - 1);
-    }
-    return depth;
-  };
+  // Parenthesis depth before each position, worked out once.
+  const depths = new Uint32Array(text.length + 1);
+  for (let k = 0; k < text.length; k++) {
+    const depth = depths[k];
+    depths[k + 1] = text[k] === '(' ? depth + 1 : text[k] === ')' ? Math.max(0, depth - 1) : depth;
+  }
+  const depthAt = (index: number) => depths[index];
   const cuts: number[] = [];
   for (let k = 0; k < text.length; k++) {
     if (text[k] === ';' && depthAt(k) === 0) cuts.push(k);
   }
+  const semicolons = cuts.length;
+  let lastVerbCut = -1;
+  // How many tokens before each index are more than a verb, a stop word, "and" or "or".
+  const notLone = new Uint32Array(tokens.length + 1);
+  tokens.forEach((t, k) => {
+    const lone =
+      ACTION_VERBS.has(t.lower) || isStopWord(t.lower) || t.lower === 'and' || t.lower === 'or';
+    notLone[k + 1] = notLone[k] + (lone ? 0 : 1);
+  });
+  let semicolonIndex = 0;
   for (let t = 1; t < tokens.length; t++) {
     const token = tokens[t];
     if (!ACTION_VERBS.has(token.lower)) continue;
@@ -418,13 +463,17 @@ export function splitClauses(text: string, tokens: Token[] = tokenize(text)): So
     const at = joined ? previous.start : previous.end;
     // "Plan and schedule ...", "Build and maintain ...": a lone verb before
     // "and" shares the object that follows, so it is not a clause of its own.
-    const since = Math.max(0, ...cuts.filter((c) => c < at));
-    const before = tokens.filter((t) => t.start >= since && t.end <= at);
-    const loneVerb = before.every(
-      (t) =>
-        ACTION_VERBS.has(t.lower) || isStopWord(t.lower) || t.lower === 'and' || t.lower === 'or'
-    );
-    if (depthAt(at) === 0 && !loneVerb) cuts.push(at);
+    while (semicolonIndex < semicolons && cuts[semicolonIndex] < at) semicolonIndex++;
+    const lastSemicolon = semicolonIndex > 0 ? cuts[semicolonIndex - 1] : 0;
+    const since = Math.max(0, lastSemicolon, lastVerbCut);
+    // Tokens between the last cut and here; `at` always falls on a token boundary.
+    const from = firstTokenFrom(tokens, since);
+    const to = firstTokenFrom(tokens, at);
+    const loneVerb = notLone[to] - notLone[from] === 0;
+    if (depthAt(at) === 0 && !loneVerb) {
+      cuts.push(at);
+      lastVerbCut = at;
+    }
   }
   cuts.sort((a, b) => a - b);
   const spans: SourceSpan[] = [];
@@ -485,8 +534,11 @@ export function extractTermsWithClauses(
   const tokens = tokenize(text);
   const roles = tokenRoles(text, tokens);
   const hasLowercase = /[a-z]/.test(text);
-  const ignoredSpan = (span: SourceSpan) =>
-    tokens.some((t, k) => roles[k] === 'ignored' && overlaps(t, span));
+  const ignored = new Coverage(text.length);
+  tokens.forEach((t, k) => {
+    if (roles[k] === 'ignored') ignored.add(t);
+  });
+  const ignoredSpan = (span: SourceSpan) => ignored.overlaps(span);
 
   const named: RequirementTerm[] = [];
   // The caller's dataset first, so it wins a tie with an authored synonym.
@@ -568,9 +620,16 @@ export function extractTermsWithClauses(
   // Longest named term wins where two overlap ("React Native" over "React").
   named.sort((a, b) => b.span.end - b.span.start - (a.span.end - a.span.start));
   const accepted: RequirementTerm[] = [];
+  const namedCover = new Coverage(text.length);
   for (const term of named) {
-    if (!accepted.some((t) => overlaps(t.span, term.span))) accepted.push(term);
+    if (!namedCover.overlaps(term.span)) {
+      accepted.push(term);
+      namedCover.add(term.span);
+    }
   }
+  // Everything accepted so far, named or not.
+  const acceptedCover = new Coverage(text.length);
+  for (const term of accepted) acceptedCover.add(term.span);
 
   // Phrases: two words side by side, at least one of them a content word,
   // not opening on a generic verb ("coordinate vendors" is just "vendors").
@@ -584,29 +643,42 @@ export function extractTermsWithClauses(
     if (roleA !== 'content' && roleB !== 'content') continue;
     if (WEAK_VERBS.has(a.lower) || !adjacent(text, a, b)) continue;
     const span = { start: a.start, end: b.end };
-    if (accepted.some((t) => overlaps(t.span, span) && t.shape === 'named')) continue;
+    if (namedCover.overlaps(span)) continue;
     accepted.push(termFrom(text, span, 'phrase', 'phrase'));
+    acceptedCover.add(span);
   }
 
   // Clauses; a clause with no named term or phrase falls back to its words.
   const clauseSpans = splitClauses(text, tokens);
-  const clauses = clauseSpans.map((span) => ({
-    span,
-    terms: accepted.filter((t) => t.span.start >= span.start && t.span.start < span.end),
-  }));
+  // Clause spans are in order and do not overlap, so one pass over the terms
+  // sorted by start hands each term to its clause.
+  const byStart = [...accepted].sort((a, b) => a.span.start - b.span.start);
+  let next = 0;
+  const clauses = clauseSpans.map((span) => {
+    while (next < byStart.length && byStart[next].span.start < span.start) next++;
+    const terms: RequirementTerm[] = [];
+    while (next < byStart.length && byStart[next].span.start < span.end) {
+      terms.push(byStart[next]);
+      next++;
+    }
+    return { span, terms };
+  });
   for (const clause of clauses) {
     // "inventory or logistics", "Spanish or another second language": each
     // alternative may stand alone, so the clause's words are terms too.
     const alternatives = offersAlternatives(text.slice(clause.span.start, clause.span.end));
     if (clause.terms.length > 0 && !alternatives) continue;
-    tokens.forEach((token, k) => {
-      if (roles[k] !== 'content' || token.lower.length < 3) return;
-      if (token.start < clause.span.start || token.end > clause.span.end) return;
-      if (accepted.some((t) => overlaps(t.span, token))) return;
+    for (let k = firstTokenFrom(tokens, clause.span.start); k < tokens.length; k++) {
+      const token = tokens[k];
+      if (token.start >= clause.span.end) break;
+      if (roles[k] !== 'content' || token.lower.length < 3) continue;
+      if (token.end > clause.span.end) continue;
+      if (acceptedCover.overlaps(token)) continue;
       const term = termFrom(text, token, 'phrase', 'word');
       clause.terms.push(term);
       accepted.push(term);
-    });
+      acceptedCover.add(token);
+    }
   }
   // Fold clauses with nothing in them ("Build" in "Build and maintain ...") into the next.
   const folded: ExtractedTerms['clauses'] = [];
@@ -637,17 +709,20 @@ export function extractTermsWithClauses(
       seen.add(term.key);
       return true;
     });
+  const kept = new Set(terms);
   for (const clause of folded) {
-    clause.terms = clause.terms.filter((t) => terms.includes(t));
+    clause.terms = clause.terms.filter((t) => kept.has(t));
     clause.alternatives = offersAlternatives(text.slice(clause.span.start, clause.span.end));
   }
 
   const weakTerms: RequirementTerm[] = [];
+  const weakKeys = new Set<string>();
   tokens.forEach((token, k) => {
     if (roles[k] !== 'weak' && roles[k] !== 'ignored') return;
     if (WEAK_VERBS.has(token.lower)) return;
-    if (accepted.some((t) => overlaps(t.span, token))) return;
-    if (weakTerms.some((t) => t.key === token.lower)) return;
+    if (acceptedCover.overlaps(token)) return;
+    if (weakKeys.has(token.lower)) return;
+    weakKeys.add(token.lower);
     weakTerms.push(termFrom(text, token, 'phrase', 'word'));
   });
 
