@@ -60,7 +60,7 @@ export const applicationGuide: Guide = {
       id: 'check',
       title: 'Before you send: read the checks',
       body: 'Open "Before you send".',
-      why: `${countWord(SEND_CHECK_IDS.length)} checks are computed from what you wrote; two only you can answer.`,
+      why: `${countWord(SEND_CHECK_IDS.length)} checks are computed from what you wrote; the rest only you can answer.`,
       target: '[data-guide="station-send"]',
       done: { kind: 'exists', selector: '[data-guide="send-checks"]' },
     },
