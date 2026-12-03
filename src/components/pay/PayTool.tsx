@@ -7,12 +7,15 @@ import {
   createDefaultDeskData,
   createEmptyDesk,
   extrasPhrase,
+  type FigureWorking,
   loadApplicationDesks,
   type OfferChanges,
   type OfferWorksheet,
   offerEquivalents,
   offerRange,
+  offerRangeWorkings,
   PAY_PERIODS,
+  type PayInput,
   type PayPeriod,
   type PercentField,
   periodPhrase,
@@ -45,6 +48,7 @@ import {
 } from '../../lib/pay';
 import { type PostingPay, readPostingPay } from '../../lib/pay/posting-pay';
 import { type ParsedAmount, parseAmount } from '../../lib/pay-input';
+import { AS_WRITTEN, rangeWorkingText } from '../../lib/pay-working';
 import { cn, focusWhenReady } from '../../lib/utils';
 import Announcer, { useSettledAnnouncement } from '../shared/Announcer';
 import WordHelp from '../shared/WordHelp';
@@ -117,6 +121,100 @@ function missingHint(missing: ReadonlyArray<keyof typeof MISSING_LABEL>): string
   const list =
     names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
   return `Fill in ${list} to complete the blank figures.`;
+}
+
+/** "hours a week and weeks a year": the blank fields a figure is waiting on. */
+const listInputs = (inputs: readonly PayInput[]) => {
+  const names = inputs.map((key) => MISSING_LABEL[key]);
+  return names.length > 1
+    ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+    : (names[0] ?? '');
+};
+
+/** One line of the worked-out figures: its name, the figure, and how it was reached. */
+export interface FigureRow {
+  term: string;
+  value: string;
+  /**
+   * The arithmetic with the visitor's own numbers ("$800 × 52 ÷ 12"), "as
+   * written" for a figure that is the number typed, or the inputs a blank
+   * figure is waiting on ("needs weeks a year"). Empty when there is nothing
+   * to say, such as before any pay is typed.
+   */
+  working: string;
+  /** True when `working` is arithmetic, so a screen reader hears "worked out as" first. */
+  arithmetic: boolean;
+}
+
+/**
+ * The figures the worksheet shows, in order, with the working under each.
+ * The working is generated from the same calculation that produced the
+ * figure (`offerWorkings`), and a range shows its steps once for both ends.
+ */
+export function offerFigureRows(offer: OfferWorksheet): FigureRow[] {
+  const { low, high: top } = offerRange(offer);
+  const workings = offerRangeWorkings(offer);
+  const symbol = offer.currency ?? '$';
+  const period = periodPhrase(offer);
+  const fullYear = period === 'a year';
+  const hasBonus =
+    (offer.guaranteedBonus ?? 0) > 0 || (offer.percentOfBase?.guaranteedBonus ?? 0) > 0;
+  const hasVariable = (offer.variablePay ?? 0) > 0 || (offer.percentOfBase?.variablePay ?? 0) > 0;
+  const hasOvertime = low.overtimeAnnual > 0;
+  const notPromised =
+    hasOvertime && hasVariable
+      ? 'If the overtime and variable pay come through'
+      : hasOvertime
+        ? 'With the overtime'
+        : 'If the variable pay comes through';
+  const row = (
+    term: string,
+    key: keyof typeof workings.low,
+    per: string,
+    cents = false
+  ): FigureRow => {
+    const lowWorking: FigureWorking = workings.low[key];
+    const highWorking = workings.high?.[key].working ?? null;
+    const value = moneyRange(
+      key === 'overtimeAnnual' ? low.overtimeAnnual : low[key],
+      top?.[key],
+      per,
+      symbol,
+      cents
+    );
+    if (lowWorking.working) {
+      const working = rangeWorkingText(lowWorking.working, highWorking, symbol);
+      return { term, value, working, arithmetic: working !== AS_WRITTEN };
+    }
+    // Before any pay is typed every figure is blank, and the hint below the
+    // list says what to fill in; after that, a blank figure names its inputs.
+    const waiting =
+      offer.basePay !== null && lowWorking.needs.length > 0
+        ? `needs ${listInputs(lowWorking.needs)}`
+        : '';
+    return { term, value, working: waiting, arithmetic: false };
+  };
+  return [
+    row('An hour', 'hourly', 'an hour', true),
+    row('A week', 'weekly', 'a week'),
+    // On a job shorter than a year, a month's pay is what a working month
+    // pays, not what arrives every month of the year.
+    row(fullYear ? 'A month' : 'A month of work', 'monthly', 'a month'),
+    row('Total base pay', 'annualBase', period),
+    ...(hasOvertime ? [row('Overtime, if you work it', 'overtimeAnnual', period)] : []),
+    ...(hasBonus ? [row('With the guaranteed bonus', 'annualGuaranteed', period)] : []),
+    ...(low.oneTime > 0
+      ? [
+          row(
+            fullYear ? 'First year, with the one-time bonus' : 'With the one-time bonus',
+            'firstYear',
+            period
+          ),
+        ]
+      : []),
+    ...(low.oneTime > 0 && fullYear ? [row('Each year after', 'annualGuaranteed', period)] : []),
+    ...(hasOvertime || hasVariable ? [row(notPromised, 'annualWithVariable', period)] : []),
+  ];
 }
 
 export default function PayTool() {
@@ -385,20 +483,11 @@ export default function PayTool() {
         }`,
     offerEdited
   );
-  const hasBonus =
-    (offer.guaranteedBonus ?? 0) > 0 || (offer.percentOfBase?.guaranteedBonus ?? 0) > 0;
-  const hasVariable = (offer.variablePay ?? 0) > 0 || (offer.percentOfBase?.variablePay ?? 0) > 0;
   const hasOvertime = equivalents.overtimeAnnual > 0;
   const longHours =
     offer.payPeriod === 'hour' &&
     (offer.hoursPerWeek ?? 0) > OVERTIME_AFTER_HOURS &&
     offer.overtimeHoursPerWeek === null;
-  const notPromised =
-    hasOvertime && hasVariable
-      ? 'If the overtime and variable pay come through'
-      : hasOvertime
-        ? 'With the overtime'
-        : 'If the variable pay comes through';
 
   // --- Another offer to compare ------------------------------------------
   const [adding, setAdding] = React.useState(false);
@@ -808,72 +897,31 @@ export default function PayTool() {
             >
               {/* The figures are the list; the notes about them follow it. */}
               <dl className="space-y-3">
-                {(
-                  [
-                    ['An hour', shown.hourly, true],
-                    ['A week', shown.weekly, true],
-                    ['A month', shown.monthly, true],
-                    ['Total base pay', shown.base, true],
-                    [
-                      'Overtime, if you work it',
-                      moneyRange(equivalents.overtimeAnnual, top?.overtimeAnnual, period, symbol),
-                      hasOvertime,
-                    ],
-                    [
-                      'With the guaranteed bonus',
-                      moneyRange(
-                        equivalents.annualGuaranteed,
-                        top?.annualGuaranteed,
-                        period,
-                        symbol
-                      ),
-                      hasBonus,
-                    ],
-                    [
-                      fullYear ? 'First year, with the one-time bonus' : 'With the one-time bonus',
-                      moneyRange(equivalents.firstYear, top?.firstYear, period, symbol),
-                      equivalents.oneTime > 0,
-                    ],
-                    [
-                      'Each year after',
-                      moneyRange(
-                        equivalents.annualGuaranteed,
-                        top?.annualGuaranteed,
-                        period,
-                        symbol
-                      ),
-                      equivalents.oneTime > 0 && fullYear,
-                    ],
-                    [
-                      notPromised,
-                      moneyRange(
-                        equivalents.annualWithVariable,
-                        top?.annualWithVariable,
-                        period,
-                        symbol
-                      ),
-                      hasOvertime || hasVariable,
-                    ],
-                  ] as const
-                )
-                  .filter(([, , show]) => show)
-                  .map(([term, value]) => (
-                    <div
-                      key={term}
-                      className="flex flex-wrap items-baseline justify-between gap-x-4"
+                {offerFigureRows(offer).map(({ term, value, working, arithmetic }) => (
+                  <div key={term} className="flex flex-wrap items-baseline justify-between gap-x-4">
+                    <dt className="text-sm text-muted-foreground">{term}</dt>
+                    <dd
+                      className={cn(
+                        // A long figure wraps inside the panel instead of widening the page.
+                        'ml-auto min-w-0 max-w-full text-right font-mono text-base tabular-nums break-all',
+                        value === NEEDS_MORE ? 'text-muted-foreground' : 'text-foreground'
+                      )}
                     >
-                      <dt className="text-sm text-muted-foreground">{term}</dt>
+                      {value}
+                    </dd>
+                    {working && (
+                      // The working belongs to the same term: a screen reader hears it
+                      // after the figure, as part of what the figure is.
                       <dd
-                        className={cn(
-                          // A long figure wraps inside the panel instead of widening the page.
-                          'min-w-0 max-w-full font-mono text-base tabular-nums break-all',
-                          value === NEEDS_MORE ? 'text-muted-foreground' : 'text-foreground'
-                        )}
+                        className="basis-full text-right font-mono text-xs leading-relaxed tabular-nums text-muted-foreground wrap-anywhere"
+                        data-testid="pay-working"
                       >
-                        {value}
+                        {arithmetic && <span className="sr-only">Worked out as </span>}
+                        {working}
                       </dd>
-                    </div>
-                  ))}
+                    )}
+                  </div>
+                ))}
               </dl>
               <p className="pt-1 text-xs text-muted-foreground">
                 All figures are before taxes and deductions. A month counts 52 weeks over 12 months.
