@@ -53,7 +53,6 @@ export function chainPhrases(answers: readonly string[]): Phrase[] {
 
 const HAN = /\p{Script=Han}/u;
 
-/** Adds a phrase to the end of the statement, joined with a comma. */
 export function addPhrase(statement: string, phrase: string): string {
   const current = statement.trimEnd();
   if (!current) return phrase;
@@ -67,7 +66,6 @@ export function addPhrase(statement: string, phrase: string): string {
   return `${current}${separator}${phrase}`;
 }
 
-/** True when the statement still holds the phrase as picked. */
 export function hasPhrase(statement: string, phrase: string): boolean {
   return statement.includes(phrase);
 }

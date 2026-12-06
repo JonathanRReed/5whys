@@ -8,7 +8,6 @@
 /** Which tier produced a result. The interface labels generated text with it. */
 export type AiSource = 'rules' | 'browser-model' | 'hosted-model';
 
-/** A tier that runs a model, as opposed to the rules. */
 export type ModelSource = Exclude<AiSource, 'rules'>;
 
 /**
@@ -18,13 +17,11 @@ export type ModelSource = Exclude<AiSource, 'rules'>;
 export type FallbackReason =
   /** No registered provider was ready (no API, model not downloaded, unsupported). */
   | 'no-model'
-  /** The caller asked for rules only. */
   | 'rules-only'
   /** The task has nothing for a model to do (for example, all five whys are answered). */
   | 'not-needed'
   /** The caller's AbortSignal fired. */
   | 'aborted'
-  /** The model did not answer in time. */
   | 'timeout'
   /** The model answered with something the task could not use, twice. */
   | 'malformed'
@@ -123,7 +120,6 @@ export interface ProviderRegistry {
   pick(signal?: AbortSignal): Promise<TextGenerationProvider | null>;
 }
 
-/** Options every task accepts. */
 export type TaskOptions = {
   signal?: AbortSignal;
   /** Milliseconds to wait for each model attempt before using the rules. */

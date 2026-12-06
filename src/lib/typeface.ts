@@ -21,7 +21,6 @@ export const TYPEFACE_OPTIONS: { value: Typeface; label: string; family: string 
 export const isTypeface = (value: unknown): value is Typeface =>
   value === 'default' || value === 'readable' || value === 'dyslexic';
 
-/** The typeface currently applied to the document. */
 export function readAppliedTypeface(): Typeface {
   if (typeof document === 'undefined') return 'default';
   const applied = document.documentElement.dataset.font;
@@ -35,7 +34,6 @@ export function applyTypeface(typeface: Typeface) {
   else root.dataset.font = typeface;
 }
 
-/** Apply and remember a typeface. */
 export function setTypeface(typeface: Typeface) {
   applyTypeface(typeface);
   if (typeof window === 'undefined') return;

@@ -578,7 +578,6 @@ export default function OnboardingWizard() {
       >
         {announcement}
       </div>
-      {/* Progress bar */}
       <div className="mb-8">
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs uppercase tracking-[0.2em] text-muted-foreground">

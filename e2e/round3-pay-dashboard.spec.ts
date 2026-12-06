@@ -193,7 +193,6 @@ test('the dashboard reads the offer, the matched posting and where the visitor l
   await expect(pharmacy.getByText('Paste the posting on the desk')).toHaveCount(0);
   await expect(pharmacy.getByRole('link', { name: 'Weigh it in Pay' })).toBeVisible();
 
-  // The technician posting was decoded in the workspace; the dashboard says so.
   const tech = page.locator('li[id="app-row-tech"]');
   await expect(tech.getByText('Posting decoded')).toBeVisible();
 

@@ -37,7 +37,6 @@ function Callout({ children, variant = 'default' }: CalloutProps) {
 export default function InterviewGlowUpAdvice() {
   return (
     <article className="space-y-12 rounded-2xl border border-border/50 bg-card/45 px-6 py-12 sm:px-10 sm:py-14">
-      {/* v1.3 Positioning Banner */}
       <div className="space-y-4 rounded-2xl border border-gold/35 bg-gold/8 px-5 py-5">
         <div className="flex items-center gap-3">
           <ClockIcon className="h-6 w-6 shrink-0 text-gold" />
@@ -67,7 +66,6 @@ export default function InterviewGlowUpAdvice() {
         </p>
       </div>
 
-      {/* Privacy Notice */}
       <div className="flex items-center gap-3 rounded-xl border border-foam/30 bg-foam/6 px-4 py-3 text-sm text-muted-foreground">
         <svg
           aria-hidden="true"
@@ -89,7 +87,6 @@ export default function InterviewGlowUpAdvice() {
         </span>
       </div>
 
-      {/* Intro */}
       <Section title="Being nervous is normal">
         <p className="leading-relaxed">
           Almost everyone gets tense before an interview. Most of the time it happens because an
@@ -102,7 +99,6 @@ export default function InterviewGlowUpAdvice() {
         </p>
       </Section>
 
-      {/* Why Interviews Feel Hard */}
       <Section title="Why interviews feel so awkward">
         <Callout variant="insight">
           <p className="font-medium">
@@ -123,7 +119,6 @@ export default function InterviewGlowUpAdvice() {
         </div>
       </Section>
 
-      {/* The Recruiter's Perspective */}
       <Section title="What the interviewer is checking">
         <p className="leading-relaxed">
           <strong>They want to find someone and be done hiring.</strong> Running interviews takes
@@ -150,7 +145,6 @@ export default function InterviewGlowUpAdvice() {
         </p>
       </Section>
 
-      {/* Real examples */}
       <Section title="Talk through real examples">
         <p className="leading-relaxed">
           An interview works much better as a normal back-and-forth than a speech. The interviewer
@@ -172,7 +166,6 @@ export default function InterviewGlowUpAdvice() {
         </div>
       </Section>
 
-      {/* Read the posting */}
       <Section title="Read the job posting for what it's going to test">
         <p className="leading-relaxed">
           The job posting tells you most of what they're going to ask about. Once you get past the
@@ -211,7 +204,6 @@ export default function InterviewGlowUpAdvice() {
         </p>
       </Section>
 
-      {/* Play + Proof */}
       <Section title="Keep stories short and backed up">
         <p className="leading-relaxed">
           For each skill the posting brings up, prepare <strong>one true story</strong> you can tell
@@ -266,7 +258,6 @@ export default function InterviewGlowUpAdvice() {
         </Callout>
       </Section>
 
-      {/* Student On-Ramp */}
       <Section title="Still in school? You still have real examples">
         <p className="leading-relaxed">
           Interviewers mostly care that you can walk through something specific you did and what
@@ -314,7 +305,6 @@ export default function InterviewGlowUpAdvice() {
         </Callout>
       </Section>
 
-      {/* Career changers */}
       <Section title="Changing careers? Your last job already has examples">
         <p className="leading-relaxed">
           Running a shift, managing a store, or leading a crew takes real coordination, and a lot of
@@ -353,7 +343,6 @@ export default function InterviewGlowUpAdvice() {
         </p>
       </Section>
 
-      {/* Practical reminders */}
       <Section title="A few things to keep in mind">
         <div className="space-y-4">
           <div className="rounded-xl border border-border/50 bg-overlay/20 p-4">
@@ -380,7 +369,6 @@ export default function InterviewGlowUpAdvice() {
         </div>
       </Section>
 
-      {/* CTA */}
       <div className="flex flex-col items-center gap-4 rounded-2xl border border-love/40 bg-love/7 px-6 py-8 text-center sm:px-10 sm:py-10">
         <h3 className="text-xl font-semibold text-foreground sm:text-2xl">
           Ready to put your packet together?

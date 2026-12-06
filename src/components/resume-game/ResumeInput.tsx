@@ -22,7 +22,6 @@ type Props = {
   onLoadSample: (id?: string) => void;
   onClear: () => void;
   placeholder: string;
-  /** Open the "start from nothing" form. */
   onStartBlank?: () => void;
   /** Hidden while the start-from-nothing form takes its place. */
   hidden?: boolean;

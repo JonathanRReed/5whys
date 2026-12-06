@@ -32,7 +32,6 @@ it('shows temporary export check feedback until the latest export timer expires'
     expect(check).toHaveAttribute('aria-hidden', 'true');
     expect(check).not.toHaveClass('invisible');
 
-    // Status message has role="status"
     const statusEl = screen.getByRole('status');
     expect(statusEl).toHaveTextContent(/Exported .* Check your downloads/);
 
@@ -51,7 +50,6 @@ it('shows temporary export check feedback until the latest export timer expires'
       vi.advanceTimersByTime(1500);
     });
 
-    // Button text reverts to "Export my work"
     expect(screen.getByRole('button', { name: 'Export my work' })).toHaveTextContent(
       'Export my work'
     );
@@ -113,7 +111,6 @@ it('displays error role when invalid file is imported', async () => {
     fireEvent.change(fileInput, { target: { files: [invalidFile] } });
   });
 
-  // Error message has role="alert"
   const alertEl = await screen.findByRole('alert');
   expect(alertEl).toBeInTheDocument();
   expect(alertEl.parentElement?.closest('[aria-live], [role="status"], [role="alert"]')).toBeNull();

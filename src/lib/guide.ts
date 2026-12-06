@@ -10,11 +10,9 @@
 
 /** How a step knows it is done. Every check is a plain look at the page. */
 export type GuideCheck =
-  /** Something matching the selector is on the page. */
   | { kind: 'exists'; selector: string }
   /** A text field matching the selector holds at least `minLength` characters. */
   | { kind: 'filled'; selector: string; minLength?: number }
-  /** At least `atLeast` elements match the selector. */
   | { kind: 'count'; selector: string; atLeast: number }
   /** The text of the first match contains `pattern` (a regular expression). */
   | { kind: 'text'; selector: string; pattern: string }
@@ -187,7 +185,6 @@ export function markStepDone(guide: Guide, progress: GuideProgress, stepId: stri
   return { ...progress, done, finished: guide.steps.every((step) => done.includes(step.id)) };
 }
 
-/** Every step up to and including `index` done, keeping the rest as they were. */
 export function advanceTo(guide: Guide, progress: GuideProgress, index: number): GuideProgress {
   const ids = guide.steps.slice(0, index + 1).map((step) => step.id);
   if (ids.every((id) => progress.done.includes(id))) return progress;
@@ -249,7 +246,6 @@ export function reopenFrom(guide: Guide, progress: GuideProgress, index: number)
   return { ...progress, done, finished: false };
 }
 
-/** Start over from the first step, in guided mode. */
 export function restartGuide(): GuideProgress {
   return { mode: 'guided', done: [], finished: false };
 }

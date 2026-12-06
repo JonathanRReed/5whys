@@ -329,10 +329,6 @@ export function applicationStatus(
   return hasWork ? 'in-progress' : 'not-started';
 }
 
-// ============================================================================
-// Dates
-// ============================================================================
-
 /**
  * A day as 'YYYY-MM-DD' on this device's calendar, not in UTC: an export at
  * 23:30 in the evening is named for that evening, not for tomorrow.
@@ -370,10 +366,6 @@ export function deadlineLabel(days: number): string {
   if (days === -1) return '1 day past';
   return `${-days} days past`;
 }
-
-// ============================================================================
-// Ordering
-// ============================================================================
 
 /**
  * Applications in the order they need attention: those still in play by the

@@ -5,8 +5,6 @@ import type { Audience } from '../glowup-banks/audience';
  * output field is a number: nothing here rates the student.
  */
 
-// 1. rewriteBullet ------------------------------------------------------------
-
 export type RewriteBulletInput = {
   /** The resume line as the student wrote it. */
   line: string;
@@ -21,8 +19,6 @@ export type RewriteBulletOutput = {
   notes: string[];
 };
 
-// 2. followUpWhy --------------------------------------------------------------
-
 export type WhyTrack = 'career' | 'interest';
 
 export type FollowUpWhyInput = {
@@ -36,8 +32,6 @@ export type FollowUpWhyOutput = {
   /** The next question, or null once every layer is answered. */
   question: string | null;
 };
-
-// 3. likelyQuestions ----------------------------------------------------------
 
 export type LikelyQuestionsInput = {
   jobTitle?: string;
@@ -71,8 +65,6 @@ export type LikelyQuestionsOutput = {
   questions: LikelyQuestion[];
 };
 
-// 4. messageVariants ----------------------------------------------------------
-
 export type MessageVariantsInput = {
   /** The opening of the student's cover letter. */
   opener: string;
@@ -88,8 +80,6 @@ export type MessageVariantsOutput = {
   /** What to say in the first minute of an intro call. */
   introCallOpener: string;
 };
-
-// 5. translateWording ---------------------------------------------------------
 
 export type TranslateWordingInput = {
   /** How the student describes the work, in their own words. */
@@ -113,8 +103,6 @@ export type TranslateWordingOutput = {
    */
   honestUse: string | null;
 };
-
-// 6. interviewFollowUp --------------------------------------------------------
 
 export type InterviewFollowUpInput = {
   question: string;

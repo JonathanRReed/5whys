@@ -32,10 +32,6 @@ import { GENERIC_TERMS, isGenericWord } from './terms';
 import { escapeRegExp, normalizePunctuation } from './text';
 import type { OccupationLookup, SourceSpan } from './types';
 
-// ============================================================================
-// Morphology
-// ============================================================================
-
 function undouble(root: string): string {
   return /([bdgmnpt])\1$/.test(root) ? root.slice(0, -1) : root;
 }
@@ -173,10 +169,6 @@ export function findVariant(variant: string, text: string, lower: string): Sourc
   }
   return spans;
 }
-
-// ============================================================================
-// Requirement terms
-// ============================================================================
 
 export type TermSource = 'skill-bank' | 'synonym' | 'occupation' | 'phrase';
 
@@ -831,16 +823,10 @@ export function extractRequirementTerms(
   return extractTermsWithClauses(requirementText, options).terms;
 }
 
-// ============================================================================
-// Finding terms in a resume or letter
-// ============================================================================
-
 export interface TermMatch extends SourceSpan {
   /** The words as they appear in the searched text. */
   text: string;
-  /** The `key` of the requirement term this matched. */
   termKey: string;
-  /** The spelling that matched. */
   variant: string;
 }
 

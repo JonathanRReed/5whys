@@ -179,7 +179,6 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
           isScrolled ? 'py-2.5' : 'py-3.5'
         )}
       >
-        {/* Logo */}
         <a
           href="/"
           className="group flex shrink-0 items-center gap-3 text-foreground transition-opacity hover:opacity-90"
@@ -345,11 +344,9 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
           )}
         </div>
 
-        {/* Right side: display settings + mobile menu */}
         <div className="flex items-center gap-2">
           <DisplayMenu />
 
-          {/* Mobile menu toggle */}
           <button
             type="button"
             className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-overlay/35 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:hidden"
@@ -377,7 +374,6 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
         </div>
       </nav>
 
-      {/* Mobile overlay */}
       {menuOpen && (
         <div
           className="fixed inset-0 z-40 bg-background/72 md:hidden"
@@ -386,7 +382,6 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
         />
       )}
 
-      {/* Mobile nav panel */}
       <nav
         id="primary-navigation"
         ref={mobileMenu}

@@ -55,7 +55,6 @@ it('moves focus back to Step 2 when clicking Change the last answer', () => {
 
   expect(screen.getByRole('heading', { name: 'Here is your starting point' })).toBeInTheDocument();
 
-  // Click "Change the last answer"
   fireEvent.click(screen.getByRole('button', { name: 'Change the last answer' }));
 
   const step2Heading = screen.getByRole('heading', {

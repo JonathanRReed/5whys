@@ -124,10 +124,6 @@ const clip = (text: string, max: number): string => {
   return trimmed.length > max ? `${trimmed.slice(0, max).trimEnd()}...` : trimmed;
 };
 
-// ============================================================================
-// Resume Game — src/lib/resume-game/session.ts
-// ============================================================================
-
 /** Read here; written only by the Resume Game. */
 export const RESUME_SESSION_KEY = 'resume-game-session-v2';
 
@@ -198,10 +194,6 @@ function readResumeGame(): ResumeGameData | null {
     return null;
   }
 }
-
-// ============================================================================
-// Career 5 Whys — src/components/career-5whys/shared.ts
-// ============================================================================
 
 interface WhySession extends WhyOutcome {
   track: Track;
@@ -283,10 +275,6 @@ export function readReflectionForReuse(): ReflectionForReuse | null {
     return null;
   }
 }
-
-// ============================================================================
-// Interview Glow Up — src/lib/glowup-store.ts
-// ============================================================================
 
 const GLOWUP_KEY = 'interview-glow-up-data';
 
@@ -385,10 +373,6 @@ function readGlowUp(data: GlowUpRaw | null): GlowUpSummary | null {
   };
 }
 
-// ============================================================================
-// Networking Practice — src/utils/storage.ts, src/components/networking/useNetworkingPractice.ts
-// ============================================================================
-
 const NETWORKING_VERSIONS_KEY = 'networking-practice-versions';
 const NETWORKING_SESSIONS_KEY = 'networking-practice-sessions';
 const NETWORKING_DRAFT_KEY = 'networking-practice-draft';
@@ -470,10 +454,6 @@ function readNetworking(): NetworkingSummary | null {
     draftedButUnpracticed: list.length === 0 && hasDraft,
   };
 }
-
-// ============================================================================
-// Applications — src/lib/applications.ts
-// ============================================================================
 
 /**
  * What the dashboard needs per tracked application. Prep state is derived,
@@ -812,10 +792,6 @@ function readActionSteps(
   );
 }
 
-// ============================================================================
-// Unified dashboard data
-// ============================================================================
-
 export interface Recommendation {
   tool: ToolName;
   text: string;
@@ -974,7 +950,6 @@ export function readCareerDashboard(): CareerDashboardData {
       (b) => typeof b.improvedScore === 'number' && b.improvedScore >= STRONG_SCORE
     ).length ?? 0;
 
-  // ---- Recent activity -----------------------------------------------------
   const recentActivity: CareerDashboardData['recentActivity'] = [];
   if (resume?.lastAnalyzedAt) {
     recentActivity.push({
@@ -1024,7 +999,6 @@ export function readCareerDashboard(): CareerDashboardData {
     return new Date(b.date).getTime() - new Date(a.date).getTime();
   });
 
-  // ---- Next actions: the concrete steps the tools themselves produced ------
   const nextActions: NextAction[] = [];
   const reflectionNextStep =
     reflectionHasDraft && sessionSynthesis?.isComplete
@@ -1045,7 +1019,6 @@ export function readCareerDashboard(): CareerDashboardData {
     });
   }
 
-  // ---- Recommendations built from what was actually saved -----------------
   const recommendations: Recommendation[] = [];
 
   // Deadlines outrank everything else. Each tracked application (already
@@ -1168,7 +1141,6 @@ export function readCareerDashboard(): CareerDashboardData {
       const strong = resume.bullets.filter(
         (b) => typeof b.improvedScore === 'number' && b.improvedScore >= STRONG_SCORE
       ).length;
-      // The verb agrees with the strong lines: "1 of your 2 lines is".
       const lead =
         strong > 0
           ? `${strong} of your ${total} resume ${total === 1 ? 'line' : 'lines'} ${strong === 1 ? 'is' : 'are'} already strong.`
@@ -1182,7 +1154,6 @@ export function readCareerDashboard(): CareerDashboardData {
     }
   }
 
-  // Name the detected skills and turn them into stories.
   const hardSkills = resumeNeedsRescan ? [] : (resume?.signalReport?.hardSkills ?? []);
   if (hardSkills.length && !glowup?.storyCount) {
     // As the resume writes them: "SQL" and "Excel", not "sql" and "excel".

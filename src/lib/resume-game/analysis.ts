@@ -13,10 +13,6 @@ import type {
 } from './types';
 import { gerundToPast, isVerbWord, leadingAction, sameVerb } from './verbs';
 
-// ============================================================================
-// Weak Word Detection
-// ============================================================================
-
 // Pre-computed entry list with lowercased weak words to avoid repeated string lowercasing inside loops
 const WEAK_WORDS_ENTRIES = WEAK_WORDS.map((word) => ({
   word,
@@ -33,10 +29,6 @@ export function detectWeakWords(bullet: string): string[] {
   }
   return found;
 }
-
-// ============================================================================
-// Repetitive Verb Detection
-// ============================================================================
 
 export function detectRepetitiveVerbs(bullets: BulletRecord[]): RepetitiveVerb[] {
   const counts: Record<string, number> = {};
@@ -61,10 +53,6 @@ export function enrichBulletRecords(bullets: BulletRecord[]): BulletRecord[] {
       : false,
   }));
 }
-
-// ============================================================================
-// Keyword Density
-// ============================================================================
 
 export function computeKeywordDensity(text: string): { word: string; count: number }[] {
   const lower = text.toLowerCase();
@@ -97,10 +85,6 @@ export function detectAtsKeywords(text: string): string[] {
   }
   return [...new Set(found)];
 }
-
-// ============================================================================
-// Report
-// ============================================================================
 
 /**
  * Builds the stored report used by the live scan and restored sessions:

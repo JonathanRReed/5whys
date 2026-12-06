@@ -13,7 +13,6 @@ import {
 } from '../ui/select';
 
 type Props = {
-  /** Selected skill id, or null for none. */
   value: string | null;
   onChange: (skillId: string | null) => void;
   placeholder: string;

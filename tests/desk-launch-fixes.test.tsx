@@ -145,7 +145,6 @@ describe('finding 5: an application removed in another tab', () => {
       target: { value: 'Private note typed before removal' },
     });
 
-    // The dashboard removes B and its desk.
     const apps = JSON.parse(localStorage.getItem(APPLICATIONS_KEY) as string) as ApplicationsData;
     act(() => {
       otherTabWrites(

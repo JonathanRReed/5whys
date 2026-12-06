@@ -95,10 +95,6 @@ export function inlineHeading(
   return null;
 }
 
-// ============================================================================
-// In-line cues
-// ============================================================================
-
 /** Phrases where "required" or "needed" describes a duty's timing, not a qualification. */
 const DUTY_TIMING = /\b(?:as|when|where|if)\s+(?:required|needed|assigned|directed|necessary)\b/g;
 

@@ -74,7 +74,6 @@ type Props = {
   notes?: { strongAnswer?: string; commonMistake?: string };
   /** The "check it yourself" list for this question. */
   checklist?: SelfCheckItem[];
-  /** Keep the answer's words on this device. */
   onKeepText?: () => void;
   textKept?: boolean;
   /** Keep the answer and open it as a story draft. */

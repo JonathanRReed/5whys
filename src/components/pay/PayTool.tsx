@@ -240,7 +240,6 @@ export function offerFigureRows(offer: OfferWorksheet): FigureRow[] {
 }
 
 export default function PayTool() {
-  // --- Wage lookup -------------------------------------------------------
   const [query, setQuery] = React.useState('');
   const [search, setSearch] = React.useState<Search | null>(null);
   const [national, setNational] = React.useState<NationalDataset | null>(null);
@@ -340,7 +339,6 @@ export default function PayTool() {
     }
   }, [picked, national, place]);
 
-  // --- Offer worksheet ---------------------------------------------------
   const [applications, setApplications] = React.useState<TrackedApplication[]>([]);
   const [appId, setAppId] = React.useState('');
   const [desks, setDesks] = React.useState<ApplicationDeskData>(createDefaultDeskData);
@@ -517,7 +515,6 @@ export default function PayTool() {
     (offer.hoursPerWeek ?? 0) > OVERTIME_AFTER_HOURS &&
     offer.overtimeHoursPerWeek === null;
 
-  // --- Another offer to compare ------------------------------------------
   const [adding, setAdding] = React.useState(false);
   const [newTitle, setNewTitle] = React.useState('');
   const [newCompany, setNewCompany] = React.useState('');

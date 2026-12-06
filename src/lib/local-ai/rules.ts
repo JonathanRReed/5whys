@@ -40,10 +40,6 @@ import type {
 } from './task-types';
 import { GENERIC_WORDS, WORDING_DICTIONARY } from './wording-dictionary';
 
-// ============================================================================
-// 1. rewriteBullet
-// ============================================================================
-
 /** Gerunds that follow "responsible for" and their past tense. */
 const GERUND_PAST: Record<string, string> = {
   analyzing: 'analyzed',
@@ -157,10 +153,6 @@ export function rewriteBulletRules(input: RewriteBulletInput): RewriteBulletOutp
   return { rewrite, changed: rewrite !== cleaned, notes: bulletNotes(rewrite) };
 }
 
-// ============================================================================
-// 2. followUpWhy
-// ============================================================================
-
 /** Index of the next unanswered layer, or -1 when all five are answered. */
 export function nextWhyIndex(answers: readonly string[]): number {
   return ensureResponsesLength([...answers]).findIndex((answer) => !answer.trim());
@@ -172,10 +164,6 @@ export function followUpWhyRules(input: FollowUpWhyInput): FollowUpWhyOutput {
   if (index === -1) return { question: null };
   return { question: buildPrompts(input.track, input.topic, answers)[index] };
 }
-
-// ============================================================================
-// 3. likelyQuestions
-// ============================================================================
 
 /** General questions after the posting's own, by audience. A career changer is asked why they are changing. */
 function generalQuestionIds(audience: Audience): string[] {
@@ -277,10 +265,6 @@ export function likelyQuestionsRules(input: LikelyQuestionsInput): LikelyQuestio
   return { questions };
 }
 
-// ============================================================================
-// 4. messageVariants
-// ============================================================================
-
 function sentences(text: string): string[] {
   return text
     .replace(/\s+/g, ' ')
@@ -364,10 +348,6 @@ export function messageVariantsRules(input: MessageVariantsInput): MessageVarian
   };
 }
 
-// ============================================================================
-// 5. translateWording
-// ============================================================================
-
 function contentWords(text: string): Set<string> {
   return new Set(
     text
@@ -429,10 +409,6 @@ export function translateWordingRules(input: TranslateWordingInput): TranslateWo
       : null;
   return { suggestions, honestUse };
 }
-
-// ============================================================================
-// 6. interviewFollowUp
-// ============================================================================
 
 export const GENERIC_PROBES = {
   empty: 'Can you start with what the situation was?',

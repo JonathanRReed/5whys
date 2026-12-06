@@ -91,7 +91,6 @@ const PHONE = /(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]?\d{4}\b/;
 /** A line that is only a place: "Columbus, OH 43215", "Austin, Texas". */
 const PLACE_ONLY =
   /^[A-Z][A-Za-z.'-]*(?:\s+[A-Z][A-Za-z.'-]*){0,3},\s*(?:[A-Z]{2}|[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)(?:\s+\d{5}(?:-\d{4})?)?$/;
-/** A heading that only labels contact details. */
 const CONTACT_HEADING = /^contact(?:\s+(?:info(?:rmation)?|details|me))?:?$/i;
 /** What separates the parts of a contact line: "Columbus, OH | (614) 555-0187". */
 const CONTACT_SEPARATOR = /\s*(?:[|•·▪]|\s{2,}|;)\s*/;

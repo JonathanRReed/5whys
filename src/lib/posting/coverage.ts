@@ -113,7 +113,6 @@ export function describeCoverage(summary: CoverageSummary, documentName = 'your 
   return `${found} of ${total} ${noun} ${verb} evidence in ${documentName}.`;
 }
 
-/** The labels of a row's parts, split into shown and not shown, for a `partial` row. */
 export function describeParts(row: Pick<CoverageRow, 'parts'>): {
   shown: string[];
   notShown: string[];

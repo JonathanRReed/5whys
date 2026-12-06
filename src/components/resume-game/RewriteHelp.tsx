@@ -5,7 +5,6 @@ import { AiText, sourceLabel } from '../shared/AiText';
 import { Button } from '../ui/button';
 
 type Props = {
-  /** The line as it currently reads. */
   line: string;
   /**
    * What to say after "No safer wording found without adding facts." Fits

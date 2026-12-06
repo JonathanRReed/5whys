@@ -113,7 +113,6 @@ async function seed(page: Page, deskBullets: string[]) {
   );
 }
 
-/** The paragraphs of a downloaded .docx, read from its document.xml. */
 async function docxLines(path: string): Promise<string[]> {
   const zip = await JSZip.loadAsync(await readFile(path));
   const xml = (await zip.file('word/document.xml')?.async('string')) ?? '';
@@ -158,7 +157,6 @@ test('the tailored resume puts each line under its job, once, and says what is i
   await expect(summary).toContainText('Bullet 2 written on this desk, under Cashier');
   await expect(summary).not.toContainText('says much the same');
 
-  // The page shows the file line by line before it is downloaded.
   await page.getByText('Read the file line by line').click();
   const preview = page.getByTestId('resume-copy-preview');
   await expect(preview).toContainText(DESK_CLUB);

@@ -137,7 +137,6 @@ export const SYNONYM_GROUPS: readonly (readonly string[])[] = [
   ],
   ['phd', 'ph.d.', 'doctorate'],
   ['mba', 'master of business administration'],
-  // Operations systems and the category phrase each one goes by.
   ['warehouse management system', 'wms', 'warehouse management software'],
   ['transportation management system', 'tms', 'transportation management software'],
   ['enterprise resource planning', 'erp'],
@@ -174,12 +173,10 @@ const GROUP_BY_MEMBER: ReadonlyMap<string, readonly string[]> = (() => {
   return map;
 })();
 
-/** The synonym group a spelling belongs to, or the spelling alone. */
 export function synonymsOf(term: string): readonly string[] {
   return GROUP_BY_MEMBER.get(term.toLowerCase()) ?? [term.toLowerCase()];
 }
 
-/** The canonical spelling for a term: the first entry of its synonym group. */
 export function canonicalTerm(term: string): string {
   return synonymsOf(term)[0];
 }
