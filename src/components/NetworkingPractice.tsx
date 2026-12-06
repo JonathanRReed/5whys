@@ -120,7 +120,6 @@ export default function NetworkingPractice({
           ) : null}
         </div>
 
-        {/* 1. Pick the situation */}
         <section className="rounded-3xl bg-overlay/30 p-4 sm:p-6">
           <ScenarioPicker
             scenarios={state.scenarios}
@@ -196,7 +195,6 @@ export default function NetworkingPractice({
           </div>
         </Disclosure>
 
-        {/* 4. Customize the scenario or keep more than one intro */}
         <Disclosure
           id="networking-customize"
           title="Customize this scenario"
@@ -218,7 +216,6 @@ export default function NetworkingPractice({
           />
         </Disclosure>
 
-        {/* 5. Rate and keep the rep */}
         <section>
           <Card className="border-border/60 bg-overlay/30">
             <CardHeader>

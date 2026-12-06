@@ -41,10 +41,6 @@ export function listInWords(items: string[]): string {
 const INTERACTIVE =
   'button, a[href], select, summary, [role="button"], [role="link"], [role="radio"], [role="checkbox"]';
 
-// ============================================================================
-// Types
-// ============================================================================
-
 interface InterviewHUDProps {
   packet: InterviewPacket;
   stories: Story[];
@@ -53,10 +49,6 @@ interface InterviewHUDProps {
   /** Print this cheat sheet as a plain sheet. */
   onPrint?: () => void;
 }
-
-// ============================================================================
-// HUD Component
-// ============================================================================
 
 export default function InterviewHUD({
   packet,
@@ -75,11 +67,9 @@ export default function InterviewHUD({
   const searchInputRef = React.useRef<HTMLInputElement>(null);
   const containerRef = React.useRef<HTMLDivElement>(null);
 
-  // Get packet stories
   const topStoryIdSet = React.useMemo(() => new Set(packet.topStoryIds), [packet.topStoryIds]);
   const packetStories = stories.filter((s) => topStoryIdSet.has(s.id));
 
-  // Pre-compute lowercase search index
   const searchIndex = React.useMemo(() => {
     return stories.map((s) => ({
       id: s.id,
@@ -93,7 +83,6 @@ export default function InterviewHUD({
     }));
   }, [stories]);
 
-  // Filter stories by search
   const displayStories = React.useMemo(() => {
     if (!searchQuery.trim()) return packetStories;
 
@@ -124,7 +113,6 @@ export default function InterviewHUD({
     setSearchQuery('');
   };
 
-  // Keyboard handling
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Ignore if typing in input
@@ -177,7 +165,6 @@ export default function InterviewHUD({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [expandedId, displayStories, selectedIndex, panicMode]);
 
-  // Keep selected index in bounds
   React.useEffect(() => {
     if (selectedIndex >= displayStories.length) {
       setSelectedIndex(Math.max(0, displayStories.length - 1));
@@ -295,11 +282,8 @@ export default function InterviewHUD({
           </div>
         </header>
 
-        {/* Main Content */}
         <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
-          {/* Left Column - Stories */}
           <div className="flex-1 overflow-y-auto p-6">
-            {/* Search Bar */}
             {searchOpen && (
               <div className="mb-4 print:hidden">
                 <input
@@ -324,7 +308,6 @@ export default function InterviewHUD({
               </p>
             )}
 
-            {/* Panic Mode */}
             {panicMode && packet.panicAnswer && (
               <div className="mb-6 rounded-xl border-2 border-destructive/50 bg-destructive/10 p-4 md:p-6">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -346,7 +329,6 @@ export default function InterviewHUD({
               </div>
             )}
 
-            {/* Stories List */}
             <div className="space-y-3">
               {displayStories.length === 0 ? (
                 <div className="rounded-xl border border-border/40 p-8 text-center text-muted-foreground">
@@ -376,7 +358,6 @@ export default function InterviewHUD({
                         isExpanded && 'border-iris'
                       )}
                     >
-                      {/* Glance View */}
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1">
                           <div className="flex items-center gap-2">
@@ -444,7 +425,6 @@ export default function InterviewHUD({
                         </div>
                       </div>
 
-                      {/* Expanded View */}
                       <div
                         id={storyContentId}
                         hidden={!isExpanded}
@@ -486,7 +466,6 @@ export default function InterviewHUD({
             </div>
           </div>
 
-          {/* Right Column - Questions to Ask */}
           <div className="w-full md:w-80 shrink-0 border-l border-border/40 bg-overlay/20 p-6 print:bg-gray-50 print:border-gray-300">
             <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground print:text-gray-600">
               Questions to ask them
@@ -509,7 +488,6 @@ export default function InterviewHUD({
               </p>
             )}
 
-            {/* Notes */}
             {packet.notes && (
               <div className="mt-8">
                 <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground print:text-gray-600">
@@ -523,7 +501,6 @@ export default function InterviewHUD({
           </div>
         </div>
 
-        {/* Bottom Panic Slot (always visible reminder) */}
         {!panicMode && packet.panicAnswer && (
           <footer className="border-t border-border/40 bg-card px-6 py-3 print:hidden">
             <button

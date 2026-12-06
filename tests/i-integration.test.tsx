@@ -57,7 +57,6 @@ beforeEach(() => {
 const put = (key: string, value: unknown) =>
   window.localStorage.setItem(key, JSON.stringify(value));
 
-/** The paragraphs of a .docx, read from its document.xml. */
 async function docxParagraphs(bytes: Uint8Array): Promise<string[]> {
   const zip = await JSZip.loadAsync(bytes);
   const xml = (await zip.file('word/document.xml')?.async('string')) ?? '';
@@ -581,11 +580,9 @@ describe('item 10: a link names the role it is about', () => {
     // No parameter: the current role, and the application tracking it.
     expect(roomTarget(glow, apps, '')).toMatchObject({ applicationId: 'a2', asked: false });
     expect(roomTarget(glow, apps, '').role?.id).toBe(second);
-    // A role named.
     const byRole = roomTarget(glow, apps, `?role=${first}`);
     expect(byRole.role?.id).toBe(first);
     expect(byRole).toMatchObject({ applicationId: 'a1', asked: true });
-    // An application named.
     const byApp = roomTarget(glow, apps, '?application=a1');
     expect(byApp.role?.id).toBe(first);
     expect(byApp.applicationId).toBe('a1');

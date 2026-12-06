@@ -132,7 +132,6 @@ export const PATH_STORAGE_KEY = 'career-tools-path';
 export const isPathId = (value: unknown): value is PathId =>
   typeof value === 'string' && Object.hasOwn(PATHS, value);
 
-/** The path the visitor is on, or null. */
 export function loadPath(): CareerPath | null {
   if (typeof window === 'undefined') return null;
   try {

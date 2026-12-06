@@ -115,7 +115,6 @@ export const GET: APIRoute = async ({ params }) => {
             ],
           },
         },
-        // Title and description.
         {
           type: 'div',
           props: {

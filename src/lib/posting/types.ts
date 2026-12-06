@@ -95,8 +95,6 @@ export interface OccupationMatch {
  * and synchronous over data the caller already loaded.
  */
 export interface OccupationLookup {
-  /** Software and tools named in the text. */
   matchSoftware?(text: string): OccupationMatch[];
-  /** Job titles named in the text. */
   matchTitles?(text: string): OccupationMatch[];
 }

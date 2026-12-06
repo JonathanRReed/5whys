@@ -20,10 +20,6 @@ import {
   type SourceSpan,
 } from './posting/types';
 
-// ============================================================================
-// Types
-// ============================================================================
-
 export type BulletStatus = 'active' | 'ignored';
 
 /** How ready a story is to be told out loud. Three honest states, no percentage. */
@@ -117,7 +113,6 @@ export interface Story {
   id: string;
   primarySkillId: string;
   otherSkillIds: string[];
-  // Tiered glance system
   trigger: string; // 1-3 words
   hook: string; // ~25 words (or 140-char legacy hook)
   proofSnippet: string; // ~10 words
@@ -194,16 +189,8 @@ export interface GlowUpData {
   currentPacketId: string | null;
 }
 
-// ============================================================================
-// Constants
-// ============================================================================
-
 export const STORAGE_KEY = 'interview-glow-up-data';
 const CURRENT_VERSION = 1;
-
-// ============================================================================
-// Default State
-// ============================================================================
 
 export function createDefaultData(): GlowUpData {
   return {
@@ -215,10 +202,6 @@ export function createDefaultData(): GlowUpData {
     currentPacketId: null,
   };
 }
-
-// ============================================================================
-// Storage Operations
-// ============================================================================
 
 export function loadData(): GlowUpData {
   if (typeof window === 'undefined') {
@@ -236,7 +219,6 @@ export function loadData(): GlowUpData {
       return createDefaultData();
     }
 
-    // Version migration (future-proofing)
     if (parsed.version !== CURRENT_VERSION) {
       return normalizeData(migrateData(parsed));
     }
@@ -280,10 +262,6 @@ export function clearAllData(): void {
   localStorage.removeItem(STORAGE_KEY);
 }
 
-// ============================================================================
-// Export/Import
-// ============================================================================
-
 /**
  * Download the workspace as a backup file. Pass the data on screen when it
  * may be newer than what storage holds, for example after a failed save.
@@ -301,10 +279,6 @@ export function exportJSON(current?: GlowUpData): void {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
-
-// ============================================================================
-// Data Migration (placeholder for future versions)
-// ============================================================================
 
 function migrateData(oldData: GlowUpData): GlowUpData {
   // For now, just return with updated version
@@ -420,17 +394,9 @@ function normalizeData(data: GlowUpData): GlowUpData {
   };
 }
 
-// ============================================================================
-// ID Generation
-// ============================================================================
-
 export function generateId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
-
-// ============================================================================
-// CRUD Helpers
-// ============================================================================
 
 export function createRole(
   data: GlowUpData,
@@ -535,10 +501,6 @@ export function updatePacket(
   };
 }
 
-// ============================================================================
-// Query Helpers
-// ============================================================================
-
 /** Sections that hold requirements, in the order the room asks about them. */
 const REQUIREMENT_SECTIONS: readonly PostingSection[] = ['required', 'responsibility', 'preferred'];
 
@@ -632,7 +594,6 @@ export function getTopGaps(
     for (const id of story.otherSkillIds) storySkills.add(id);
   }
 
-  // Skills required by JD but with no stories
   const gaps: [string, number][] = [];
   for (const [skillId, frequency] of freq) {
     if (!storySkills.has(skillId)) {
@@ -645,10 +606,6 @@ export function getTopGaps(
 
   return gaps.slice(0, count).map(([skillId]) => skillId);
 }
-
-// ============================================================================
-// Kept rehearsal answers
-// ============================================================================
 
 /** Keep an answer from the rehearsal room. Returns the data and the kept answer. */
 export function keepAnswer(
@@ -785,7 +742,6 @@ export function ensurePacketForRole(data: GlowUpData, roleId: string): GlowUpDat
   });
 }
 
-/** Make a role current and point at its packet. */
 export function switchRole(data: GlowUpData, roleId: string): GlowUpData {
   if (!data.roles.some((r) => r.id === roleId)) return data;
   return ensurePacketForRole({ ...data, currentRoleId: roleId }, roleId);

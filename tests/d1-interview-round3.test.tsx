@@ -594,7 +594,6 @@ describe('kept answers', () => {
     expect(
       screen.getByText('Filler words, pace and pauses are counted only when you answer out loud.')
     ).toBeInTheDocument();
-    // Skip the rest.
     fireEvent.click(screen.getByRole('button', { name: 'Next question' }));
     for (let i = 0; i < 20; i++) {
       const skip = screen.queryByRole('button', {

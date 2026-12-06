@@ -35,10 +35,6 @@ export const QUESTION_CLAIM_KINDS: readonly ClaimKind[] = ALL_KINDS.filter(
   (kind) => kind !== 'ownership'
 );
 
-// ============================================================================
-// Numbers
-// ============================================================================
-
 const UNIT_WORDS: Record<string, number> = {
   zero: 0,
   one: 1,
@@ -249,10 +245,6 @@ function collectValues(text: string): { values: Set<number>; percents: Set<numbe
   return { values, percents };
 }
 
-// ============================================================================
-// Dates
-// ============================================================================
-
 const MONTHS = [
   ['january', 'jan'],
   ['february', 'feb'],
@@ -319,10 +311,6 @@ const NUMERIC_DATE_PATTERN = /\b\d{1,4}[/.-]\d{1,2}(?:[/.-]\d{2,4})?\b/g;
 const RELATIVE_DATE_PATTERN =
   /\b(?:tomorrow|yesterday|tonight|(?:next|last|this coming) (?:week|month|year|semester|quarter|summer|fall|spring|winter))\b/gi;
 
-// ============================================================================
-// Ownership
-// ============================================================================
-
 /**
  * Verbs that claim ownership. A group counts as supported if the inputs use
  * any form of it, or a role that carries it ("president" supports "led").
@@ -386,10 +374,6 @@ function ownsInSource(group: (typeof OWNERSHIP_GROUPS)[number], source: string):
   }
   return false;
 }
-
-// ============================================================================
-// Proper nouns
-// ============================================================================
 
 const ALWAYS_CAPITALIZED = new Set(['i', "i'm", 'i’m', "i've", "i'd", "i'll", 'ok']);
 // Unicode letters, so "Zoë" is one word and not "Zo".
@@ -464,10 +448,6 @@ function wordSet(text: string): Set<string> {
   }
   return set;
 }
-
-// ============================================================================
-// What a number counts, and how often
-// ============================================================================
 
 /** Units a rewrite may not swap: "10 hours" is not "10 minutes". */
 const UNIT_NOUNS = new Set([
@@ -617,10 +597,6 @@ function countChanged(
   );
 }
 
-// ============================================================================
-// What a percentage measures
-// ============================================================================
-
 const PERCENT_CONTEXT_SKIP = new Set(
   'by of the a an to in at for on with from about around nearly almost over up down'.split(' ')
 );
@@ -731,10 +707,6 @@ const ONE_NOT_COUNT_AFTER =
 const ONE_NOT_COUNT_BEFORE =
   /\b(?:the|no|each|any|every|which|this|that|some|someone|anyone|at|only)\s+$/i;
 
-// ============================================================================
-// Names and tools a capital letter does not give away
-// ============================================================================
-
 /**
  * Tools a rewrite may name in lower case that are not in HARD_SKILLS. Words
  * that are also ordinary English ("square", "toast", "basecamp") are left out.
@@ -800,10 +772,6 @@ function formOfSourceWord(key: string, words: Set<string>): boolean {
   }
   return false;
 }
-
-// ============================================================================
-// findInventedClaims
-// ============================================================================
 
 type Span = { kind: ClaimKind; start: number; end: number; text: string };
 
@@ -1036,10 +1004,6 @@ function spanOf(kind: ClaimKind, match: RegExpMatchArray): Span {
 export function mentionsKnownTool(text: string): boolean {
   return HARD_SKILLS.some((skill) => matchesTerm(text, skill));
 }
-
-// ============================================================================
-// Output hygiene
-// ============================================================================
 
 const RATING_PATTERNS: readonly RegExp[] = [
   // A letter grade on its own: "A+", "Grade: B-".

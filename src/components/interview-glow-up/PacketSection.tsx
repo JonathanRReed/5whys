@@ -93,7 +93,6 @@ export default function PacketSection({
     }
   }
 
-  // Group packet stories by primary skill for a scannable rehearsal order.
   const storiesBySkill: [string, Story[]][] = [];
   for (const story of packetStories) {
     const existing = storiesBySkill.find(([skillId]) => skillId === story.primarySkillId);

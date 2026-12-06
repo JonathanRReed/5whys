@@ -15,7 +15,6 @@ const SECTION_HEADER_PATTERNS: RegExp[] = [
 ];
 
 const BOILERPLATE_PATTERNS: RegExp[] = [
-  // Equal-opportunity / legal boilerplate
   /equal\s+(employment\s+)?opportunit/i,
   /without\s+regard\s+to/i,
   /\beeo\b/i,
@@ -26,7 +25,6 @@ const BOILERPLATE_PATTERNS: RegExp[] = [
   /protected\s+(veteran|class|characteristic|status)/i,
   /regardless\s+of\s+(race|gender|age)/i,
   /drug[-\s]free\s+workplace/i,
-  // Benefits and compensation boilerplate
   /401\s?\(?k\)?/i,
   /\b(dental|vision)\s+(insurance|coverage|plan)/i,
   /health\s+(insurance|benefits|coverage)/i,
@@ -38,7 +36,6 @@ const BOILERPLATE_PATTERNS: RegExp[] = [
   /(salary|pay|compensation)\s+range/i,
   /base\s+salary/i,
   /wellness\s+(stipend|program)/i,
-  // About-us marketing boilerplate
   /founded\s+in\s+\d{4}/i,
   /our\s+mission\s+is/i,
   /\bmillions?\s+of\s+(users|customers|people)\b/i,
@@ -68,7 +65,6 @@ const COMBINED_BOILERPLATE_PATTERN = new RegExp(
  */
 export function isSectionHeader(line: string, { capitals = true } = {}): boolean {
   const words = wordCount(line);
-  // Short line ending in a colon reads as a heading.
   if (words <= 6 && /:\s*$/.test(line)) return true;
   // ALL CAPS short lines are headings.
   if (

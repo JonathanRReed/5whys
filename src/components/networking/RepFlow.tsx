@@ -8,7 +8,6 @@ type Props = {
   written: boolean;
   /** The most recent saved rep, if any. */
   lastRep: NetworkingPracticeSession | undefined;
-  /** Whether the last rep was a written message, for its next step. */
   lastRepWritten: boolean;
 };
 

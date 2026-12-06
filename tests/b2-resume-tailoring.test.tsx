@@ -62,7 +62,6 @@ const EXCEL = 'Experience with Microsoft Excel';
 
 const openAt = (path: string) => window.history.replaceState(null, '', path);
 
-/** One application, Marcus's resume with two lines rewritten, and a desk. */
 function seedMarcus(desk: unknown) {
   const requirements = [EXCEL, 'Strong attention to detail'].reduce<PostingRequirement[]>(
     (list, line) => addRequirement(list, line),
@@ -384,7 +383,6 @@ describe('I 1, I 2, C 2: the Resume station on the desk', () => {
     expect(summary).toHaveTextContent('Not in it, from your resume:');
     expect(summary).toHaveTextContent(DRAWER_REWRITE.slice(0, 50));
     expect(summary).toHaveTextContent('One bullet written on this desk says much the same');
-    // Leaving the other one out clears the last repeat.
     fireEvent.click(
       within(screen.getByTestId('desk-bullet-repeat-0')).getByRole('button', {
         name: 'Leave this one out',

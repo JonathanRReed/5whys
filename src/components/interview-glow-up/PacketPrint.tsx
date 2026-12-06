@@ -7,7 +7,6 @@ type Props = {
   packet: InterviewPacket;
   stories: Story[];
   role: DecodedRole | undefined;
-  /** Which screen asked: the packet tab, or the open cheat sheet. */
   from: 'packet' | 'cheat-sheet';
   onDone: () => void;
   /** False when the browser's own print dialog is already open (Ctrl+P). */

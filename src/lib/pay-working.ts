@@ -20,7 +20,6 @@ export type WorkingTerm =
   | { kind: 'number'; value: number }
   /** A share typed as a percentage, of a figure above it: "5% of base pay". */
   | { kind: 'share'; percent: number; of: WorkingRef; base: number }
-  /** A figure shown above, by its name. */
   | { kind: 'figure'; name: WorkingRef; value: number };
 
 export interface WorkingStep {

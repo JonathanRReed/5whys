@@ -103,7 +103,6 @@ const TEACHING_LINE =
   /\b(?:tutor\w*|teach\w*|classrooms?|homework|lessons?|instruct\w*|mentor\w*|grades? \d|k-12)\b/i;
 
 export const SKILL_BANK: Skill[] = [
-  // Technical
   {
     id: 'python',
     name: 'Python',
@@ -225,7 +224,6 @@ export const SKILL_BANK: Skill[] = [
     },
   },
 
-  // Soft skills
   {
     id: 'communication',
     name: 'Communication',
@@ -355,7 +353,6 @@ export const SKILL_BANK: Skill[] = [
     },
   },
 
-  // Domain
   {
     id: 'agile',
     name: 'Agile/Scrum',
@@ -1141,7 +1138,6 @@ export const SKILL_BANK: Skill[] = [
     },
   },
 
-  // General
   { id: 'general', name: 'General', category: 'general', keywords: [] },
 ];
 

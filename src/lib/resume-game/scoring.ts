@@ -195,7 +195,6 @@ export function findNumbers(text: string): FoundNumber[] {
   return findNumberSpans(text).map(({ text: found, kind }) => ({ text: found, kind }));
 }
 
-/** findNumbers, with the position of each number's token in the line. */
 export function findNumberSpans(line: string): NumberSpan[] {
   const text = asciiDigits(line);
   if (!/\d/.test(text) && !HAS_NUMBER_WORD.test(text)) return [];
@@ -309,12 +308,10 @@ const IRREGULAR_PAST =
 // Words that cannot be the subject of a "so" clause: "so that", "so as to".
 const NOT_SUBJECT =
   '(?:and|or|to|for|with|in|on|at|of|that|as|far|much|many|long|well|are|is|am|be|will|can|may|might|must|should|would)\\b';
-// A target reached: "hit full rate", "met quota", "exceeded the sales goal".
 const TARGET_REACHED =
   /(?<!\b(?:to|will|would|could|should|might|can)\s)\b(?:hit|met|reached|beat|exceeded|surpassed|made)\s+(?:(?:full|their|our|the|its|every|each|all|daily|weekly|monthly|quarterly|annual|sales|production|pick|productivity|store|team)\s+){0,3}(?:rate|quotas?|goals?|targets?|plan|standards?|pace|deadlines?|numbers|budget|kpis?)\b/i;
 
 const RESULT_PATTERNS: RegExp[] = [
-  // Links that lead into what happened.
   /\b(?:resulting in|leading to|which meant|so that|because of (?:this|it|which)|in turn)\b/i,
   /\bwhich (?:led|let|helped|cut|saved|kept|got|made|gave|won|grew|raised|reduced|increased|improved|doubled|freed|ended|stopped|meant)\b/i,
   /\bso (?:[\w'-]+[\s,]+){0,4}?(?:could|can|would|were|was|had|got|stopped|started|no longer|never|did|came|left|finished|always|now)\b/i,
@@ -334,7 +331,6 @@ const RESULT_PATTERNS: RegExp[] = [
     'i'
   ),
   /,\s*(?:cutting|reducing|decreasing|lowering|shortening|halving|increasing|growing|raising|doubling|tripling|saving|boosting|lifting|eliminating|preventing|ending|improving|stopping|recovering|freeing up|speeding up|delivering|earning|winning|bringing|keeping|getting)\b/i,
-  // A state kept or reached: "kept payroll within 2% of plan".
   /\b(?:kept|keeping|got|getting|brought|bringing|finished|completed|delivered|stayed|came in|held)\b[^.;]{0,60}?\b(?:within|on (?:plan|time|schedule|budget|target)|under (?:budget|plan)|ahead of|below (?:plan|budget|target)|above (?:plan|target|goal)|at zero)\b/i,
   // Achievements, each with what was achieved: "passed the food handler
   // exam", "placed second at state", "ranked 3rd of 40". "Placed orders" and
@@ -351,7 +347,6 @@ const RESULT_PATTERNS: RegExp[] = [
   /\b(?:fell|dropped|declined|decreased|shrank|rose|grew|climbed|increased|improved|went (?:down|up))\s+(?:by\s+|to\s+|from\s+)?(?:[$€£₹₦¥]?\d|zero|half|a (?:third|quarter|half))/i,
   /\bpromoted (?:\d|to\b|into\b)/i,
   /\b(?:named|selected as|chosen as) (?:an? |the )?\w+ of the (?:month|year|quarter)\b/i,
-  // Result phrases.
   /\bzero [a-z]/i,
   /\bno (?:missed|lost|late|errors?|mistakes?|complaints?|incidents?|accidents?|injuries|injury|write-ups?|overtime|returns?|shortages?|overages?|discrepanc(?:y|ies)|variances?|spills?|breakage|no-shows?)\b/i,
   /\bwithout (?:a |an |any |one |a single )?(?:[a-z]+-[a-z-]+ |(?:inventory|safety|reportable|recordable|lost-time|single|customer|client|order|shipping) )?(?:missed|missing|closing|losing|late|errors?|mistakes?|complaints?|incidents?|accidents?|downtime|overtime|shortages?|overages?|discrepanc(?:y|ies)|injur\w*|recordables?|stockouts?|write-ups?)\b/i,
@@ -481,7 +476,6 @@ export function doubledOpening(line: string): string | null {
   return sameVerb(words[1], words[2]) ? `${words[1]} ${words[2]}` : null;
 }
 
-/** The four parts of a line's score, each with a plain note. */
 export function scoreParts(line: string): ScoreParts {
   const text = clean(line);
   const opening = leadingAction(text);
@@ -588,7 +582,6 @@ export function scoreBullet(bullet: string): number {
   return Math.max(0, Math.min(100, total));
 }
 
-/** A plain label for a line's score. */
 export function scoreLabel(score: number) {
   // Evergreen, the palette's color for done. Terracotta reads as a warning.
   if (score >= STRONG_SCORE) return { label: 'Strong', color: 'text-foam' };

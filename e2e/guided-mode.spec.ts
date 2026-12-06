@@ -146,7 +146,6 @@ test('guided mode walks a first-timer through the Five Whys', async ({ page }) =
       await page.locator('#career-topic').fill('biology');
     },
     'depth-1': async (coach) => {
-      // The worked example opens from the coach.
       await (await openCoach(page)).getByRole('button', { name: 'Show a worked example' }).click();
       await expect(page.locator('[data-guide="why-example-0"]')).toHaveAttribute(
         'aria-expanded',

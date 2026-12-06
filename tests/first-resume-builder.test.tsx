@@ -69,7 +69,6 @@ it('walks a student from nothing to a scored resume', () => {
     target: { value: 'my drawer balanced every shift' },
   });
 
-  // The preview shows the resume taking shape.
   const preview = screen.getByTestId('first-resume-preview');
   expect(preview).toHaveTextContent('Maya Torres');
   expect(preview).toHaveTextContent('Cashier, FreshWay Market | Jun 2024 - Present');

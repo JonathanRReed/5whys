@@ -37,10 +37,6 @@ import {
 export const APPLICATION_DESK_KEY = 'career-application-desk';
 const CURRENT_VERSION = 1;
 
-// ============================================================================
-// Types
-// ============================================================================
-
 export type QualificationStatus = 'have' | 'not-yet' | 'maybe' | 'unset';
 
 export const QUALIFICATION_STATUSES: readonly QualificationStatus[] = [
@@ -267,10 +263,6 @@ export interface ApplicationDeskData {
   desks: Record<string, ApplicationDesk>;
 }
 
-// ============================================================================
-// Defaults
-// ============================================================================
-
 export function createDefaultDeskData(): ApplicationDeskData {
   return { version: CURRENT_VERSION, desks: {} };
 }
@@ -308,10 +300,6 @@ export function createEmptyDesk(now = 0): ApplicationDesk {
     updatedAt: now,
   };
 }
-
-// ============================================================================
-// Normalization: tolerate hand-edited and partial data
-// ============================================================================
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
@@ -535,10 +523,6 @@ export function normalizeDeskData(value: unknown, now = Date.now()): Application
   }
   return data;
 }
-
-// ============================================================================
-// Storage
-// ============================================================================
 
 /** Read and normalize. Never writes, even when the stored data needed repair. */
 export function loadApplicationDesks(): ApplicationDeskData {
@@ -1004,7 +988,6 @@ export function setResumeSelection(
   }));
 }
 
-/** Drop an application's desk. */
 export function removeDesk(data: ApplicationDeskData, applicationId: string): ApplicationDeskData {
   if (!(applicationId in data.desks)) return data;
   const desks = { ...data.desks };
@@ -1038,10 +1021,6 @@ export function deleteApplication(applicationId: string): ApplicationsData {
   if (applicationId in desks.desks) saveApplicationDesks(removeDesk(desks, applicationId));
   return applications;
 }
-
-// ============================================================================
-// Derived readers for the dashboard and the desk
-// ============================================================================
 
 export type DeskStationId =
   | 'qualifications'
@@ -1149,10 +1128,6 @@ export function datedActionSteps(
   // 'YYYY-MM-DD' sorts as a date; ties keep application, then plan, order.
   return steps.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
 }
-
-// ============================================================================
-// Pay normalization for the offer worksheet
-// ============================================================================
 
 const positive = (value: number | null | undefined): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0;

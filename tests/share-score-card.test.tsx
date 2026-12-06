@@ -4,7 +4,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import ShareScoreCard from '../src/components/resume-game/ShareScoreCard';
 import { createBulletRecord, STRONG_SCORE } from '../src/lib/resume-game';
 
-// Mock html-to-image
 vi.mock('html-to-image', () => ({
   toPng: vi.fn().mockResolvedValue('data:image/png;base64,fake'),
 }));

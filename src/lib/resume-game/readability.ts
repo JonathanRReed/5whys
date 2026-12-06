@@ -104,7 +104,6 @@ function countSyllables(word: string): number {
     return 0;
   }
 
-  // Count vowel groups
   const matches = lower.match(VOWEL_GROUP_PATTERN);
   let count = matches ? matches.length : 0;
   // Silent e
@@ -142,7 +141,6 @@ export function analyzeReadability(text: string) {
 
   const words = normalized.split(/\s+/).filter(Boolean);
   const wordCount = words.length;
-  // Split on sentence terminators
   const sentences = normalized
     .replace(SENTENCE_TERMINATOR_PATTERN, '$1|')
     .split('|')

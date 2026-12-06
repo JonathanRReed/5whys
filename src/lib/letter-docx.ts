@@ -27,7 +27,6 @@ export function letterParagraphsXml(letter: string): string {
     .join('');
 }
 
-/** The letter as the bytes of a .docx file. */
 export async function letterDocx(letter: string): Promise<Uint8Array> {
   const JSZip = (await loadFeature(import('jszip'))).default;
   const zip = new JSZip();
@@ -54,7 +53,6 @@ export async function letterDocx(letter: string): Promise<Uint8Array> {
   return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
 }
 
-/** Save the letter as a .docx through the browser's download. */
 export async function downloadLetter(letter: string, filename: string): Promise<void> {
   const bytes = await letterDocx(letter);
   const url = URL.createObjectURL(

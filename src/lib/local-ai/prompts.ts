@@ -51,8 +51,6 @@ function system(task: string, retry?: PromptRetry): string {
   return parts.join('\n\n');
 }
 
-// 1. rewriteBullet ------------------------------------------------------------
-
 export function buildRewriteBulletPrompt(
   input: RewriteBulletInput,
   retry?: PromptRetry
@@ -65,8 +63,6 @@ export function buildRewriteBulletPrompt(
     user: `Resume line: ${clip(input.line)}`,
   };
 }
-
-// 2. followUpWhy --------------------------------------------------------------
 
 export function buildFollowUpWhyPrompt(input: FollowUpWhyInput, retry?: PromptRetry): ModelPrompt {
   const situation =
@@ -85,8 +81,6 @@ export function buildFollowUpWhyPrompt(input: FollowUpWhyInput, retry?: PromptRe
     user: [`Topic: ${clip(input.topic, 200)}`, 'Answers so far:', ...answers].join('\n'),
   };
 }
-
-// 3. likelyQuestions ----------------------------------------------------------
 
 export const LIKELY_QUESTIONS_SCHEMA: Record<string, unknown> = {
   type: 'object',
@@ -127,8 +121,6 @@ export function buildLikelyQuestionsPrompt(
   };
 }
 
-// 4. messageVariants ----------------------------------------------------------
-
 export const MESSAGE_VARIANTS_SCHEMA: Record<string, unknown> = {
   type: 'object',
   properties: {
@@ -165,8 +157,6 @@ export function buildMessageVariantsPrompt(
   };
 }
 
-// 5. translateWording ---------------------------------------------------------
-
 export const TRANSLATE_WORDING_SCHEMA: Record<string, unknown> = {
   type: 'object',
   properties: {
@@ -194,8 +184,6 @@ export function buildTranslateWordingPrompt(
     user: lines.join('\n'),
   };
 }
-
-// 6. interviewFollowUp --------------------------------------------------------
 
 export function buildInterviewFollowUpPrompt(
   input: InterviewFollowUpInput,
