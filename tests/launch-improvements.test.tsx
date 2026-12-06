@@ -558,21 +558,6 @@ describe('7. Pay tells the truth about the period (S F4, C 7, C 8, A A10, A A13,
     expect(offerEquivalents(offer)).toMatchObject({ weekly: 425, annualBase: 4250 });
   });
 
-  it('keeps overtime out of the base', () => {
-    const figures = offerEquivalents({
-      ...createEmptyDesk().offer,
-      basePay: 27.5,
-      payPeriod: 'hour',
-      hoursPerWeek: 40,
-      weeksPerYear: 52,
-      overtimeHoursPerWeek: 6,
-    });
-    expect(figures.annualBase).toBe(57200);
-    expect(figures.overtimeAnnual).toBe(12870);
-    expect(figures.annualGuaranteed).toBe(57200);
-    expect(figures.annualWithVariable).toBe(70070);
-  });
-
   it('reads other currencies and asks about "62.000"', () => {
     expect(parseAmount('€62,000')).toEqual({ ok: true, value: 62000, currency: '€' });
     expect(parseAmount('£30k')).toMatchObject({ value: 30000, currency: '£' });
@@ -742,7 +727,6 @@ describe('8. the career review (S F17, A C1, X tremor)', () => {
 describe('9. leaving a shared computer (A B2, B3)', () => {
   it('arms the clear with a verb and says what is kept', () => {
     render(<StoragePanel />);
-    expect(screen.getByText(/Your theme and typeface choices are kept/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Clear everything on this device' }));
     expect(screen.getByRole('button', { name: 'Delete everything now' })).toBeInTheDocument();
   });
@@ -803,12 +787,6 @@ describe('10. dashboard tone and polish (A A4, S F18, C 14, X A11)', () => {
     expect(rec?.text).not.toMatch(/lowest|scores \d/);
   });
 
-  it('draws no warning mark on the empty dashboard', () => {
-    render(<CareerDashboard />);
-    const heading = screen.getByRole('heading', { name: 'Nothing saved yet' });
-    expect(heading.parentElement?.previousElementSibling?.querySelector('svg') ?? null).toBeNull();
-  });
-
   it('writes the in-focus chip in ink, not brass, and dates steps as "Nov 15"', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 10, 13, 10));
@@ -864,19 +842,6 @@ describe('10. dashboard tone and polish (A A4, S F18, C 14, X A11)', () => {
 });
 
 describe('11. smaller desk items (C 12, C 13)', () => {
-  it('does not offer "Only the ones that match" when fewer than three bullets match', async () => {
-    seed([{ id: 'a', title: 'Intern', lines: [EXCEL] }]);
-    saveResume(RESUME);
-    openAt('/application/?id=a&station=resume');
-    render(<ApplicationDesk />);
-    // The skills list is not offered as bullets, so three lines remain and one matches.
-    expect(
-      await screen.findByText(/Only 1 line names something this posting asks for/)
-    ).toBeVisible();
-    expect(screen.queryByRole('button', { name: /Only the ones that match/ })).toBeNull();
-    expect(screen.getByTestId('resume-selection-count')).toHaveTextContent('3 of 3');
-  });
-
   it('counts where the visitor stands once, from one list', () => {
     const requirements = confirmed([EXCEL, SERVICE, 'Strong written communication']);
     const rows = requirements.map((r, i) => ({

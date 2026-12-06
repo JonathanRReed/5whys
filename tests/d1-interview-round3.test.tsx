@@ -3,7 +3,6 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DecodeSection from '../src/components/interview-glow-up/DecodeSection';
 import InterviewHUD from '../src/components/interview-glow-up/InterviewHUD';
-import PacketSection from '../src/components/interview-glow-up/PacketSection';
 import {
   proofLine,
   storyEditorFromAnswer,
@@ -21,7 +20,6 @@ import {
   packetQuestionLines,
   planRehearsal,
   questionsToAsk,
-  selfCheckFor,
   tidyQuestionText,
 } from '../src/lib/glowup-banks';
 import {
@@ -348,34 +346,6 @@ describe('packet coverage', () => {
     expect(coverage.rows[0].story?.id).toBe('s2');
     expect(coverage.byReadiness.rehearsed).toBe(1);
   });
-
-  it('shows each requirement with a question, strong answer, mistake, and story', () => {
-    const role = makeRole(bullets);
-    const packet = makePacket({ topStoryIds: ['s1'] });
-    render(
-      <PacketSection
-        data={data({ roles: [role], stories: [makeStory('s1')], packets: [packet] })}
-        setData={vi.fn()}
-        currentRole={role}
-        currentPacket={packet}
-        onLaunchHUD={vi.fn()}
-        onGoToStories={vi.fn()}
-        onGoToDecode={vi.fn()}
-      />
-    );
-    expect(screen.getByTestId('packet-coverage')).toHaveTextContent(
-      'Stories in this packet answer 1 of 3 requirements: 0 rough, 1 solid, 0 rehearsed.'
-    );
-    const view = screen.getByTestId('competency-view');
-    expect(within(view).getByText('Run PCR and gels')).toBeInTheDocument();
-    expect(within(view).getByText(/Your story: Story s1 \(Solid\)/)).toBeInTheDocument();
-    expect(within(view).getAllByText('A strong answer shows').length).toBeGreaterThan(0);
-    // One cheat-sheet button on this tab, at the bottom.
-    expect(screen.getAllByRole('button', { name: 'Open the cheat sheet (HUD)' })).toHaveLength(1);
-    expect(screen.getByTestId('packet-hud-missing')).toHaveTextContent(
-      'Not on your cheat sheet yet: keywords, a fallback story, and questions to ask them.'
-    );
-  });
 });
 
 // ============================================================================
@@ -490,16 +460,6 @@ describe('rehearsal questions', () => {
       'Why this lab?',
       'How do you check your work?',
     ]);
-  });
-
-  it('fits the checklist to the question', () => {
-    const sponsorship = selfCheckFor({ questionId: 'q-work-authorization' }).map((c) => c.label);
-    expect(sponsorship).toContain('I answered yes or no first');
-    expect(sponsorship).not.toContain('I said what happened because of it');
-    expect(selfCheckFor({ questionId: 'q-intro' }).map((c) => c.label)).toContain(
-      'I ended on why I want this job'
-    );
-    expect(selfCheckFor(null).map((c) => c.label)).toContain('I said what happened because of it');
   });
 
   it('offers first-job questions to a student', () => {

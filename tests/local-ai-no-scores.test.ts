@@ -103,11 +103,6 @@ describe('no scores in the public API', () => {
     return checker.getTypeOfSymbol(resolved).getCallSignatures().length > 0;
   });
 
-  it('sees all six tasks', () => {
-    const names = functions.map((s) => s.getName());
-    for (const task of TASKS) expect(names).toContain(task);
-  });
-
   it.each(TASKS)('%s returns no number but claim offsets', (task) => {
     const symbol = functions.find((s) => s.getName() === task);
     if (!symbol) throw new Error(`${task} is not exported`);

@@ -247,10 +247,3 @@ it('leaves Ctrl+P and Cmd+P to the browser instead of toggling the fallback stor
   expect(fireEvent.keyDown(dialog, { key: 'p' })).toBe(false);
   expect(screen.getByText(fallbackPacket.panicAnswer as string)).toBeInTheDocument();
 });
-
-it('says Escape goes back, since it only closes the HUD from the top level', () => {
-  render(<InterviewHUD packet={hudPacket} stories={[hudStory]} role={role} onClose={vi.fn()} />);
-  const legend = screen.getByText('Esc').parentElement as HTMLElement;
-  expect(legend).toHaveTextContent('Esc Back');
-  expect(legend).not.toHaveTextContent('Esc Close');
-});

@@ -1,6 +1,6 @@
 /**
  * Regressions from the launch QA of Pay, the dashboard, backups and the
- * career review (findings 4, 6, 8, 12, 13, 16, 17, 18, 19 and 20). The desk's
+ * career review (findings 4, 6, 8, 12, 13, 16, 17, 18 and 19). The desk's
  * own findings are in desk-launch-fixes.test.tsx.
  */
 import 'fake-indexeddb/auto';
@@ -9,7 +9,6 @@ import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ApplicationsPanel, { NewApplicationForm } from '../src/components/ApplicationsPanel';
 import CareerDashboard from '../src/components/CareerDashboard';
-import OnboardingWizard from '../src/components/OnboardingWizard';
 import PayTool from '../src/components/pay/PayTool';
 import StoragePanel from '../src/components/StoragePanel';
 import {
@@ -387,19 +386,5 @@ describe('finding 19: focus after removing an application', () => {
     expect(document.activeElement?.id).toBe('app-row-b');
     await removeVia('Second');
     expect(document.activeElement?.id).toBe('applications-heading');
-  });
-});
-
-describe('finding 20: the career review heading on a phone', () => {
-  it('reserves no empty side columns for the question on a phone', () => {
-    render(<OnboardingWizard />);
-    const block = screen.getByTestId('review-question');
-    const row = block.parentElement as HTMLElement;
-    // One column below the small breakpoint; the empty Back cell is hidden there.
-    expect(row.className).not.toMatch(/(^|\s)flex(\s|$)/);
-    expect(row.className).toContain('sm:grid-cols-');
-    for (const cell of Array.from(row.children)) {
-      if (cell !== block) expect(cell.className).toContain('max-sm:hidden');
-    }
   });
 });

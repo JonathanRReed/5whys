@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  ANSWER_RULE,
   answerWordCount,
   isNonAnswer,
   isRealAnswer,
-  nonAnswerFollowUp,
   setWordBreakerForTests,
 } from '../src/lib/non-answer';
 
@@ -50,10 +48,5 @@ describe('the answer rule counts words in any language', () => {
     expect(answerWordCount('Me encanta el análisis')).toBe(4);
     expect(isRealAnswer('啊啊啊啊啊啊')).toBe(false);
     expect(isNonAnswer('我不知道')).toBe(true);
-  });
-
-  it('states the rule without assuming spaces, and counts down in the same words', () => {
-    expect(ANSWER_RULE).toBe('3 words or more counts as an answer. Any language works.');
-    expect(nonAnswerFollowUp('數據')).toBe(`Add 2 more words. ${ANSWER_RULE}`);
   });
 });

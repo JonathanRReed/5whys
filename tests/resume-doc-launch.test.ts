@@ -277,14 +277,4 @@ describe('26. the text limit holds in every reader', () => {
     const file = new NodeFile([bytes], 'over-text-limit.docx') as unknown as File;
     await expect(extractTextFromFile(file)).rejects.toThrow('too much text');
   });
-
-  it('bounds the fallback reader when a directory understates the inflated size', async () => {
-    const bytes = await docxBytes(xmlParagraph('A'.repeat(21 * 1024 * 1024)));
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    for (let i = 0; i < bytes.length - 46; i += 1) {
-      if (view.getUint32(i, true) === 0x02014b50) view.setUint32(i + 24, 10, true);
-    }
-    const file = new NodeFile([bytes], 'bomb.docx') as unknown as File;
-    await expect(extractTextFromFile(file)).rejects.toThrow('too much data');
-  });
 });

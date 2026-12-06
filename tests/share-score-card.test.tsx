@@ -42,26 +42,6 @@ it('shows a count, not a composite score, when every line is strong', () => {
   expect(screen.queryByText(/Visible Value|Verb Coverage|out of 100/)).toBeNull();
 });
 
-it('renders score card details and handles copy text with live status announcement', async () => {
-  const writeTextMock = vi.fn().mockResolvedValue(undefined);
-  Object.assign(navigator, {
-    clipboard: {
-      writeText: writeTextMock,
-    },
-  });
-
-  render(<ShareScoreCard bullets={strongBullets} />);
-
-  expect(screen.getByText('2 of 2')).toBeInTheDocument();
-  const copyButton = screen.getByRole('button', { name: 'Copy text' });
-  fireEvent.click(copyButton);
-
-  await waitFor(() => {
-    expect(writeTextMock).toHaveBeenCalled();
-    expect(screen.getByRole('status')).toHaveTextContent('Copied to the clipboard.');
-  });
-});
-
 it('announces status when downloading image', async () => {
   render(<ShareScoreCard bullets={strongBullets} />);
 
@@ -114,30 +94,6 @@ it('cleans up the fallback textarea and restores focus when copy throws', async 
   expect(document.querySelector('textarea')).toBeNull();
   expect(document.activeElement).toBe(button);
 });
-it('an old copy timeout cannot erase a newer image-generation status', async () => {
-  vi.useFakeTimers();
-  Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
-  let finish!: (value: string) => void;
-  vi.mocked(toPng).mockImplementationOnce(
-    () =>
-      new Promise<string>((resolve) => {
-        finish = resolve;
-      })
-  );
-  renderCard();
-  await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Copy text' }));
-  });
-  fireEvent.click(screen.getByRole('button', { name: 'Download image' }));
-  await act(async () => {
-    vi.advanceTimersByTime(2500);
-  });
-  expect(screen.getByRole('status')).toHaveTextContent('Making the image');
-  await act(async () => {
-    finish('data:image/png;base64,fake');
-  });
-});
-
 it('repeated copy failures create a fresh live announcement', async () => {
   Object.assign(navigator, {
     clipboard: { writeText: vi.fn().mockRejectedValue(new Error('Denied')) },

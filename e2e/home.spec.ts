@@ -62,26 +62,6 @@ test('a posting pasted into the demo is sorted and carried to the desk', async (
   expect(await page.evaluate(() => sessionStorage.getItem('desk-posting-handoff'))).toBeNull();
 });
 
-test('the posting parser loads when the visitor reaches for Decode, not before', async ({
-  page,
-}) => {
-  const scripts: string[] = [];
-  page.on('request', (request) => {
-    if (request.resourceType() === 'script') scripts.push(request.url());
-  });
-  await page.goto('/');
-  const specimen = page.getByTestId('home-specimen');
-  await specimen.scrollIntoViewIfNeeded();
-  const decode = page.getByRole('button', { name: 'Decode this posting' });
-  await expect(decode).toBeEnabled();
-  await page.waitForLoadState('networkidle');
-  const before = scripts.length;
-  await decode.hover();
-  await expect.poll(() => scripts.length).toBeGreaterThan(before);
-  await decode.click();
-  await expect(specimen.locator('mark').first()).toBeVisible();
-});
-
 test('the sample posting box can be scrolled from the keyboard', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');

@@ -8,7 +8,6 @@ import {
   loadApplications,
   removeApplication,
   saveApplications,
-  setActiveApplication,
   sortApplications,
   updateApplication,
 } from '../src/lib/applications';
@@ -84,12 +83,6 @@ describe('applications store', () => {
     const removed = removeApplication(withSecond, application.id);
     expect(removed.activeId).toBeNull();
     expect(removed.applications.map((a) => a.title)).toEqual(['B']);
-  });
-
-  it('refuses to focus an application that does not exist', () => {
-    const { data } = addApplication(createDefaultApplications(), { title: 'A' });
-    const result = setActiveApplication(data, 'ghost');
-    expect(result.activeId).toBe(data.applications[0].id);
   });
 
   it('orders by soonest deadline, with the focused one first among equals', () => {

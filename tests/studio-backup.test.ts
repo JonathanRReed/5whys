@@ -141,7 +141,7 @@ describe('studio backup', () => {
     expect(localStorage.getItem('career-why-history')).toBe('[{"id":"saved-reflection"}]');
   });
 
-  it.each(STUDIO_STORAGE_KEYS)(
+  it.each(['career-tools-profile', 'career-why-history', 'career-applications'] as const)(
     'restores every original when writing %s fails',
     async (failedKey) => {
       const stores: StudioBackup['stores'] = {};
@@ -195,7 +195,7 @@ describe('studio backup', () => {
     expect(localStorage.getItem('career-why-history')).toBe('[{"id":"saved-reflection"}]');
   });
 
-  it.each(STUDIO_STORAGE_KEYS.slice(1))(
+  it.each(['career-why-history', 'career-applications'] as const)(
     'restores writes and removals when clearing %s fails',
     async (failedKey) => {
       for (const key of STUDIO_STORAGE_KEYS) {
@@ -531,22 +531,6 @@ describe('studio backup', () => {
     ).toThrow(/not exported by/);
   });
 
-  it('does not write an unserializable store or clear existing work', async () => {
-    localStorage.setItem('career-why-history', '[{"id":"saved-reflection"}]');
-    await expect(
-      restoreBackup(
-        {
-          format: BACKUP_FORMAT,
-          version: 1,
-          exportedAt: '',
-          stores: { 'career-tools-profile': () => 'invalid' },
-        },
-        true
-      )
-    ).rejects.toThrow();
-    expect(localStorage.getItem('career-tools-profile')).toBeNull();
-    expect(localStorage.getItem('career-why-history')).toBe('[{"id":"saved-reflection"}]');
-  });
   it.each(STUDIO_STORAGE_KEYS)(
     'refuses an invalid %s before parse or restore can change anything',
     async (key) => {

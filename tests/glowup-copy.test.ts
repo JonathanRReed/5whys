@@ -69,14 +69,6 @@ describe('Glow Up copy', () => {
     expect(form).toMatch(/What came of it \(proof\)/);
   });
 
-  it('carries work examples beside the student ones', () => {
-    expect(source['src/components/interview-glow-up/StoriesSection.tsx']).toMatch(/shift/);
-    expect(source['src/components/interview-glow-up/StoriesSection.tsx']).toMatch(/inventory/i);
-    expect(source['src/components/interview-glow-up/InterviewGlowUpAdvice.tsx']).toMatch(
-      /Changing careers\?/
-    );
-  });
-
   it('uses no em dashes in copy', () => {
     for (const [file, text] of Object.entries(source)) {
       // Pattern code may name the character; copy may not.

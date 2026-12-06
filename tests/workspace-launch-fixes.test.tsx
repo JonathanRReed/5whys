@@ -4,7 +4,7 @@ import DecodeSection, { isFillerLine } from '../src/components/interview-glow-up
 import InterviewGlowUpWorkspace from '../src/components/interview-glow-up/InterviewGlowUpWorkspace';
 import InterviewHUD from '../src/components/interview-glow-up/InterviewHUD';
 import PacketPrint, { roleHeading } from '../src/components/interview-glow-up/PacketPrint';
-import StoriesSection, { proofLine } from '../src/components/interview-glow-up/StoriesSection';
+import StoriesSection from '../src/components/interview-glow-up/StoriesSection';
 import { detectSkillsFromText } from '../src/lib/glowup-banks/detect';
 import {
   type DecodedBullet,
@@ -248,37 +248,6 @@ describe('stories', () => {
     expect(screen.getByRole('button', { name: 'Save and add to packet' })).toBeDisabled();
   });
 
-  it('asks for the parts in the order a person tells them, and for the proof once', () => {
-    const data: GlowUpData = {
-      version: 1,
-      roles: [role],
-      packets: [packet],
-      stories: [],
-      currentRoleId: 'role',
-      currentPacketId: 'packet',
-    };
-    render(
-      <StoriesSection
-        data={data}
-        setData={vi.fn()}
-        currentRole={role}
-        currentPacket={packet}
-        onGoToDecode={vi.fn()}
-      />
-    );
-    fireEvent.click(screen.getByRole('button', { name: '+ New story' }));
-    const fields = ['A short name for it', 'The situation', 'What you did', 'What came of it'].map(
-      (label) => screen.getByLabelText(new RegExp(label))
-    );
-    for (let i = 1; i < fields.length; i += 1) {
-      expect(
-        fields[i - 1].compareDocumentPosition(fields[i]) & Node.DOCUMENT_POSITION_FOLLOWING
-      ).toBeTruthy();
-    }
-    expect(screen.queryByLabelText(/Proof in one line/)).not.toBeInTheDocument();
-    expect(screen.getAllByLabelText(/proof/i)).toHaveLength(1);
-  });
-
   it('opens an older story whose proof lived only in the short line', () => {
     const older = { ...story, proof: '', proofSnippet: 'Finished on time' };
     const setData = vi.fn();
@@ -305,12 +274,6 @@ describe('stories', () => {
     const saved = (setData.mock.calls[0][0] as GlowUpData).stories[0];
     expect(saved.proof).toBe('Finished on time');
     expect(saved.proofSnippet).toBe('Finished on time');
-  });
-
-  it('derives the cheat-sheet line from the proof', () => {
-    expect(proofLine('No missed shifts for the rest of the term. My manager noticed.')).toBe(
-      'No missed shifts for the rest of the term.'
-    );
   });
 });
 

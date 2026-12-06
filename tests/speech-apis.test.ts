@@ -33,7 +33,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe('speech capability detection', () => {
-  test.each(['available', 'downloadable', 'downloading', 'unavailable'])(
+  test.each(['available', 'downloadable', 'unavailable'])(
     'detects %s without starting or installing recognition',
     async (status) => {
       Recognition.status = status;

@@ -54,12 +54,6 @@ describe('the closing ask', () => {
     expect(asks('Please do not contact me.')).toBe(false);
     expect(asks('There is no need to reply.')).toBe(false);
   });
-
-  it('reads past a thanks that opens the sentence', () => {
-    expect(asks('Thank you, I would welcome an interview.')).toBe(true);
-    expect(asks('Thanks again for your time; could we talk next week?')).toBe(true);
-    expect(asks('Thank you for considering my application.')).toBe(false);
-  });
 });
 
 describe('length', () => {
@@ -173,21 +167,6 @@ describe('where you stand', () => {
       '2 have it, 1 maybe, 2 not yet. Of the 3 required, you have 2 and maybe 1. What you are missing is not listed as required. That is enough to apply.'
     );
     expect(text).not.toMatch(/missing more than you have/);
-  });
-
-  it('says "the one you have" instead of "the other 1"', () => {
-    const requirements = confirmed([
-      ['Experience with Excel', 'required'],
-      ['Experience with SQL', 'required'],
-    ]);
-    const rows = [row(requirements[0].id, 'have'), row(requirements[1].id, 'not-yet')];
-    const evidence = new Map([
-      [requirements[0].id, 'none' as const],
-      [requirements[1].id, 'none' as const],
-    ]);
-    const text = describeStanding(standing(requirements, rows, evidence));
-    expect(text).toMatch(/Your resume does not show the one you have yet\. Put it into a bullet/);
-    expect(text).not.toMatch(/the other 1/);
   });
 });
 

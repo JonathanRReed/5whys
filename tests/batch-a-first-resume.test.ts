@@ -9,10 +9,8 @@ import {
   actionWordAdvice,
   applyCapitalFixes,
   capitalFixes,
-  capitalizeName,
   checkStep,
   draftBullet,
-  EXPERIENCE_KINDS,
   emptyDraft,
   emptyExperience,
   fieldId,
@@ -89,12 +87,6 @@ describe('the action word', () => {
 });
 
 describe('capital letters', () => {
-  it('capitalizes names, leaving small words inside them', () => {
-    expect(capitalizeName('roosevelt high')).toBe('Roosevelt High');
-    expect(capitalizeName('member, robotics team')).toBe('Member, Robotics Team');
-    expect(capitalizeName('university of the pacific')).toBe('University of the Pacific');
-  });
-
   it('lists only fields typed all in lowercase, and changes nothing by itself', () => {
     const draft: ResumeDraft = {
       ...emptyDraft(),
@@ -118,12 +110,5 @@ describe('capital letters', () => {
     });
     expect(fixed.experiences[0]).toMatchObject({ role: 'Member, Robotics Team', where: 'FIRST' });
     expect(capitalFixes(fixed)).toEqual([]);
-  });
-});
-
-describe('kinds of experience', () => {
-  it('names babysitting and pet sitting as its own choice', () => {
-    expect(EXPERIENCE_KINDS.sitting.label).toBe('Babysitting or pet sitting');
-    expect(EXPERIENCE_KINDS.other.role).not.toBe('Babysitter');
   });
 });

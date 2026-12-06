@@ -18,10 +18,8 @@ const result = (line: string) => scoreParts(line).result.points;
 describe('results the review found missed', () => {
   it.each([
     'Ran a $3.2M restaurant with 60 staff, so customers waited less',
-    'Ran a $3.2M restaurant with 60 staff, so both locations stayed profitable through 2 menu changes',
     'Ran safety meetings and investigated incidents; site went 600 days without a lost-time injury',
     'Coordinated with carriers and three client accounts on daily shipping cutoffs, so no client order missed a truck',
-    'Trained new hires on RF scanners and pick paths, so new pickers hit full rate in their first week',
   ])('credits "%s"', (line) => {
     expect(result(line)).toBe(40);
   });

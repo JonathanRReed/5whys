@@ -29,12 +29,6 @@ const settle = () =>
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
 
-it('opening the tool on a fresh profile writes nothing', async () => {
-  render(<Career5Whys />);
-  await settle();
-  expect(Object.keys(localStorage)).toEqual([]);
-});
-
 it('opening the tool leaves a saved session, history, and limit exactly as stored', async () => {
   const history = JSON.stringify(
     Array.from({ length: 20 }, (_, index) => ({

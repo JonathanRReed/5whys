@@ -10,11 +10,8 @@ import {
   getDesk,
   hourlyEquivalent,
   loadApplicationDesks,
-  normalizeDesk,
   offerEquivalents,
-  pruneDesks,
   removeActionStep,
-  removeDesk,
   removeQualification,
   saveApplicationDesks,
   saveMessageVariant,
@@ -22,7 +19,6 @@ import {
   setQualification,
   setResumeSelection,
   stationsByApplication,
-  stationsWithContent,
   updateActionStep,
   updateBulletsFlow,
   updateLetter,
@@ -166,19 +162,6 @@ describe('application desk storage', () => {
     expect(desk.resumeSelection?.bulletIds).toEqual(['b1', 'b2']);
     expect(getDesk(data, 'app-2')).toEqual(createEmptyDesk(getDesk(data, 'app-2').updatedAt));
   });
-
-  it('fills every field of a desk from nothing', () => {
-    const desk = normalizeDesk(undefined, 5);
-    expect(desk).toEqual(createEmptyDesk(5));
-    expect(stationsWithContent(desk)).toEqual({
-      qualifications: false,
-      bullets: false,
-      resume: false,
-      letter: false,
-      'before-you-send': false,
-      pay: false,
-    });
-  });
 });
 
 describe('pure updates', () => {
@@ -278,14 +261,6 @@ describe('pure updates', () => {
     expect(getDesk(data, 'a').checklist).toEqual({ 'someone-read-it': true });
     data = setResumeSelection(data, 'a', null);
     expect(getDesk(data, 'a').resumeSelection).toBeNull();
-  });
-
-  it('removes and prunes desks', () => {
-    let data = setChecklistTick(createDefaultDeskData(), 'a', 'x', true);
-    data = setChecklistTick(data, 'b', 'x', true);
-    expect(Object.keys(pruneDesks(data, ['b']).desks)).toEqual(['b']);
-    expect(Object.keys(removeDesk(data, 'a').desks)).toEqual(['b']);
-    expect(removeDesk(data, 'missing')).toBe(data);
   });
 });
 

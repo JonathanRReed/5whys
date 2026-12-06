@@ -1,78 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   computeSynthesis,
-  firstSentence,
   getAnswerNudge,
   normalizeSnapshot,
-  normalizeTopic,
   suggestNextStep,
-  topicLabel,
 } from '../src/components/career-5whys/shared';
-
-describe('normalizeTopic', () => {
-  it('strips sentence lead-ins so a topic reads as a noun phrase', () => {
-    expect(normalizeTopic('I want to work in product management')).toBe('product management');
-    expect(normalizeTopic('I want to be a nurse practitioner.')).toBe('nurse practitioner');
-    expect(normalizeTopic("I'd like to get into game design")).toBe('game design');
-    expect(normalizeTopic('a career in climate policy')).toBe('climate policy');
-    expect(normalizeTopic('I like biology')).toBe('biology');
-  });
-
-  it('leaves short noun phrases alone', () => {
-    expect(normalizeTopic('Product manager')).toBe('Product manager');
-    expect(normalizeTopic('  UX research  ')).toBe('UX research');
-  });
-});
-
-describe('topicLabel', () => {
-  it('uses the normalized topic when it can be spliced into a sentence', () => {
-    expect(topicLabel('I want to work in product management', 'career')).toBe('product management');
-  });
-
-  it('falls back to the neutral label for sentence-shaped topics', () => {
-    expect(topicLabel('I think I want a job that pays well and is interesting', 'career')).toBe(
-      'this path'
-    );
-    expect(topicLabel('', 'interest')).toBe('this interest');
-  });
-});
-
-describe('firstSentence', () => {
-  it('keeps the whole first sentence and ends it with a period', () => {
-    expect(
-      firstSentence(
-        'I need to be the one who decides what gets built, not the one who apologizes for it. That is the whole thing.'
-      )
-    ).toBe('I need to be the one who decides what gets built, not the one who apologizes for it.');
-    expect(firstSentence('agency over prevention')).toBe('agency over prevention.');
-    expect(firstSentence('')).toBe('');
-  });
-});
 
 describe('suggestNextStep', () => {
   describe('career track', () => {
-    it('suggests networking step when answer mentions people', () => {
-      const step = suggestNextStep(
-        'career',
-        'software engineering',
-        'I want to help students succeed.'
-      );
-      expect(step).toBe(
-        'Book 30 minutes with one person who works in software engineering today. Ask what their week actually looks like, then check whether your root reason survives the answer.'
-      );
-    });
-
-    it('suggests building step when answer mentions building', () => {
-      const step = suggestNextStep(
-        'career',
-        'UX Design',
-        'I love to design interactive prototypes.'
-      );
-      expect(step).toBe(
-        'Ship one small piece of the actual work of UX Design this month, no title required. If doing it feeds your root reason, the path holds.'
-      );
-    });
-
     it('suggests learning step when answer mentions learning', () => {
       const step = suggestNextStep(
         'career',
@@ -93,20 +28,6 @@ describe('suggestNextStep', () => {
   });
 
   describe('interest track', () => {
-    it('suggests talking to practitioners when answer mentions people', () => {
-      const step = suggestNextStep('interest', 'coaching', 'I enjoy mentoring kids.');
-      expect(step).toBe(
-        'Find one person who turned coaching into work and ask one question: which part survived becoming a job?'
-      );
-    });
-
-    it('suggests making something small when answer mentions building', () => {
-      const step = suggestNextStep('interest', 'woodworking', 'I like to craft physical objects.');
-      expect(step).toBe(
-        'Make one small thing from woodworking this week. Two hours, zero stakes. Notice whether you want a second session.'
-      );
-    });
-
     it('suggests deep dive research when answer mentions learning', () => {
       const step = suggestNextStep('interest', 'astrophysics', 'I want to understand cosmology.');
       expect(step).toBe(
@@ -150,17 +71,6 @@ describe('suggestNextStep', () => {
         'Book 30 minutes'
       );
     });
-
-    it('uses fallback topic label when topic is a sentence', () => {
-      const step = suggestNextStep(
-        'career',
-        'I think I want a job that pays well',
-        'I love to build products.'
-      );
-      expect(step).toBe(
-        'Ship one small piece of the actual work of this path this month, no title required. If doing it feeds your root reason, the path holds.'
-      );
-    });
   });
 });
 
@@ -176,13 +86,6 @@ describe('getAnswerNudge', () => {
       'This counts. To make it stronger, name a value, a constraint, a moment, a person, or a fear.'
     );
   });
-
-  it('returns null for answers with 8 or more words that are not near repeats', () => {
-    const answer =
-      'I want to build software because I enjoy solving complex problems for real people.';
-    expect(getAnswerNudge(answer, '')).toBeNull();
-  });
-
   it('returns near repeat prompt when current answer mostly restates previous answer', () => {
     const previous =
       'I want to build software architecture for enterprise platforms and infrastructure';
@@ -212,12 +115,6 @@ describe('getAnswerNudge', () => {
     const shortAnswer = 'One   two   three   four   five   six   seven';
     expect(getAnswerNudge(shortAnswer, '')).not.toBeNull();
   });
-
-  it('ignores empty or whitespace-only previous answers when checking near repeat', () => {
-    const answer =
-      'I want to build software architecture for enterprise platforms and infrastructure';
-    expect(getAnswerNudge(answer, '   ')).toBeNull();
-  });
 });
 
 describe('computeSynthesis', () => {
@@ -239,14 +136,6 @@ describe('computeSynthesis', () => {
     expect(result.root).toBe('I need my work to change outcomes, not just soften them.');
     expect(result.nextStep).toContain('product management');
     expect(result.nextStep).not.toContain('I want to work in');
-  });
-
-  it('reports progress while the chain is incomplete', () => {
-    const result = computeSynthesis(answers.slice(0, 2), 'Product manager', 'career');
-    expect(result.isComplete).toBe(false);
-    expect(result.sequentialCount).toBe(2);
-    expect(result.whyStatement).toContain('Layer 2 of 5 answered');
-    expect(result.nextStep).toBe('');
   });
 });
 

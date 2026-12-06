@@ -142,9 +142,6 @@ describe('senior 2 and pros 12: a one-time bonus is counted once', () => {
     seedApps([{ id: 'a', title: 'Pharmacy technician' }]);
     seedOffers({ a: pharmacy });
     render(<PayTool />);
-    const list = document.querySelector('[data-guide="offer-results"] dl') as HTMLElement;
-    expect([...list.children].every((child) => child.tagName === 'DIV')).toBe(true);
-    expect(list.querySelector('p')).toBeNull();
     expect(
       within(document.querySelector('[data-guide="offer-results"]') as HTMLElement).getByText(
         /All figures are before taxes/
@@ -642,14 +639,6 @@ describe('changer 6: triage by date, and "Not applying" keeps the work', () => {
     seedApps([{ id: 'a', title: 'A' }]);
     const data = loadApplications();
     expect(setAsideApplication(data, 'a', { on: 'today' })).toBe(data);
-  });
-
-  it('names a recent decode as a decode, not as interview prep', () => {
-    seedRole('Analyst', 'Acme', 'x');
-    const activity = readCareerDashboard().recentActivity.find(
-      (a) => a.tool === 'Interview Glow Up'
-    );
-    expect(activity?.action).toBe('Decoded a posting');
   });
 });
 

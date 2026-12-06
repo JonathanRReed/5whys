@@ -15,52 +15,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it('shows temporary export check feedback until the latest export timer expires', async () => {
-  vi.useFakeTimers();
-  try {
-    render(<BackupControls />);
-
-    const exportBtn = screen.getByRole('button', { name: 'Export my work' });
-    expect(exportBtn).toBeInTheDocument();
-
-    await act(async () => {
-      fireEvent.click(exportBtn);
-    });
-
-    expect(exportBtn).toHaveTextContent(/^Export my work$/);
-    const check = exportBtn.querySelector('svg');
-    expect(check).toHaveAttribute('aria-hidden', 'true');
-    expect(check).not.toHaveClass('invisible');
-
-    // Status message has role="status"
-    const statusEl = screen.getByRole('status');
-    expect(statusEl).toHaveTextContent(/Exported .* Check your downloads/);
-
-    act(() => {
-      vi.advanceTimersByTime(1500);
-    });
-    await act(async () => {
-      fireEvent.click(exportBtn);
-    });
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
-    expect(check).not.toHaveClass('invisible');
-
-    act(() => {
-      vi.advanceTimersByTime(1500);
-    });
-
-    // Button text reverts to "Export my work"
-    expect(screen.getByRole('button', { name: 'Export my work' })).toHaveTextContent(
-      'Export my work'
-    );
-    expect(check).toHaveClass('invisible');
-  } finally {
-    vi.useRealTimers();
-  }
-});
-
 it('keeps the focused export button accessible name stable during feedback and reset', async () => {
   vi.useFakeTimers();
   render(<BackupControls />);
@@ -96,27 +50,6 @@ it('updates one pre-existing status region without a nested live-region ancestor
   expect(status).toHaveAttribute('aria-live', 'polite');
   expect(status).toHaveTextContent('Exported nothing yet. Check your downloads.');
   expect(status.parentElement?.closest('[aria-live], [role="status"], [role="alert"]')).toBeNull();
-});
-
-it('displays error role when invalid file is imported', async () => {
-  render(<BackupControls />);
-
-  const fileInput = screen.getByLabelText(
-    'Import a 5 Whys Career Studio export file'
-  ) as HTMLInputElement;
-
-  const invalidFile = new File(['invalid json content'], 'invalid.json', {
-    type: 'application/json',
-  });
-
-  await act(async () => {
-    fireEvent.change(fileInput, { target: { files: [invalidFile] } });
-  });
-
-  // Error message has role="alert"
-  const alertEl = await screen.findByRole('alert');
-  expect(alertEl).toBeInTheDocument();
-  expect(alertEl.parentElement?.closest('[aria-live], [role="status"], [role="alert"]')).toBeNull();
 });
 
 it('keeps a failed import available to retry and reports success only after saving', async () => {

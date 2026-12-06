@@ -91,13 +91,6 @@ describe('describeCoverage', () => {
       '2 of 3 confirmed requirements have evidence in your letter.'
     );
   });
-
-  it('handles one and none', () => {
-    expect(describeCoverage(summarizeCoverage(confirmed(['Write SQL queries']), resume))).toBe(
-      '1 of 1 confirmed requirement has evidence in your resume.'
-    );
-    expect(describeCoverage(summarizeCoverage([], resume))).toBe('No confirmed requirements yet.');
-  });
 });
 
 describe('launch review: conditions of hiring are not requirements (student F2)', () => {

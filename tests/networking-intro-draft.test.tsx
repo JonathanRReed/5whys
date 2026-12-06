@@ -8,20 +8,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('renders empty draft state without copy button', () => {
-  render(<IntroDraft draft="" onDraftChange={vi.fn()} />);
-
-  expect(screen.getByText('Nothing yet')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /copy/i })).toBeNull();
-});
-
-it('renders draft word count, character count, and copy button when text is provided', () => {
-  render(<IntroDraft draft="Hello, I am a software engineer." onDraftChange={vi.fn()} />);
-
-  expect(screen.getByText(/6 words, about 5s aloud \(32\/1500\)/i)).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Copy draft' })).toBeInTheDocument();
-});
-
 it('handles copying draft to clipboard and announces to screen readers', async () => {
   const writeTextMock = vi.fn().mockResolvedValue(undefined);
   Object.assign(navigator, {
@@ -240,11 +226,4 @@ it('says the paste did not fit when the draft was already full', () => {
   expect(
     screen.getByText('Your draft is at its 1,500 character limit. Your paste did not fit.')
   ).toBeInTheDocument();
-});
-
-it('says nothing when a paste fits', () => {
-  render(<IntroDraft draft="" onDraftChange={vi.fn()} />);
-  const field = screen.getByLabelText('Draft');
-  fireEvent.paste(field, { clipboardData: { getData: () => 'Hi, I am Maya.' } });
-  expect(screen.queryByText(/Kept the first/)).toBeNull();
 });

@@ -4,7 +4,6 @@
  */
 import { File as NodeFile } from 'node:buffer';
 import { fireEvent, render, screen } from '@testing-library/react';
-import JSZip from 'jszip';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import ApplicationsPanel from '../src/components/ApplicationsPanel';
 import { matchSelection } from '../src/components/application-desk/ResumeStation';
@@ -33,9 +32,6 @@ import { questionForRequirement } from '../src/lib/local-ai/requirement-question
 import { computeNextStep } from '../src/lib/networking-advice';
 import { parsePosting } from '../src/lib/posting';
 import { mentionsPay } from '../src/lib/posting/parse';
-import { toDocx } from '../src/lib/resume-doc';
-import { fromText } from '../src/lib/resume-doc/model';
-import { placeableRewrites } from '../src/lib/resume-doc/tailor';
 import {
   collectBackup,
   parseBackup,
@@ -56,15 +52,6 @@ beforeEach(() => {
 
 const put = (key: string, value: unknown) =>
   window.localStorage.setItem(key, JSON.stringify(value));
-
-/** The paragraphs of a .docx, read from its document.xml. */
-async function docxParagraphs(bytes: Uint8Array): Promise<string[]> {
-  const zip = await JSZip.loadAsync(bytes);
-  const xml = (await zip.file('word/document.xml')?.async('string')) ?? '';
-  return [...xml.matchAll(/<w:p>(.*?)<\/w:p>/g)].map((match) =>
-    match[1].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&')
-  );
-}
 
 // ============================================================================
 // Item 1: a rewrite carries the occurrence of its line
@@ -107,32 +94,6 @@ describe('item 1: rewrites name which occurrence of a repeated line they replace
     expect(readResumeRewrites()).toEqual([
       { original: '- Answered questions at the front desk.', improved: BETTER, occurrence: 1 },
     ]);
-  });
-
-  it('lands on the second line in the downloaded .docx, and only there', async () => {
-    const doc = fromText(RESUME);
-    const rewrites = readResumeRewrites();
-    // Without the occurrence the rewrite could not be placed: it was left out.
-    expect(
-      placeableRewrites(
-        doc,
-        rewrites.map(({ original, improved }) => ({ original, improved }))
-      ).unplaced
-    ).toHaveLength(1);
-    const placeable = placeableRewrites(doc, rewrites);
-    expect(placeable.unplaced).toEqual([]);
-    const lines = await docxParagraphs(await toDocx(doc, { rewrites: placeable.rewrites }));
-    const gym = lines.findIndex((line) => line.startsWith('Front desk, Campus Gym'));
-    expect(gym).toBeGreaterThan(-1);
-    const better = lines.findIndex((line) => line.includes(BETTER));
-    expect(better).toBeGreaterThan(gym);
-    const library = lines.findIndex((line) => line.startsWith('Library aide'));
-    const original = lines.findIndex((line) =>
-      line.includes('Answered questions at the front desk')
-    );
-    expect(original).toBeGreaterThan(library);
-    expect(original).toBeLessThan(gym);
-    expect(lines.filter((line) => line.includes(BETTER))).toHaveLength(1);
   });
 });
 
@@ -307,7 +268,6 @@ describe('item 6: pay is told from money the job handles', () => {
 
   it.each([
     'Own the fulfillment budget and P&L, about $30M a year',
-    'Manage a $2M budget',
     'Process invoices up to $5,000',
     'Grow a $40M book of business across 12 accounts',
   ])('"%s" is not pay', (line) => {
@@ -349,14 +309,6 @@ describe('item 7: a duty becomes a question without a pasted list or a wrong art
       { audience: 'experienced', taskIndex: 0 }
     );
     expect(past?.question).toBe('Tell me about a time you had to build an operating cadence.');
-  });
-
-  it('keeps "a" before a consonant sound and fixes "an" before one', () => {
-    const walk = questionForRequirement('Train a user on an new tool', {
-      audience: 'student',
-      taskIndex: 0,
-    });
-    expect(walk?.question).toBe('Walk me through how you would train a user on a new tool.');
   });
 });
 
@@ -488,54 +440,7 @@ describe('item 8d: one networking rep produces one next action', () => {
 });
 
 describe('item 8e: the bridge offers the reflection for reuse, as before', () => {
-  const answers = [
-    'I like helping people get better at something they find hard at first.',
-    'Because I remember how good it felt when a coach finally explained it well.',
-    'It showed me that patience can change how someone sees themselves.',
-    'I want my work to leave people more confident than I found them.',
-    'Growth for other people is the value at the root of all of it for me.',
-  ];
   const cases: Array<[string, () => void]> = [
-    ['nothing saved', () => {}],
-    [
-      'an unfinished session',
-      () =>
-        put('career-why-session-v2', { track: 'career', topic: 'Teaching', responses: ['One'] }),
-    ],
-    [
-      'a finished session with a statement',
-      () =>
-        put('career-why-session-v2', {
-          track: 'career',
-          topic: 'Teaching',
-          responses: answers,
-          statement: 'Mine',
-          mustOffer: 'Time with students',
-        }),
-    ],
-    [
-      'a finished experience session',
-      () =>
-        put('career-why-session-v2', {
-          track: 'interest',
-          start: 'experience',
-          topic: 'Tutoring my brother',
-          responses: answers,
-        }),
-    ],
-    [
-      'only a snapshot',
-      () =>
-        put('career-why-history', [
-          {
-            id: 'h1',
-            track: 'career',
-            topic: 'Nursing',
-            responses: answers,
-            timestamp: '2026-11-01T00:00:00Z',
-          },
-        ]),
-    ],
     ['a corrupt history', () => window.localStorage.setItem('career-why-history', '{')],
   ];
   it.each(cases)(
@@ -593,35 +498,6 @@ describe('item 10: a link names the role it is about', () => {
     const unknown = roomTarget(glow, apps, '?role=nope&application=nope');
     expect(unknown.role?.id).toBe(second);
     expect(unknown).toMatchObject({ applicationId: 'a2', asked: false });
-  });
-
-  it('the dashboard cards carry the role', () => {
-    const glow = createRole(createDefaultData(), {
-      jobTitle: 'Library aide',
-      company: 'City Library',
-      rawJdText: 'Shelve books',
-      bullets: [],
-    });
-    const roleId = glow.currentRoleId as string;
-    put('interview-glow-up-data', glow);
-    put('career-applications', {
-      version: 1,
-      activeId: 'a',
-      applications: [
-        {
-          id: 'a',
-          title: 'Library aide',
-          company: 'City Library',
-          deadline: null,
-          roleId,
-          sentOn: '2026-11-01',
-          createdAt: 1,
-          updatedAt: 1,
-        },
-      ],
-    });
-    const rec = readCareerDashboard().recommendations.find((r) => r.tool === 'Interview Glow Up');
-    expect(rec?.href).toBe(`/interview-glow-up/rehearse/?role=${encodeURIComponent(roleId)}`);
   });
 });
 

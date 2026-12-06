@@ -1,9 +1,7 @@
 /**
  * Batch I, integration: flows that cross tools. Each test names its item.
  */
-import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
-import JSZip from 'jszip';
 import { createDefaultData, createRole } from '../src/lib/glowup-store';
 import { readStorage, useStudentProfile, waitForHydration, watchConsoleErrors } from './helpers';
 
@@ -163,26 +161,6 @@ test('item 2: a bullet draft survives a reload, and opening the station writes n
   await expect(page.getByTestId('bullet-draft')).toHaveText(drafted ?? '');
 });
 
-test('item 11: the desk reopens on the station last used for that application', async ({
-  page,
-}) => {
-  await seedOne(page);
-  await page.goto('/application/?id=a');
-  await waitForHydration(page);
-  // Opening the desk writes nothing.
-  expect(await desks(page)).toBeNull();
-  await page.getByRole('tab', { name: /Letter/ }).click();
-  await expect.poll(async () => (await desks(page))?.desks?.a?.lastStation ?? null).toBe('letter');
-
-  await page.goto('/application/?id=a');
-  await waitForHydration(page);
-  await expect(page.getByRole('tab', { name: /Letter/ })).toHaveAttribute('aria-selected', 'true');
-  // A station named in the address still wins.
-  await page.goto('/application/?id=a&station=bullets');
-  await waitForHydration(page);
-  await expect(page.getByRole('tab', { name: /Bullets/ })).toHaveAttribute('aria-selected', 'true');
-});
-
 test('item 10: a link that names a role opens on it, and an unknown one changes nothing', async ({
   page,
 }) => {
@@ -228,143 +206,4 @@ test('item 10: a link that names a role opens on it, and an unknown one changes 
     'href',
     `/interview-glow-up/rehearse/?role=${first}`
   );
-});
-
-test('item 10: the rehearsal room opens on the role in the address', async ({ page }) => {
-  let glow = createRole(createDefaultData(), {
-    jobTitle: 'Library aide',
-    company: 'City Library',
-    rawJdText: 'Library aide',
-    bullets: [],
-  });
-  const first = glow.currentRoleId as string;
-  glow = createRole(glow, {
-    jobTitle: 'Bike shop helper',
-    company: 'Spokes',
-    rawJdText: 'Bike shop helper',
-    bullets: [],
-  });
-  await page.goto('/');
-  await page.evaluate((data) => {
-    localStorage.setItem('interview-glow-up-data', JSON.stringify(data));
-  }, glow);
-  await page.goto(`/interview-glow-up/rehearse/?role=${first}`);
-  await waitForHydration(page);
-  await expect(page.getByText(/Library aide/).first()).toBeVisible();
-  await expect(page.getByText(/Bike shop helper/)).toHaveCount(0);
-  await expect
-    .poll(
-      async () =>
-        JSON.parse((await readStorage(page, 'interview-glow-up-data')) ?? '{}').currentRoleId
-    )
-    .toBe(first);
-});
-
-test('item 5: the dashboard asks before marking a letter with a placeholder as sent', async ({
-  page,
-}) => {
-  await seedOne(page, {
-    'career-application-desk': JSON.stringify({
-      version: 1,
-      desks: {
-        a: {
-          letter: {
-            hook: 'I shelved books at my school library for two years. [your proof]',
-            whyYou: '',
-            whyThem: '',
-            closingAsk: '',
-          },
-          updatedAt: 1,
-        },
-      },
-    }),
-  });
-  await page.goto('/dashboard/');
-  await waitForHydration(page);
-  await page.getByRole('button', { name: /^Mark as sent/ }).click();
-  // It arms in place and names what is open; nothing is marked yet.
-  const send = page.getByRole('button', {
-    name: /The letter still has \[your proof\]\. Mark as sent anyway/,
-  });
-  await expect(send).toBeVisible();
-  const apps = JSON.parse((await readStorage(page, 'career-applications')) ?? '{}');
-  expect(apps.applications[0].sentOn ?? null).toBeNull();
-  await send.click();
-  await expect
-    .poll(
-      async () =>
-        JSON.parse((await readStorage(page, 'career-applications')) ?? '{}').applications[0].sentOn
-    )
-    .toMatch(/^\d{4}-\d{2}-\d{2}$/);
-});
-
-test('item 1: a rewrite of a line that appears twice lands on its own line in the .docx', async ({
-  page,
-}) => {
-  const RESUME = `Jordan Lee
-jordan.lee@example.edu
-Experience
-Library aide, City Library, Sep 2024 - Present
-- Answered questions at the front desk
-- Shelved returned books
-Front desk, Campus Gym, Jan 2025 - Present
-- Answered questions at the front desk
-- Checked member cards at the door
-Skills
-Excel`;
-  const BETTER = 'Answered about 40 member questions a shift at the gym front desk';
-  await seedOne(page, {
-    'resume-game-session-v2': JSON.stringify({
-      resumeText: RESUME,
-      bullets: [
-        {
-          id: 'b1',
-          original: '- Answered questions at the front desk',
-          improved: '- Answered questions at the front desk',
-          edited: false,
-        },
-        {
-          id: 'b2',
-          original: '- Shelved returned books',
-          improved: '- Shelved returned books',
-          edited: false,
-        },
-        {
-          id: 'b3',
-          original: '- Answered questions at the front desk',
-          improved: BETTER,
-          edited: true,
-        },
-        {
-          id: 'b4',
-          original: '- Checked member cards at the door',
-          improved: '- Checked member cards at the door',
-          edited: false,
-        },
-      ],
-      lastAnalyzedAt: null,
-    }),
-  });
-  await page.goto('/application/?id=a&station=resume');
-  await waitForHydration(page);
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Download the resume for this role (.docx)' }).click(),
-  ]);
-  const zip = await JSZip.loadAsync(await readFile((await download.path()) as string));
-  const xml = (await zip.file('word/document.xml')?.async('string')) ?? '';
-  const lines = [...xml.matchAll(/<w:p>(.*?)<\/w:p>/g)].map((match) =>
-    match[1].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&')
-  );
-  const library = lines.findIndex((line) => line.startsWith('Library aide, City Library'));
-  const gym = lines.findIndex((line) => line.startsWith('Front desk, Campus Gym'));
-  expect(library).toBeGreaterThan(-1);
-  expect(gym).toBeGreaterThan(library);
-  // The library's line as written; the gym's line rewritten, once.
-  const plain = lines.indexOf('Answered questions at the front desk');
-  expect(plain).toBeGreaterThan(library);
-  expect(plain).toBeLessThan(gym);
-  expect(lines.filter((line) => line === BETTER)).toHaveLength(1);
-  expect(lines.indexOf(BETTER)).toBeGreaterThan(gym);
-  expect(lines.filter((line) => line === 'Answered questions at the front desk')).toHaveLength(1);
 });

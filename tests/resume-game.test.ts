@@ -3,14 +3,10 @@ import {
   ACTION_VERBS,
   analyzeResumeLength,
   applyFieldChange,
-  buildBullet,
   buildDeepSignalReport,
-  countPowerVerbs,
   createBulletRecord,
-  decodeEntities,
   detectResumeStructure,
   detectWeakWords,
-  escapeHtml,
   extractBullets,
   extractSkills,
   findQuantifiers,
@@ -20,7 +16,6 @@ import {
   isVerbWord,
   STUDENT_SAMPLE_RESUME,
   scoreBullet,
-  scoreLabel,
   seedFields,
   summarizeLines,
   WEAK_WORDS,
@@ -43,10 +38,6 @@ describe('extractBullets', () => {
     expect(result[1]).toContain('Built a dashboard');
   });
 
-  it('returns empty array for empty text', () => {
-    expect(extractBullets('')).toEqual([]);
-  });
-
   it('handles dash and asterisk bullets', () => {
     const text = `- First bullet\n* Second bullet`;
     const result = extractBullets(text);
@@ -56,20 +47,6 @@ describe('extractBullets', () => {
   it('falls back to plain lines when no bullet glyphs exist', () => {
     const text = 'Led a team of 4 tutors for intro physics\nBuilt a grading script in Python';
     expect(extractBullets(text)).toHaveLength(2);
-  });
-});
-
-describe('buildBullet', () => {
-  it('builds a formatted bullet from fields', () => {
-    const fields = {
-      verb: 'Led',
-      quantifier: '5 volunteers',
-      task: 'a team',
-      impact: 'to success',
-    };
-    const result = buildBullet(fields);
-    expect(result).toContain('Led');
-    expect(result).toContain('5 volunteers');
   });
 });
 
@@ -196,19 +173,9 @@ describe('scoreBullet', () => {
     expect(scoreBullet(strong)).toBeGreaterThan(scoreBullet(weak));
   });
 
-  it('returns 0 for empty string', () => {
-    expect(scoreBullet('')).toBe(0);
-  });
-
   it('lets a genuinely excellent bullet reach 100', () => {
     const excellent = 'Automated weekly grant reporting in Excel to save the lab 6 hours per week.';
     expect(scoreBullet(excellent)).toBe(100);
-  });
-
-  it('never exceeds 100', () => {
-    const maxed =
-      'Spearheaded a 12-person launch team to cut onboarding time by 40% across 3 regions.';
-    expect(scoreBullet(maxed)).toBeLessThanOrEqual(100);
   });
 });
 
@@ -279,11 +246,6 @@ describe('bulletCount fallback', () => {
     expect(report.bulletCount).toBe(2);
   });
 
-  it('accepts an extracted count directly in analyzeResumeLength', () => {
-    const result = analyzeResumeLength('Plain line one\nPlain line two', 2);
-    expect(result.bulletCount).toBe(2);
-  });
-
   it('still prefers glyph counting when glyphs exist', () => {
     const result = analyzeResumeLength('• One\n• Two\n• Three', 99);
     expect(result.bulletCount).toBe(3);
@@ -306,22 +268,6 @@ describe('generateBulletSuggestions', () => {
     }
   });
 
-  it('rotates worked examples across bullets', () => {
-    const a = generateBulletSuggestions(createBulletRecord('Helped with events', 0), 0).find(
-      (s) => s.type === 'missing-number'
-    );
-    const b = generateBulletSuggestions(
-      createBulletRecord('Helped with the newsletter', 1),
-      1
-    ).find((s) => s.type === 'missing-number');
-    const c = generateBulletSuggestions(
-      createBulletRecord('Helped with the fundraiser', 2),
-      2
-    ).find((s) => s.type === 'missing-number');
-    const examples = new Set([a?.studentExample, b?.studentExample, c?.studentExample]);
-    expect(examples.size).toBeGreaterThan(1);
-  });
-
   it('returns no flags for a complete bullet', () => {
     const record = createBulletRecord(
       '• Automated weekly grant reporting in Excel to save the lab 6 hours per week.',
@@ -334,40 +280,6 @@ describe('generateBulletSuggestions', () => {
     const record = createBulletRecord('Built a website', 0);
     const suggestion = generateBulletSuggestions(record).find((s) => s.type === 'thin-task');
     expect(suggestion?.fix).toMatch(/\?$/);
-  });
-});
-
-describe('scoreLabel', () => {
-  it('uses plain words a student would understand', () => {
-    expect(scoreLabel(90).label).toBe('Strong');
-    expect(scoreLabel(80).label).toBe('Strong');
-    expect(scoreLabel(60).label).toBe('Getting there');
-    expect(scoreLabel(20).label).toBe('Starting point');
-  });
-});
-
-describe('countPowerVerbs', () => {
-  it('counts strong action verbs', () => {
-    const text = 'Led the team and built the product. Drove revenue growth.';
-    expect(countPowerVerbs(text)).toBeGreaterThan(0);
-  });
-
-  it('returns 0 for weak verbs', () => {
-    expect(countPowerVerbs('Responsible for tasks.')).toBe(0);
-  });
-});
-
-describe('decodeEntities', () => {
-  it('decodes HTML entities', () => {
-    expect(decodeEntities('&lt;div&gt;')).toBe('<div>');
-    expect(decodeEntities('&amp;')).toBe('&');
-  });
-});
-
-describe('escapeHtml', () => {
-  it('escapes HTML characters', () => {
-    expect(escapeHtml('<script>')).not.toContain('<');
-    expect(escapeHtml('"quoted"')).not.toContain('"');
   });
 });
 

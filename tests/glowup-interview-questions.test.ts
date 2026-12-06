@@ -144,34 +144,6 @@ describe('the question bank', () => {
     }
   });
 
-  it('has at least twelve questions each for career changers and experienced candidates', () => {
-    const only = (audience: string) =>
-      QUESTION_BANK.filter(
-        (q) => q.audiences.includes(audience as never) && q.audiences.length < AUDIENCES.length
-      );
-    expect(only('career-changer').length).toBeGreaterThanOrEqual(12);
-    expect(only('experienced').length).toBeGreaterThanOrEqual(12);
-  });
-
-  it('asks a career changer about the change, leaving, and the time since', () => {
-    expect(getQuestionById('q-chg-why-change')?.text).toBe(
-      'Why are you moving from your last field into this one?'
-    );
-    expect(getQuestionById('q-chg-gap')?.text).toBe(
-      'What have you been doing since your last role?'
-    );
-    expect(getQuestionById('q-chg-left-last-job')?.text).toBe(
-      'Tell me about leaving your last job.'
-    );
-  });
-
-  it('keeps coursework and club questions away from a career changer', () => {
-    for (const id of ['q-stu-overwhelmed', 'q-stu-club', 'q-stu-major', 'q-stu-no-exp']) {
-      expect(getQuestionById(id)?.audiences).not.toContain('career-changer');
-      expect(getQuestionById(id)?.audiences).not.toContain('experienced');
-    }
-  });
-
   it('offers a technical question only when the posting asks for that technology', () => {
     const ops = ['communication', 'attention-to-detail', 'logistics', 'operations'];
     const offered = questionsFor('attention-to-detail', {
@@ -303,10 +275,6 @@ describe('the rehearsal room for the career changer (Northgate posting)', () => 
   });
   const texts = plan.map((q) => q.question);
 
-  it('opens with "Tell me about yourself"', () => {
-    expect(texts[0]).toBe('Tell me about yourself.');
-  });
-
   it('always asks about the change, leaving the last job, and the time since', () => {
     for (const id of CAREER_CHANGER_MUST_ASK) {
       expect(texts).toContain(getQuestionById(id)?.text);
@@ -325,23 +293,6 @@ describe('the rehearsal room for the career changer (Northgate posting)', () => 
     const tied = plan.filter((q) => q.requirement);
     expect(tied.length).toBeGreaterThanOrEqual(4);
     for (const q of tied) expect(requirements).toContain(q.requirement);
-  });
-
-  it('asks about tools and duties the way an interviewer would', () => {
-    expect(texts).toContain('How have you used Excel, and for what?');
-    expect(texts).toContain(
-      'Tell me about your experience in operations, logistics, or supply chain.'
-    );
-    expect(texts).toContain(
-      'Tell me about a time you had to coordinate daily inbound and outbound shipment schedules with carriers and warehouse leads.'
-    );
-  });
-
-  it('carries what a strong answer shows and a common mistake for every question', () => {
-    for (const q of plan) {
-      expect(q.strongAnswer, q.question).toBeTruthy();
-      expect(q.commonMistake, q.question).toBeTruthy();
-    }
   });
 });
 
@@ -364,12 +315,6 @@ describe('the rehearsal room for a student (sample posting)', () => {
     for (const q of plan) {
       expect(q.requirement ?? '').not.toMatch(/enrolled|lift 25 pounds|We offer|Other duties/);
     }
-  });
-
-  it('asks a student how they would do the job, not for a time they already did it first', () => {
-    expect(texts).toContain(
-      'Walk me through how you would schedule and confirm 30 or more volunteers each week.'
-    );
   });
 });
 

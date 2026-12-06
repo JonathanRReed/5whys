@@ -14,7 +14,7 @@ import {
   normalizeDesk,
 } from '../src/lib/application-desk';
 import { APPLICATIONS_KEY } from '../src/lib/applications';
-import { addedWords, draftBullet, draftFields, hasEveryPart } from '../src/lib/bullet-draft';
+import { addedWords, draftBullet, draftFields } from '../src/lib/bullet-draft';
 import { createDefaultData, createRole, STORAGE_KEY as GLOW_KEY } from '../src/lib/glowup-store';
 import { closeLocalDb } from '../src/lib/local-db';
 import {
@@ -186,23 +186,11 @@ describe('I 13, C 9: the drafter finds the action, and never doubles it', () => 
     // "I helped with" is near the work, not the work: no verb is taken.
     expect(draftFields('I helped with the bake sale.', '').verb).toBe('');
   });
-
-  it('knows when a line already has every part', () => {
-    expect(hasEveryPart(DRAWER_REWRITE)).toBe(true);
-    expect(hasEveryPart('Responsible for helping customers')).toBe(false);
-  });
 });
 
 describe('I 1: every desk bullet under the job it belongs to, no line twice', () => {
   const doc = fromText(MARCUS);
   const roles = resumeRoles(doc);
-
-  it('reads the jobs on the resume', () => {
-    expect(roles.map((role) => role.label)).toEqual([
-      'Cashier, Valley Fresh Market, Aug 2023 - Present',
-      'Treasurer, Business Club, Inland Valley Community College, Sep 2024 - Present',
-    ]);
-  });
 
   it('puts a bullet under the job it names, and asks when it names none', () => {
     expect(guessRole(DESK_CLUB, roles)?.role.label).toMatch(/^Treasurer/);

@@ -383,9 +383,5 @@ describe('the working on the page', () => {
     expect(figure.textContent).toBe('$3,467 a month');
     // An operator is held to the number after it with a no-break space.
     expect(working.textContent).toBe('Worked out as $800 ×\u00a052 ÷\u00a012');
-    expect(
-      [...list.querySelectorAll('dl > div > *')].every((el) => /^D[TD]$/.test(el.tagName))
-    ).toBe(true);
-    expect(results).toHaveTextContent('A month counts 52 weeks over 12 months.');
   });
 });

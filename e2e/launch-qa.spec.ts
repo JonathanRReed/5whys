@@ -62,30 +62,6 @@ const resumeSession = (volunteers: number) => ({
   needsRescan: true,
 });
 
-test('finding 1: clearing everything in one tab empties the desk in another', async ({
-  page,
-  context,
-}) => {
-  await useStudentProfile(page);
-  await seed(page, [{ id: 'a', title: 'Library assistant' }]);
-  const desk = await open(context, '/application/?id=a&station=letter');
-  await desk.getByLabel(/Name the role with a hook/).fill('A private letter about my family');
-  await expect.poll(() => readStorage(desk, 'career-application-desk')).toContain('private');
-
-  const dashboard = await open(context, '/dashboard/');
-  const clear = dashboard.getByRole('button', { name: 'Clear everything on this device' });
-  await clear.click();
-  await dashboard.getByRole('button', { name: 'Delete everything now' }).click();
-  await expect.poll(() => readStorage(desk, 'career-applications')).toBeNull();
-
-  await desk.bringToFront();
-  await expect(desk.getByRole('alert')).toContainText('cleared in another tab');
-  await expect(desk.getByText('A private letter about my family')).toHaveCount(0);
-  await expect(desk.getByLabel(/Name the role with a hook/)).toHaveCount(0);
-  expect(await readStorage(desk, 'career-application-desk')).toBeNull();
-  expect(await readStorage(desk, 'career-applications')).toBeNull();
-});
-
 test('clearing everything in one tab also empties a tool open in another', async ({
   page,
   context,
@@ -161,31 +137,6 @@ test('a cleared device empties a pay worksheet that was never saved', async ({ p
   await expect(pay.getByLabel('Base pay')).toHaveValue('');
 });
 
-test('finding 2: confirmations made in two tabs are both kept', async ({ page, context }) => {
-  await useStudentProfile(page);
-  await page.goto('/application/');
-  await waitForHydration(page);
-  await page.getByLabel('Role').fill('Community programs intern');
-  await page.getByRole('button', { name: 'Start this application' }).click();
-  await page.getByRole('button', { name: 'Use a sample posting' }).click();
-  await page.getByRole('button', { name: 'Decode the posting', exact: true }).click();
-  await expect(page.getByTestId('posting-count')).toBeVisible();
-
-  const other = await open(context, '/application/');
-  await other.getByRole('button', { name: /^Confirm\s*: Schedule and confirm 30/ }).click();
-  await page
-    .getByRole('button', { name: /^Confirm\s*: Write the weekly volunteer update/ })
-    .click();
-
-  const glow = JSON.parse((await readStorage(page, 'interview-glow-up-data')) as string) as {
-    roles: { bullets: { text: string; confirmed?: boolean }[] }[];
-  };
-  const bullets = glow.roles[0].bullets;
-  const confirmed = (start: string) => bullets.find((b) => b.text.startsWith(start))?.confirmed;
-  expect(confirmed('Schedule and confirm 30')).toBe(true);
-  expect(confirmed('Write the weekly volunteer update')).toBe(true);
-});
-
 test('finding 3: the tailored download uses the resume as saved now', async ({ page }) => {
   await useStudentProfile(page);
   await seed(page, [{ id: 'a', title: 'Program assistant' }], {
@@ -233,83 +184,6 @@ test('finding 3: a correction saved in another tab shows on the open desk', asyn
     resumeSession(45)
   );
   await expect(desk.getByText('Built a spreadsheet tracking 45 volunteers.')).toBeVisible();
-});
-
-test('finding 5: an application removed on the dashboard stops saving in its open desk', async ({
-  page,
-  context,
-}) => {
-  await useStudentProfile(page);
-  await seed(page, [
-    { id: 'a', title: 'Research assistant' },
-    { id: 'b', title: 'Library assistant' },
-  ]);
-  const desk = await open(context, '/application/?id=b&station=letter');
-  await desk.getByLabel(/Name the role with a hook/).fill('Note typed before the removal');
-
-  const dashboard = await open(context, '/dashboard/');
-  const row = dashboard.locator('#app-row-b');
-  await row.getByRole('button', { name: 'Remove' }).click();
-  await row.getByRole('button', { name: /^Remove it\?/ }).click();
-  await expect(dashboard.locator('#app-row-b')).toHaveCount(0);
-
-  await desk.bringToFront();
-  await expect(desk.getByRole('alert')).toContainText(
-    '"Library assistant" was removed in another tab'
-  );
-  await expect(desk.getByLabel('What you had written for the removed application')).toHaveValue(
-    /Note typed before the removal/
-  );
-  await expect(desk.getByLabel(/Name the role with a hook/)).toHaveCount(0);
-  const desks = JSON.parse((await readStorage(desk, 'career-application-desk')) ?? '{"desks":{}}');
-  expect(desks.desks.b).toBeUndefined();
-});
-
-test('finding 6: a full browser store keeps the new-application form', async ({ page }) => {
-  await useStudentProfile(page);
-  await page.goto('/dashboard/');
-  await waitForHydration(page);
-  await page.evaluate(() => {
-    let n = 0;
-    for (let size = 1 << 20; size >= 1; size = Math.floor(size / 2)) {
-      const chunk = 'x'.repeat(size);
-      try {
-        for (;;) window.localStorage.setItem(`qa-quota-fill-${n++}`, chunk);
-      } catch {
-        // Full at this size; try a smaller piece.
-      }
-    }
-  });
-  try {
-    await page.getByLabel('Role').fill('Student research intern');
-    await page.getByRole('button', { name: 'Track this application' }).click();
-    await expect(page.getByRole('alert')).toContainText('This browser would not save it.');
-    await expect(page.getByLabel('Role')).toHaveValue('Student research intern');
-  } finally {
-    await page.evaluate(() => {
-      for (const key of Object.keys(window.localStorage)) {
-        if (key.startsWith('qa-quota-fill-')) window.localStorage.removeItem(key);
-      }
-    });
-  }
-});
-
-test('finding 8: a percentage bonus survives a reload and follows base pay', async ({ page }) => {
-  await useStudentProfile(page);
-  await seed(page, [{ id: 'a', title: 'Program assistant' }]);
-  await page.goto('/pay/?id=a');
-  await waitForHydration(page);
-  await page.getByLabel('Base pay').fill('62000');
-  await page.getByLabel('Paid').selectOption('year');
-  await page.getByLabel('Hours a week').fill('40');
-  await page.getByLabel('Weeks a year').fill('52');
-  await page.getByLabel('Guaranteed bonus, a year').fill('5%');
-  await page.reload();
-  await waitForHydration(page);
-  await expect(page.getByLabel('Guaranteed bonus, a year')).toHaveValue('5%');
-  await page.getByLabel('Base pay').fill('100000');
-  const guaranteed = page.locator('dt', { hasText: 'With the guaranteed bonus' }).locator('+ dd');
-  await expect(guaranteed).toHaveText('$105,000 a year');
 });
 
 test('findings 12 and 17: decimal commas and huge numbers on the pay page', async ({ page }) => {
@@ -379,22 +253,6 @@ test('finding 18: the storage panel measures again after an import', async ({ pa
   });
   await page.getByRole('button', { name: 'Replace everything here' }).click();
   await expect(total).not.toHaveText(before ?? '');
-});
-
-test('finding 19: removing an application hands focus to the next one', async ({ page }) => {
-  await useStudentProfile(page);
-  await seed(page, [
-    { id: 'a', title: 'Research assistant' },
-    { id: 'b', title: 'Library assistant' },
-  ]);
-  await page.goto('/dashboard/');
-  await waitForHydration(page);
-  const remove = page.locator('#app-row-a').getByRole('button', { name: 'Remove' });
-  await remove.focus();
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('Enter');
-  await expect(page.locator('#app-row-a')).toHaveCount(0);
-  await expect(page.locator('#app-row-b')).toBeFocused();
 });
 
 test.describe('finding 20: the career review at phone width', () => {

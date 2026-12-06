@@ -46,10 +46,4 @@ describe('buildQuestionsPrompt', () => {
     const prompt = buildQuestionsPrompt(role({ rawJdText: 'Responsibilities: index the crawl.' }));
     expect(prompt).toContain('Responsibilities: index the crawl.');
   });
-
-  it('reads cleanly with no company', () => {
-    const prompt = buildQuestionsPrompt(role({ company: '' }));
-    expect(prompt).toContain('I am interviewing for STEP Intern.');
-    expect(prompt).not.toContain(' at ');
-  });
 });

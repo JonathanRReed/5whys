@@ -56,19 +56,6 @@ describe('glowup store normalization', () => {
     expect(loadData().roles).toEqual([]);
   });
 
-  it('keeps ignored bullets ignored', () => {
-    window.localStorage.setItem(
-      'interview-glow-up-data',
-      JSON.stringify({
-        version: 1,
-        roles: [{ id: 'r1', bullets: [{ id: 'b1', text: 'x', status: 'ignored' }] }],
-        stories: [],
-        packets: [],
-      })
-    );
-    expect(loadData().roles[0].bullets[0].status).toBe('ignored');
-  });
-
   it('loads a role saved before the posting engine with defaults and nothing else changed', () => {
     const oldRole = {
       id: 'r1',

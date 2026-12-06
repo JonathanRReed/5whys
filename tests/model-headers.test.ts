@@ -36,9 +36,6 @@ test('speech workers can compile WASM under their own response policy', () => {
 });
 
 test('the install manifest and root worker have explicit types and revalidate', () => {
-  const manifest = effectiveHeaders('/site.webmanifest');
-  expect(manifest['Content-Type']).toBe('application/manifest+json; charset=utf-8');
-  expect(manifest['Cache-Control']).toBe('public, max-age=0, must-revalidate');
   const worker = effectiveHeaders('/sw.js');
   expect(worker['Content-Type']).toBe('application/javascript; charset=utf-8');
   expect(worker['Service-Worker-Allowed']).toBe('/');

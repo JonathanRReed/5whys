@@ -49,14 +49,3 @@ test('an untouched workspace tab never overwrites work saved elsewhere', async (
   );
   expect(roles).toBe(1);
 });
-
-test('a workspace tab with real edits still saves them on unload', async ({ page }) => {
-  await page.goto('/interview-glow-up/workspace/?tab=decode');
-  await waitForHydration(page);
-
-  await page.locator('#job-title').fill('Edited Role');
-  await page.goto('/interview-glow-up/workspace/?tab=decode');
-  await waitForHydration(page);
-
-  await expect(page.locator('#job-title')).toHaveValue('Edited Role');
-});

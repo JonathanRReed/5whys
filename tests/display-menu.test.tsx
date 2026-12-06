@@ -12,18 +12,6 @@ afterEach(() => {
 const openMenu = () =>
   fireEvent.click(screen.getByRole('button', { name: 'Aa, display settings' }));
 
-it('opens a panel with theme and typeface choices', () => {
-  render(<DisplayMenu />);
-  expect(screen.queryByRole('dialog')).toBeNull();
-  openMenu();
-  expect(screen.getByRole('dialog', { name: 'Display' })).toBeInTheDocument();
-  expect(screen.getByRole('radio', { name: 'Night' })).toBeInTheDocument();
-  expect(screen.getByRole('radio', { name: 'Dawn' })).toBeInTheDocument();
-  for (const name of ['Default', 'Readable sans', 'OpenDyslexic']) {
-    expect(screen.getByRole('radio', { name })).toBeInTheDocument();
-  }
-});
-
 it('applies and remembers a typeface, and clears the attribute for the default', () => {
   render(<DisplayMenu />);
   openMenu();

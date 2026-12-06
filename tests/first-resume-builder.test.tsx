@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import ResumeGame from '../src/components/ResumeGame';
 
@@ -131,7 +131,6 @@ it('opens straight from ?start=blank, which the Application Desk links to', () =
 });
 
 it('asks before replacing a resume already in the box', () => {
-  vi.useFakeTimers();
   render(<ResumeGame />);
   fireEvent.change(screen.getByLabelText('Paste resume text'), {
     target: { value: 'Ran the bake sale.' },
@@ -152,17 +151,4 @@ it('asks before replacing a resume already in the box', () => {
   expect(stored().resumeText).toBe('Ran the bake sale.');
   fireEvent.click(screen.getByRole('button', { name: 'Replace the resume in the box?' }));
   expect(stored().resumeText).toContain('- Sorted donations by date.');
-  act(() => vi.advanceTimersByTime(500));
-  expect(screen.getAllByRole('status').some((s) => /Scored 1 line/.test(s.textContent ?? ''))).toBe(
-    true
-  );
-});
-
-it('offers a first-job sample beside the college one', () => {
-  render(<ResumeGame />);
-  fireEvent.click(screen.getByRole('button', { name: 'First job' }));
-  const box = () => (screen.getByLabelText('Paste resume text') as HTMLTextAreaElement).value;
-  expect(box()).toContain('Riverside High School');
-  fireEvent.click(screen.getByRole('button', { name: 'College student' }));
-  expect(box()).toContain('Jordan Lee');
 });

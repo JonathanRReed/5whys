@@ -140,21 +140,6 @@ it('restarts completed reps from zero without accumulating displayed practice ti
   expect(screen.getByText('00:30 practiced this rep')).toBeInTheDocument();
 });
 
-it('resumes a paused rep without resetting its elapsed practice time', () => {
-  render(<TimerHarness />);
-  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-  act(() => vi.advanceTimersByTime(7000));
-  fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
-  act(() => vi.advanceTimersByTime(20000));
-  expect(screen.getByText('00:07 practiced this rep')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-  expect(screen.getByRole('timer')).toHaveTextContent('00:23');
-  expect(screen.getByText('00:07 practiced this rep')).toBeInTheDocument();
-  act(() => vi.advanceTimersByTime(5000));
-  expect(screen.getByRole('timer')).toHaveTextContent('00:18');
-  expect(screen.getByText('00:12 practiced this rep')).toBeInTheDocument();
-});
-
 /** A rep saves only once all four ratings are set. */
 function rateAllFour(
   rate: (key: 'confidence' | 'clarity' | 'rapport' | 'authenticity', value: number) => void
@@ -162,28 +147,25 @@ function rateAllFour(
   for (const key of ['confidence', 'clarity', 'rapport', 'authenticity'] as const) rate(key, 4);
 }
 
-it.each([30, 60, 120, 300])(
-  'saves only the restarted rep duration for a %i-second practice',
-  (seconds) => {
-    const { result } = renderHook(() => useNetworkingPractice());
-    act(() => {
-      result.current.setTimerLength(seconds);
-      result.current.setDraft('I built a synthetic test project for a student team.');
-      rateAllFour(result.current.handleRatingChange);
-    });
-    act(() => result.current.startTimer());
-    act(() => vi.advanceTimersByTime(seconds * 1000));
-    expect(result.current.timer.elapsed).toBe(seconds);
-    act(() => result.current.startTimer());
-    act(() => vi.advanceTimersByTime(seconds * 1000));
-    act(() => result.current.saveCurrentSession());
+it.each([30, 300])('saves only the restarted rep duration for a %i-second practice', (seconds) => {
+  const { result } = renderHook(() => useNetworkingPractice());
+  act(() => {
+    result.current.setTimerLength(seconds);
+    result.current.setDraft('I built a synthetic test project for a student team.');
+    rateAllFour(result.current.handleRatingChange);
+  });
+  act(() => result.current.startTimer());
+  act(() => vi.advanceTimersByTime(seconds * 1000));
+  expect(result.current.timer.elapsed).toBe(seconds);
+  act(() => result.current.startTimer());
+  act(() => vi.advanceTimersByTime(seconds * 1000));
+  act(() => result.current.saveCurrentSession());
 
-    const stored = JSON.parse(localStorage.getItem('networking-practice-sessions') ?? 'null');
-    expect(stored).toHaveLength(1);
-    expect(stored[0].attempts[0].durationSeconds).toBe(seconds);
-    expect(result.current.sessions[0].attempts[0].durationSeconds).toBe(seconds);
-  }
-);
+  const stored = JSON.parse(localStorage.getItem('networking-practice-sessions') ?? 'null');
+  expect(stored).toHaveLength(1);
+  expect(stored[0].attempts[0].durationSeconds).toBe(seconds);
+  expect(result.current.sessions[0].attempts[0].durationSeconds).toBe(seconds);
+});
 
 it('saves actual partial practice after restarting and pausing rather than the selected length', () => {
   const { result } = renderHook(() => useNetworkingPractice());

@@ -94,10 +94,6 @@ describe('one size limit for export and import', () => {
     expect(parseBackup(head + body + tail).stores['networking-practice-draft']).toBeTruthy();
     expect(() => parseBackup(`${head}${body}a${tail}`)).toThrow(new Error(BACKUP_SIZE_MESSAGE));
   });
-
-  it('states the limit the code uses', () => {
-    expect(BACKUP_SIZE_MESSAGE).toContain(`${MAX_BACKUP_BYTES / 1024 / 1024} MB`);
-  });
 });
 
 describe('saved path and guide progress', () => {

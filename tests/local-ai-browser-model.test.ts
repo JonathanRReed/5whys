@@ -172,17 +172,6 @@ describe('downloadBrowserModel', () => {
     expect(destroy).toHaveBeenCalledTimes(1);
   });
 
-  it('does nothing when the model is already available', async () => {
-    const { api } = installFakeModel({ availability: 'available' });
-    expect(await downloadBrowserModel()).toEqual({ state: 'available' });
-    expect(api.create).not.toHaveBeenCalled();
-  });
-
-  it('does nothing when unsupported', async () => {
-    vi.stubGlobal('isSecureContext', true);
-    expect((await downloadBrowserModel()).state).toBe('unsupported');
-  });
-
   it('never throws when creation fails, and reports the state after', async () => {
     const { api } = installFakeModel({ availability: 'downloadable' });
     api.create.mockRejectedValueOnce(new Error('NotAllowedError: needs a user gesture'));

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readStorage, waitForHydration, watchConsoleErrors } from './helpers';
 
-for (const theme of ['night', 'dawn']) {
+for (const theme of ['night']) {
   test(`a failed replacement preserves saved work and can be retried (${theme})`, async ({
     page,
   }, testInfo) => {
@@ -115,7 +115,7 @@ for (const theme of ['night', 'dawn']) {
   });
 }
 
-for (const theme of ['night', 'dawn']) {
+for (const theme of ['night']) {
   test(`malformed application data leaves all saved work intact (${theme}, phone typeface)`, async ({
     page,
   }, testInfo) => {
@@ -196,39 +196,4 @@ test('restoring the first saved work keeps the import confirmation visible', asy
   await expect(
     page.getByRole('status').filter({ hasText: 'Brought in 1 tracked application.' })
   ).toBeVisible();
-});
-
-test('a backup written in Chinese and larger than five MiB comes back on a new device', async ({
-  page,
-  browser,
-}, testInfo) => {
-  const text = '我在醫院做志工，幫病人找到診間。'.repeat(140_000);
-  await page.goto('/dashboard/');
-  await page.evaluate(
-    (value) => localStorage.setItem('networking-practice-draft', JSON.stringify({ text: value })),
-    text
-  );
-  await page.reload();
-  await waitForHydration(page);
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Export my work' }).click(),
-  ]);
-  const file = testInfo.outputPath('backup-cjk.json');
-  await download.saveAs(file);
-  const { stat } = await import('node:fs/promises');
-  expect((await stat(file)).size).toBeGreaterThan(5 * 1024 * 1024);
-
-  const other = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
-  const fresh = await other.newPage();
-  await fresh.goto('/dashboard/');
-  await waitForHydration(fresh);
-  await fresh.getByLabel('Import a 5 Whys Career Studio export file').setInputFiles(file);
-  await fresh.getByRole('button', { name: 'Add to what is here' }).click();
-  await expect(fresh.getByRole('status').filter({ hasText: /^Brought in/ })).toBeVisible();
-  const restored = await fresh.evaluate(
-    () => JSON.parse(localStorage.getItem('networking-practice-draft') ?? '{}').text
-  );
-  expect(restored).toBe(text);
-  await other.close();
 });

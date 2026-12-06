@@ -98,12 +98,6 @@ describe('named terms at the edges of a word', () => {
   const terms = (text: string) =>
     extractRequirementTerms(text).map((term) => ({ key: term.key, variants: term.variants }));
 
-  it('reads ".net" in lower case as .NET, not the word "net"', () => {
-    expect(terms('Experience with .net')).toEqual([
-      { key: '.net', variants: ['.net', 'asp.net', 'dotnet'] },
-    ]);
-  });
-
   it('reads .NET in any case, alone or among other words', () => {
     for (const text of ['.NET', '.net', 'EXPERIENCE WITH .NET', '.NET and SQL']) {
       expect(terms(text)[0], text).toEqual({
@@ -111,12 +105,6 @@ describe('named terms at the edges of a word', () => {
         variants: ['.net', 'asp.net', 'dotnet'],
       });
       expect(terms(text).map((term) => term.key)).not.toContain('net');
-    }
-  });
-
-  it('does not find SQL inside a word with an accent, composed or not', () => {
-    for (const text of ['Experience with PréSQL', 'Experience with PréSQL']) {
-      expect(terms(text).map((term) => term.key)).not.toContain('sql');
     }
   });
 

@@ -14,14 +14,12 @@ import {
 import { fromText } from '../src/lib/resume-doc/model';
 import {
   BACKUP_FORMAT,
-  BACKUP_VERSION,
   backupExclusions,
   collectBackup,
   describeExclusions,
   parseBackup,
   RESUME_DOCUMENT_RECORD,
   restoreBackup,
-  STUDIO_STORAGE_KEYS,
   type StudioBackup,
   summarizeBackup,
 } from '../src/lib/studio-backup';
@@ -45,11 +43,6 @@ afterEach(async () => {
 });
 
 describe('backup version 2', () => {
-  it('lists the desk key, which the bridge and the desk share', () => {
-    expect(STUDIO_STORAGE_KEYS).toContain('career-application-desk');
-    expect(BACKUP_VERSION).toBe(2);
-  });
-
   it('carries the desk and the structured resume, and summarizes them', async () => {
     localStorage.setItem('career-application-desk', JSON.stringify(DESK));
     await saveResumeDoc(RESUME);

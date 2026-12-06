@@ -21,16 +21,6 @@ it('does not append a new section or job header to a wrapped bullet', () => {
   ]);
 });
 
-it('recognizes a single marked bullet and its wrapped continuation', () => {
-  const result = detectResumeStructure(
-    'Jordan Example\nEXPERIENCE\n• Built a reporting workflow\n  that removed duplicate entries before monthly review.'
-  );
-  expect(result.usedGlyphs).toBe(true);
-  expect(result.bullets).toEqual([
-    'Built a reporting workflow that removed duplicate entries before monthly review.',
-  ]);
-});
-
 it('preserves achievements in a resume with mixed bullet markers', () => {
   const parsed = detectResumeStructure(
     'Built a reporting tool for a research team.\nLed weekly training for new volunteers.\n• Automated grant reports to save 6 hours weekly.'

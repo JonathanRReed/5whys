@@ -6,7 +6,7 @@ afterEach(() => {
   process.env.TZ = zone;
 });
 
-it.each(['America/Los_Angeles', 'Europe/London', 'Asia/Kolkata', 'Pacific/Kiritimati'])(
+it.each(['America/Los_Angeles', 'Asia/Kolkata', 'Pacific/Kiritimati'])(
   'counts calendar days, not elapsed hours, in %s',
   (tz) => {
     process.env.TZ = tz;

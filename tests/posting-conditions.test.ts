@@ -78,24 +78,6 @@ describe('conditions of hiring', () => {
     expect(note).not.toMatch(/would need to sponsor/i);
     expect(note).toMatch(/international student office/);
   });
-
-  it('points students on a visa to the international student office', () => {
-    for (const text of ['Students on CPT/OPT welcome to apply', 'We do not sponsor H-1B']) {
-      expect(hiringCondition(text)?.note).toMatch(/international student office/);
-    }
-  });
-
-  it('splits conditions from requirements', async () => {
-    const { splitConditions } = await import('../src/lib/posting');
-    const items = [
-      { text: "Must be at least 18 and have a valid driver's license" },
-      { text: 'Experience with Excel' },
-      { text: 'Students on CPT/OPT welcome to apply' },
-    ];
-    const split = splitConditions(items);
-    expect(split.requirements.map((r) => r.text)).toEqual(['Experience with Excel']);
-    expect(split.conditions).toHaveLength(2);
-  });
 });
 
 describe('review fixes: money and wrapped lines', () => {

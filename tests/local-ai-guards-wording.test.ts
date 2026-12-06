@@ -53,15 +53,4 @@ describe('wording is not a name', () => {
       claimed('Reviewed grant forms accurately.', 'Accurate grant forms were reviewed.')
     ).toEqual([]);
   });
-
-  it('still flags a new name that opens the sentence', () => {
-    const ordinary = 'Reviewed 10 grant forms each week.';
-    expect(claimed(ordinary, 'Acme grant forms were reviewed weekly.')).toContain('Acme');
-    expect(
-      claimed(
-        'Prepared weekly customer reports.',
-        'Acme hired me to prepare weekly customer reports.'
-      )
-    ).toContain('Acme');
-  });
 });

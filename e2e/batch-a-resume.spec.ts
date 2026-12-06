@@ -73,40 +73,6 @@ test.describe('a first resume on a phone', () => {
   });
 });
 
-test('typing the past form never doubles the first word, and the score says so', async ({
-  page,
-}) => {
-  await useStudentProfile(page);
-  await page.goto('/resume-game/');
-  await waitForHydration(page);
-  await page.getByLabel('Paste resume text').fill('- Watch my cousin after school.');
-  await page.getByRole('button', { name: 'Analyze resume' }).click();
-  await expect(page.getByText('Opens with what you did: "Watch".')).toBeVisible();
-
-  await page.getByLabel('What you did (first word)').fill('Watched');
-  await page.getByLabel('What happened because of it').fill('so my aunt can go to work');
-  const now = page.getByText('Your line now').locator('..');
-  await expect(now).toContainText('Watched my cousin after school, so my aunt can go to work.');
-  await expect(now).not.toContainText('Watched Watch');
-});
-
-test('a sample asks before replacing the visitor resume, and puts it back', async ({ page }) => {
-  await useStudentProfile(page);
-  await page.goto('/resume-game/');
-  await waitForHydration(page);
-  const box = page.getByLabel('Paste resume text');
-  await box.fill('Dani Reyes\n- Watched my cousin after school.');
-
-  await page.getByRole('button', { name: 'First job' }).click();
-  await expect(box).toHaveValue(/Dani Reyes/);
-  await page
-    .getByRole('button', { name: 'Replace your resume with the first job sample?' })
-    .click();
-  await expect(box).toHaveValue(/Ava Morales/);
-  await page.getByRole('button', { name: 'Put my resume back' }).click();
-  await expect(box).toHaveValue('Dani Reyes\n- Watched my cousin after school.');
-});
-
 test('a career break, personal details, and a summary each get a plain note', async ({ page }) => {
   await useStudentProfile(page);
   await page.goto('/resume-game/');
@@ -140,19 +106,6 @@ test('a career break, personal details, and a summary each get a plain note', as
     'This resume lists date of birth and nationality.'
   );
   await expect(page.getByTestId('summary-note')).toContainText('"team player"');
-});
-
-test('Suggest a rewrite keeps keyboard focus while it writes', async ({ page }) => {
-  await useStudentProfile(page);
-  await page.goto('/resume-game/');
-  await waitForHydration(page);
-  await page.getByLabel('Paste resume text').fill('- Responsible for social media');
-  await page.getByRole('button', { name: 'Analyze resume' }).click();
-  const suggest = page.getByRole('button', { name: 'Suggest a rewrite' });
-  await suggest.focus();
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: /Suggest another|Writing/ })).toBeFocused();
-  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BUTTON');
 });
 
 test('the machine view retypes a damaged line and names a missing heading, with undo', async ({

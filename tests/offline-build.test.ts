@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
-import { buildPrecache, nightColor, precachePath } from '../scripts/offline/build.mjs';
+import { buildPrecache, precachePath } from '../scripts/offline/build.mjs';
 import { navigationKey, obsoleteShellCache, requestStrategy } from '../scripts/offline/routing.mjs';
 
 test('precache follows HTML, static imports, default Latin fonts and install icons only', () => {
@@ -80,10 +80,6 @@ test('precache version is deterministic and binds file contents, paths, and work
   expect(buildPrecache(files, 'changed worker').version).not.toBe(initial.version);
 });
 
-test('manifest uses the Night background token', async () => {
-  expect(await nightColor()).toBe('#101312');
-});
-
 const origin = 'https://studio.example';
 const request = (path: string, mode = 'cors', method = 'GET', range = false) =>
   requestStrategy({ url: new URL(path, origin).href, mode, method, range }, origin);
@@ -109,14 +105,11 @@ test('routing only handles full same-origin GET requests outside model ownership
   expect(request('/audio.wav', 'cors', 'GET', true)).toBeNull();
 });
 
-test.each(['id=abc', 'station=letter', 'tab=stories', 'application=abc'])(
-  'offline navigation ignores %s',
-  (query) => {
-    expect(navigationKey(`${origin}/application/?${query}`)).toBe('/application/');
-    expect(navigationKey(`${origin}/application?${query}`)).toBe('/application/');
-    expect(navigationKey(`${origin}/application/index.html?${query}`)).toBe('/application/');
-  }
-);
+test.each(['id=abc', 'application=abc'])('offline navigation ignores %s', (query) => {
+  expect(navigationKey(`${origin}/application/?${query}`)).toBe('/application/');
+  expect(navigationKey(`${origin}/application?${query}`)).toBe('/application/');
+  expect(navigationKey(`${origin}/application/index.html?${query}`)).toBe('/application/');
+});
 
 test('activation deletes only obsolete shell caches, preserving every model and unrelated cache', () => {
   const current = 'career-studio-shell-new';

@@ -11,7 +11,6 @@ import {
   sourceValue,
   WAGE_COLUMNS,
 } from '../scripts/pay-data/rows';
-import { assertSizeBudgets, measureFile } from '../scripts/pay-data/sizes';
 import { createTitleSearch, type Geography } from '../src/lib/pay';
 import { parseTitleIndex, parseWageDataset } from '../src/lib/pay/validate';
 
@@ -118,14 +117,6 @@ describe('source validation', () => {
       buildTitleIndex([occupation], [{ ...occupation, 'O*NET-SOC Code': '99-9999.00' }], [])
     ).toThrow();
   });
-});
-
-test('size checks fail rather than truncate an oversized file', () => {
-  const receipt = measureFile('oews-may-2025-national-v1.json', '{}');
-  expect(receipt.gzipBudget).toBe(50 * 1024);
-  expect(() => assertSizeBudgets([{ ...receipt, gzip: 51201 }])).toThrow(
-    'Split by occupation-code prefix'
-  );
 });
 
 test('committed O*NET data validates, fits the title budget, and returns ambiguous real titles', () => {

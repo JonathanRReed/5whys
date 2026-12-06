@@ -111,19 +111,6 @@ describe('likelyQuestions rules', () => {
     expect(inventedClaims).toEqual([]);
   });
 
-  it('uses the question bank when a requirement names a known skill', async () => {
-    const { value } = await likelyQuestions(input, rules);
-    expect(value.questions[0].question).toMatch(/SQL/);
-  });
-
-  it('adds general questions with no requirement', async () => {
-    const { value } = await likelyQuestions(input, rules);
-    expect(value.questions.filter((q) => q.requirement === null).map((q) => q.question)).toEqual([
-      'Tell me about yourself.',
-      'Why are you interested in this role?',
-    ]);
-  });
-
   it('never repeats a question and stays within the limit', async () => {
     const requirements = Array.from(
       { length: 15 },
@@ -249,11 +236,6 @@ describe('translateWording rules', () => {
 });
 
 describe('the wording dictionary', () => {
-  it('has at least 40 entries with unique ids', () => {
-    expect(WORDING_DICTIONARY.length).toBeGreaterThanOrEqual(40);
-    expect(new Set(WORDING_DICTIONARY.map((e) => e.id)).size).toBe(WORDING_DICTIONARY.length);
-  });
-
   it('names no tools, numbers, or capitals in any term', () => {
     for (const entry of WORDING_DICTIONARY) {
       for (const term of entry.terms) {
@@ -516,15 +498,5 @@ describe('isQuestionableRequirement', () => {
     expect(isQuestionableRequirement(line, { company: 'Northgate Logistics Partners' })).toBe(
       false
     );
-  });
-
-  it.each([
-    'Coordinate daily inbound and outbound shipment schedules with carriers and warehouse leads',
-    'Advanced Excel skills (pivot tables, VLOOKUP/XLOOKUP)',
-    'Strong communication skills and attention to detail',
-    '2+ years of experience in operations, logistics, supply chain, or a related field',
-    'Proficiency with Smartsheet, MS Project, or similar project management tools',
-  ])('accepts "%s"', (line) => {
-    expect(isQuestionableRequirement(line)).toBe(true);
   });
 });

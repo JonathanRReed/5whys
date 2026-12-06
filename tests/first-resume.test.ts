@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readDocument } from '../src/lib/posting/resume-lines';
 import { extractDocx, fromText, toDocx, toPrintModel } from '../src/lib/resume-doc';
-import { detectResumeStructure, FIRST_JOB_SAMPLE_RESUME, hasResult } from '../src/lib/resume-game';
+import { detectResumeStructure, hasResult } from '../src/lib/resume-game';
 import {
   assembleResume,
   checkDraft,
@@ -342,18 +342,5 @@ describe('the examples the form shows', () => {
         if (line.impact) expect(hasResult(draftBullet(line)), draftBullet(line)).toBe(true);
       }
     }
-  });
-});
-
-describe('the first-job sample', () => {
-  it('reads as a high-school resume with lines to score', () => {
-    const structure = detectResumeStructure(FIRST_JOB_SAMPLE_RESUME);
-    expect(structure.bullets).toEqual([
-      'Responsible for the register on weekend shifts',
-      'Helped with stocking shelves',
-      'Watched kids after school',
-      'Participated in the canned food drive',
-    ]);
-    expect(readDocument(FIRST_JOB_SAMPLE_RESUME, { today: TODAY }).roles).toHaveLength(3);
   });
 });

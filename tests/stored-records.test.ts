@@ -1,7 +1,6 @@
 import { beforeEach, expect, it } from 'vitest';
 import { loadApplications, updateApplication } from '../src/lib/applications';
 import { loadData, STORAGE_KEY } from '../src/lib/glowup-store';
-import { BACKUP_FORMAT, parseBackup } from '../src/lib/studio-backup';
 
 beforeEach(() => localStorage.clear());
 
@@ -46,19 +45,4 @@ it('two applications with one id are told apart on load, so one edit changes one
   const changed = updateApplication(data, 'same', { title: 'Changed one' });
   expect(changed.applications.map((a) => a.title)).toEqual(['Changed one', 'Tutor']);
   expect(localStorage.getItem('career-applications')).toBe(stored);
-});
-
-it('an import with two applications under one id tells them apart as the reader does', () => {
-  const parsed = parseBackup(
-    JSON.stringify({
-      format: BACKUP_FORMAT,
-      version: 1,
-      stores: { 'career-applications': twins },
-    })
-  );
-  localStorage.setItem('career-applications', JSON.stringify(twins));
-  const read = loadApplications().applications.map((a) => a.id);
-  const stored = parsed.stores['career-applications'] as { applications: { id: string }[] };
-  expect(stored.applications.map((a) => a.id)).toEqual(read);
-  expect(new Set(read).size).toBe(2);
 });

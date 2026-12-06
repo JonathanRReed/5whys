@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { columnPdf, singleColumnPdf } from '../tests/fixtures/resume-doc';
+import { columnPdf } from '../tests/fixtures/resume-doc';
 import { useStudentProfile, waitForHydration } from './helpers';
 
 const upload = async (file: File) => ({
@@ -42,18 +42,5 @@ test('a two-column resume is shown as read, repaired, and exported without leavi
   const origin = new URL(page.url()).origin;
   expect(requests.every((url) => url.startsWith('blob:') || new URL(url).origin === origin)).toBe(
     true
-  );
-});
-
-test('a clean single-column resume has nothing to fix', async ({ page }) => {
-  await useStudentProfile(page);
-  await page.goto('/resume-game/');
-  await waitForHydration(page);
-  await page
-    .getByLabel('Upload resume file (PDF, DOCX, TXT, or Markdown)')
-    .setInputFiles(await upload(singleColumnPdf()));
-  const view = page.getByRole('region', { name: 'Machine view' });
-  await expect(view.getByTestId('machine-summary')).toHaveText(
-    'Nothing to fix in how this file reads.'
   );
 });

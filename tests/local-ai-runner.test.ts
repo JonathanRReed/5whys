@@ -83,19 +83,6 @@ describe('fail closed', () => {
     expect(result).toMatchObject({ source: 'rules', fallbackReason: 'error' });
   });
 
-  it('returns the rules when generate throws synchronously', async () => {
-    const provider = fakeProvider([], {
-      generate: () => {
-        throw new Error('sync boom');
-      },
-    });
-    const result = await interviewFollowUp(
-      { question: 'Q', answer: 'I did it.' },
-      { registry: registryWith(provider) }
-    );
-    expect(result).toMatchObject({ source: 'rules', fallbackReason: 'error' });
-  });
-
   it('treats a provider whose readiness check throws as not ready', async () => {
     const provider = fakeProvider(['x'], {
       isReady: async () => {

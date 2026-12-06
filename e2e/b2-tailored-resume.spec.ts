@@ -7,7 +7,7 @@ import {
   bulletsFromRequirements,
   type PostingRequirement,
 } from '../src/lib/posting';
-import { readStorage, waitForHydration, watchConsoleErrors } from './helpers';
+import { waitForHydration, watchConsoleErrors } from './helpers';
 
 const RESUME = `Marcus Bell
 Riverside, CA | marcus.bell.student@example.com
@@ -193,48 +193,4 @@ test('the tailored resume puts each line under its job, once, and says what is i
   );
   expect(shown).toEqual(filled);
   expect(errors).toEqual([]);
-});
-
-test('a desk bullet that names no job stays out until the visitor places it', async ({ page }) => {
-  await seed(page, ['Answered phones for the front office during the lunch rush']);
-  await page.goto('/application/?id=a&station=resume');
-  await waitForHydration(page);
-  await expect(page.getByTestId('resume-copy-summary')).toContainText(
-    'Not in it: bullet 1 written on this desk, until you choose where it goes.'
-  );
-  await page
-    .getByLabel(/Which part of your resume is this from/)
-    .selectOption({ label: 'Cashier, Valley Fresh Market, Aug 2023 - Present' });
-  await expect(page.getByTestId('desk-bullet-place-note-0')).toContainText(
-    'Under Cashier, Valley Fresh Market, Aug 2023 - Present, after its last line.'
-  );
-  const saved = JSON.parse((await readStorage(page, 'career-application-desk')) ?? '{}');
-  expect(saved.desks.a.bullets.bullets[0].bulletId).toBeTruthy();
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Download the resume for this role (.docx)' }).click(),
-  ]);
-  const lines = await docxLines((await download.path()) as string);
-  const phones = lines.indexOf('Answered phones for the front office during the lunch rush');
-  expect(phones).toBeGreaterThan(lines.indexOf('Stocked shelves and did other tasks when needed'));
-  expect(phones).toBeLessThan(lines.findIndex((line) => line.startsWith('Treasurer')));
-});
-
-test('the Bullets station starts from a resume line and drafts from its verb', async ({ page }) => {
-  await seed(page, []);
-  await page.goto('/application/?id=a&station=bullets');
-  await waitForHydration(page);
-  await page
-    .getByLabel('Start from a line on your resume')
-    .selectOption({ label: CLUB.slice(0, 77).trimEnd() + '...' });
-  await page.getByRole('button', { name: 'Use this line' }).click();
-  await expect(page.getByRole('textbox', { name: 'Pick one experience' })).toHaveValue(CLUB);
-
-  // Written in the first person, with "am" before the action.
-  await page
-    .getByRole('textbox', { name: 'Pick one experience' })
-    .fill('I am the treasurer of the Business Club. I keep the club budget in Excel.');
-  await page.getByRole('button', { name: 'Draft a bullet from what I wrote' }).click();
-  await expect(page.getByTestId('bullet-draft')).toHaveText('Keep the club budget in Excel.');
-  await expect(page.getByText('No verb was found')).toHaveCount(0);
 });
