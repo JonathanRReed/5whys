@@ -40,7 +40,6 @@ export function applyTheme(theme: Theme) {
   });
 }
 
-/** Apply and remember a theme. */
 export function setTheme(theme: Theme) {
   applyTheme(theme);
   if (typeof window === 'undefined') return;

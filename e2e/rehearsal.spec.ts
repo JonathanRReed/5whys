@@ -5,7 +5,6 @@ import { waitForHydration } from './helpers';
 // machine made the recorder slow to start, and these tests timed out together.
 test.describe.configure({ mode: 'serial' });
 
-// A fake microphone, so recording can be tested without a real device.
 test.use({
   permissions: ['microphone'],
   launchOptions: {

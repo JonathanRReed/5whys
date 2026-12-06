@@ -284,7 +284,6 @@ export default function DecodeSection({
 
   return (
     <div className="space-y-6">
-      {/* Which role, and the autosave state */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {/* After "Decode another job", the saved role must stay one choice away. */}

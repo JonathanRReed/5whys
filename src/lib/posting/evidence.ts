@@ -124,7 +124,6 @@ export interface RequirementEvidence {
   excerpts: EvidenceExcerpt[];
   /** Terms with at least one match in a line that can show them. */
   foundTerms: RequirementTerm[];
-  /** Terms with no such match. */
   missingTerms: RequirementTerm[];
   state: EvidenceState;
   kind: RequirementKind;
@@ -140,7 +139,6 @@ export interface EvidenceOptions extends TermOptions {
   today?: Date;
 }
 
-/** Lines that can show a tool, a task, or a skill. */
 const WORK_LINES: ReadonlySet<DocumentLineKind> = new Set([
   'experience',
   'skills',
@@ -149,7 +147,6 @@ const WORK_LINES: ReadonlySet<DocumentLineKind> = new Set([
   'other',
 ]);
 
-/** Lines that can show a degree. */
 const EDUCATION_LINES: ReadonlySet<DocumentLineKind> = new Set(['education', 'certification']);
 
 const DEGREE_KEYS = new Set([
@@ -160,10 +157,6 @@ const DEGREE_KEYS = new Set([
   'phd',
   'mba',
 ]);
-
-// ============================================================================
-// Years
-// ============================================================================
 
 const NUMBER_WORDS: Record<string, number> = {
   zero: 0,
@@ -337,10 +330,6 @@ function andList(labels: string[]): string {
   if (labels.length === 2) return `${labels[0]} and ${labels[1]}`;
   return `${labels.slice(0, -1).join(', ')}, and ${labels[labels.length - 1]}`;
 }
-
-// ============================================================================
-// Analysis
-// ============================================================================
 
 /** "such as Manhattan, Blue Yonder": the names are examples of one thing. */
 const EXAMPLES =
@@ -597,10 +586,6 @@ export function analyzeRequirement(
     acceptsEquivalent,
   };
 }
-
-// ============================================================================
-// Evidence
-// ============================================================================
 
 function overlapsSpan(a: SourceSpan, b: SourceSpan): boolean {
   return a.start < b.end && b.start < a.end;

@@ -7,7 +7,6 @@ import { readinessOf, type Story } from '../glowup-store';
 import { detectSkillsFromText } from './detect';
 
 export interface StoryQuestion {
-  /** The question as asked. */
   question?: string;
   /** The posting line it tests, if any. */
   requirement?: string | null;
@@ -17,9 +16,7 @@ export interface StoryQuestion {
 
 export interface StoryMatch {
   story: Story;
-  /** Skills the story is tagged with that the question tests. */
   matchedSkillIds: string[];
-  /** Words the story shares with the question and its requirement. */
   sharedWords: string[];
 }
 

@@ -232,10 +232,6 @@ export function requirementIdMap(
   return map;
 }
 
-// ============================================================================
-// Glow Up decoded bullets
-// ============================================================================
-
 function statusOf(bullet: DecodedBullet): RequirementStatus {
   if (bullet.status === 'ignored') return 'dismissed';
   return bullet.confirmed ? 'confirmed' : 'suggested';

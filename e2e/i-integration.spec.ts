@@ -201,7 +201,6 @@ test('item 10: a link that names a role opens on it, and an unknown one changes 
         JSON.parse((await readStorage(page, 'interview-glow-up-data')) ?? '{}').currentRoleId
     )
     .toBe(first);
-  // The rehearsal link from here names it too.
   await expect(page.getByRole('link', { name: 'Rehearse out loud' })).toHaveAttribute(
     'href',
     `/interview-glow-up/rehearse/?role=${first}`

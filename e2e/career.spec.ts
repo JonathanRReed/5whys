@@ -16,7 +16,6 @@ test('a student completes five whys and leaves with a statement and a next step'
   await page.goto('/career/');
   await waitForHydration(page);
 
-  // Students start on the Interest Path.
   await expect(page.getByRole('button', { name: /Interest Path/ })).toHaveClass(
     /border-primary\/80/
   );

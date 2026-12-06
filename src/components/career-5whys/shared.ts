@@ -405,7 +405,6 @@ export function readStoredHistory(): WhySnapshot[] | null {
   }
 }
 
-/** The same saved snapshot: same id and same save time. */
 export function sameSnapshot(a: WhySnapshot, b: WhySnapshot): boolean {
   return a.id === b.id && a.timestamp === b.timestamp;
 }

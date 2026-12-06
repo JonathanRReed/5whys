@@ -18,11 +18,6 @@ import {
   writeSoft,
 } from './db';
 
-// ============================================================================
-// Recordings
-// ============================================================================
-
-/** The tool a recording was made in. */
 export type RecordingTool = 'networking-practice' | 'interview-glow-up' | 'application-desk';
 
 const RECORDING_TOOLS: readonly RecordingTool[] = [
@@ -221,10 +216,6 @@ export async function deleteAllRecordings(): Promise<LocalDbResult<number>> {
   });
 }
 
-// ============================================================================
-// The original resume file
-// ============================================================================
-
 export interface ResumeFileRecord {
   name: string;
   /** MIME type as the browser reported it. */
@@ -298,10 +289,6 @@ export async function deleteResumeFile(): Promise<LocalDbResult> {
     return undefined;
   });
 }
-
-// ============================================================================
-// The structured resume document
-// ============================================================================
 
 /**
  * The stored wrapper. The document's own shape belongs to the resume

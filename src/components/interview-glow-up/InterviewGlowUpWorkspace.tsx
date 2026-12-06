@@ -340,7 +340,6 @@ export default function InterviewGlowUpWorkspace() {
         </div>
       )}
 
-      {/* Which role the workspace is pointed at, on every tab. */}
       {currentRole && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border/30 bg-overlay/15 px-4 py-2 text-sm print:hidden">
           <span className="text-muted-foreground">Prepping for</span>

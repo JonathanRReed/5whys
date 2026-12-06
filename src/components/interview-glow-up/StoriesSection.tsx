@@ -214,7 +214,6 @@ export default function StoriesSection({
   const hasNumbers = /[$%#0-9]/.test(formData.proof ?? '');
   const topGaps = currentRole ? getTopGaps(data, currentRole.bullets) : [];
 
-  // Questions likely to surface the skills this story covers
   const attachedPrompts = formData.questionPrompts ?? [];
   const attachedPromptsSet = new Set(attachedPrompts);
   const coveredSkillIds = [formData.primarySkillId, ...(formData.otherSkillIds ?? [])].filter(

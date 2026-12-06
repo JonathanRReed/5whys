@@ -11,13 +11,12 @@ import { SKILL_MAP } from './skills';
 export interface QuestionPrompt {
   id: string;
   text: string;
-  skillIds: string[]; // Can apply to multiple skills
+  skillIds: string[];
   category: 'behavioral' | 'technical' | 'situational' | 'general';
   /** Who this question suits. */
   audiences: readonly Audience[];
   /** What a strong answer shows, in one line. */
   strongAnswer: string;
-  /** One mistake people often make with this question. */
   commonMistake: string;
   /**
    * The posting must name one of these skills before the question is
@@ -69,7 +68,6 @@ export function optionalQuestionIds(audience: Audience): readonly string[] {
 }
 
 export const QUESTION_BANK: QuestionPrompt[] = [
-  // General Questions
   {
     id: 'q-intro',
     text: 'Tell me about yourself.',
@@ -179,7 +177,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     followUps: ['What would you need to learn here to get there?'],
   },
 
-  // Student and early-career staples
   {
     id: 'q-stu-resume',
     text: 'Walk me through your resume.',
@@ -303,7 +300,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'Describing what you said instead of what they could do afterward.',
   },
 
-  // Leadership
   {
     id: 'q-lead-project',
     text: 'Tell me about a time you led a project.',
@@ -341,7 +337,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'Choosing a decision with an obvious answer.',
   },
 
-  // Problem Solving
   {
     id: 'q-ps-complex',
     text: 'Describe a complex problem you solved.',
@@ -379,7 +374,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'Saying you wait until someone tells you exactly what to do.',
   },
 
-  // Communication
   {
     id: 'q-comm-bad-news',
     text: 'Tell me about a time you had to give someone news they did not want to hear.',
@@ -437,7 +431,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'Describing a method with no example.',
   },
 
-  // Teamwork
   {
     id: 'q-team-collab',
     text: 'Describe a successful cross-functional collaboration.',
@@ -466,7 +459,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'Naming tools instead of habits.',
   },
 
-  // Ownership
   {
     id: 'q-own-initiative',
     text: 'Tell me about a time you took initiative beyond your role.',
@@ -495,7 +487,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'Leaving out how you got other people to use the new way.',
   },
 
-  // Adaptability
   {
     id: 'q-adapt-change',
     text: 'Describe a time requirements changed mid-project.',
@@ -524,7 +515,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'Saying you thrive under pressure and stopping there.',
   },
 
-  // Time Management
   {
     id: 'q-time-priority',
     text: 'How do you prioritize competing deadlines?',
@@ -544,7 +534,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'Choosing a miss that was not your doing.',
   },
 
-  // Attention to Detail
   {
     id: 'q-detail-catch',
     text: 'Tell me about a time you caught a mistake everyone else missed.',
@@ -564,7 +553,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'Saying "I double-check" with nothing more.',
   },
 
-  // Fields a student often applies to
   {
     id: 'q-lab-technique',
     text: 'Walk me through a lab procedure you have done many times. Where can it go wrong?',
@@ -677,7 +665,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'Pushing the most expensive option.',
   },
 
-  // Python
   {
     id: 'q-py-project',
     text: 'Walk me through a Python project you have built. What did it do, and what was the hardest part?',
@@ -698,7 +685,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'Naming tools without saying how you use them.',
   },
 
-  // JavaScript
   {
     id: 'q-js-build',
     text: 'Tell me about something you built with JavaScript or a framework like React. What broke first, and how did you fix it?',
@@ -718,7 +704,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'Reciting definitions without an example.',
   },
 
-  // Java
   {
     id: 'q-java-design',
     text: 'Describe a Java project you have worked on. How did you decide how to structure the classes?',
@@ -729,7 +714,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'Listing patterns by name without saying why.',
   },
 
-  // SQL/Databases
   {
     id: 'q-sql-question',
     text: 'Tell me about a time you used SQL to answer a real question. What did the query need to find?',
@@ -749,7 +733,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'Guessing at a fix before looking at the cause.',
   },
 
-  // Machine Learning
   {
     id: 'q-ml-endtoend',
     text: 'Walk me through a machine learning project end to end: the data, the model, and how you evaluated it.',
@@ -769,7 +752,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'A textbook definition with no example.',
   },
 
-  // Security
   {
     id: 'q-sec-risk',
     text: 'Tell me about a security risk or vulnerability you found. What did you do next?',
@@ -789,7 +771,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'Using jargon the listener would not know.',
   },
 
-  // Frontend
   {
     id: 'q-fe-ui',
     text: 'Tell me about an interface you built. How did you handle responsiveness or accessibility?',
@@ -809,7 +790,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'Guessing at a fix before measuring.',
   },
 
-  // Mobile
   {
     id: 'q-mob-app',
     text: 'Describe a mobile app you have built or contributed to. What platform constraint surprised you?',
@@ -820,7 +800,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'Describing the app store listing instead of the work.',
   },
 
-  // Data Analysis
   {
     id: 'q-data-decision',
     text: 'Tell me about a time your analysis changed a decision. What did you find?',
@@ -840,7 +819,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'Fixing data silently without recording what changed.',
   },
 
-  // UX
   {
     id: 'q-ux-feedback',
     text: 'Tell me about a time user feedback changed your design.',
@@ -862,7 +840,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     onlyFor: ['ux', 'product'],
   },
 
-  // Finance
   {
     id: 'q-fin-accuracy',
     text: 'When the numbers have to be exactly right, how do you check your work? Give me an example.',
@@ -873,7 +850,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'Saying "I am very careful" with no method.',
   },
 
-  // Healthcare
   {
     id: 'q-health-sensitive',
     text: 'Tell me about a time you handled sensitive or regulated data. What rules did you have to follow?',
@@ -885,7 +861,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     onlyFor: ['healthcare', 'security', 'finance'],
   },
 
-  // E-commerce
   {
     id: 'q-ecom-funnel',
     text: 'Describe a time you improved a customer-facing flow. How did you measure whether it worked?',
@@ -897,7 +872,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     onlyFor: ['ecommerce', 'ux', 'product'],
   },
 
-  // Technical - General
   {
     id: 'q-tech-design',
     text: 'Walk me through a system you designed.',
@@ -927,7 +901,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     followUps: ['What is something you changed your mind about recently?'],
   },
 
-  // Career changers and people who were laid off
   {
     id: 'q-chg-why-change',
     text: 'Why are you moving from your last field into this one?',
@@ -1072,7 +1045,6 @@ export const QUESTION_BANK: QuestionPrompt[] = [
     commonMistake: 'A story that only makes sense inside your old industry.',
   },
 
-  // Experienced candidates: the work itself
   {
     id: 'q-exp-manage-people',
     text: 'Tell me about managing a team. How did you get the work done through other people?',
@@ -1292,10 +1264,6 @@ export function questionFits(question: QuestionPrompt, filter: QuestionFilter = 
 export function questionsFor(skillId: string, filter: QuestionFilter = {}): QuestionPrompt[] {
   return getQuestionsForSkill(skillId).filter((q) => questionFits(q, filter));
 }
-
-// ============================================================================
-// Suggested Questions to Ask (for Packet)
-// ============================================================================
 
 export const SUGGESTED_QUESTIONS_TO_ASK = [
   'What would a good first month in this role look like?',

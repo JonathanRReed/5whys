@@ -49,7 +49,6 @@ export interface AmountOptions {
   range?: boolean;
 }
 
-/** Unit words an hours or weeks field accepts after the number. */
 const UNIT_WORDS: Record<NonNullable<AmountOptions['unit']>, RegExp> = {
   hours: /\s*(?:h|hr|hrs|hour|hours)\.?(?:\s*(?:a|per|each|\/)\s*(?:week|wk))?\.?$/i,
   weeks: /\s*(?:w|wk|wks|week|weeks)\.?(?:\s*(?:a|per|each|\/)\s*(?:year|yr))?\.?$/i,

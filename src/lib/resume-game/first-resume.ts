@@ -247,10 +247,6 @@ export const SCHOOL_EXAMPLES = {
 } as const;
 export type SchoolExample = keyof typeof SCHOOL_EXAMPLES;
 
-// ---------------------------------------------------------------------------
-// Dates
-// ---------------------------------------------------------------------------
-
 const MONTHS: Array<[RegExp, string]> = [
   [/^jan(uary)?$/, 'Jan'],
   [/^feb(ruary)?$/, 'Feb'],
@@ -326,10 +322,6 @@ export function readMonthYear(raw: string): MonthYear | null {
 }
 
 const monthsOf = (date: MonthYear) => date.year * 12 + date.month;
-
-// ---------------------------------------------------------------------------
-// Assembly
-// ---------------------------------------------------------------------------
 
 const clean = (value: string) => value.replace(/\s+/g, ' ').trim();
 
@@ -441,10 +433,6 @@ export function resumeFileBase(name: string): string {
   return slug ? `${slug}-resume` : 'resume';
 }
 
-// ---------------------------------------------------------------------------
-// The action word
-// ---------------------------------------------------------------------------
-
 // Small words that belong to the verb: "Picked up", "Helped out", "Set up".
 const PARTICLE = /^(?:up|out|off|in|on|over|down|back|away|through)$/i;
 
@@ -494,10 +482,6 @@ export function actionWordAdvice(raw: string, current: boolean): ActionWordAdvic
   return past && past.toLowerCase() !== word.toLowerCase() ? { kind: 'past', word, past } : null;
 }
 
-// ---------------------------------------------------------------------------
-// Capital letters
-// ---------------------------------------------------------------------------
-
 const SMALL_WORDS = new Set(['of', 'and', 'the', 'for', 'at', 'in', 'on', 'to', 'a', 'an', 'or']);
 
 /** "roosevelt high" -> "Roosevelt High"; "member, robotics team" -> "Member, Robotics Team". */
@@ -544,7 +528,6 @@ export function capitalFixes(draft: ResumeDraft): CapitalFix[] {
   return fixes;
 }
 
-/** The draft with every name in capitalFixes capitalized. */
 export function applyCapitalFixes(draft: ResumeDraft): ResumeDraft {
   const fix = (value: string) =>
     needsCapitals(clean(value)) ? capitalizeName(clean(value)) : value;
@@ -560,10 +543,6 @@ export function applyCapitalFixes(draft: ResumeDraft): ResumeDraft {
     })),
   };
 }
-
-// ---------------------------------------------------------------------------
-// Checks
-// ---------------------------------------------------------------------------
 
 export interface DraftError {
   /** The id of the field the message belongs to. */
@@ -748,10 +727,6 @@ export function checkDraft(
     checkStep(draft, step.id, today).map((error) => ({ ...error, step: index }))
   );
 }
-
-// ---------------------------------------------------------------------------
-// Storage
-// ---------------------------------------------------------------------------
 
 const text = (value: unknown) => (typeof value === 'string' ? value.slice(0, 2000) : '');
 

@@ -147,10 +147,6 @@ export function getRepeatedTerms(text: string, limit = 8): RepeatedTerm[] {
   return terms.slice(0, limit);
 }
 
-// ============================================================================
-// Generic words
-// ============================================================================
-
 /**
  * Words that appear in postings but say nothing a resume could show. They
  * never become a requirement term and never count as evidence. A reference
@@ -188,7 +184,6 @@ export const GENERIC_TERMS: ReadonlySet<string> = new Set([
   'semester',
   'academic',
   'standing',
-  // Qualifier words
   'ability',
   'able',
   'abilities',
@@ -259,7 +254,6 @@ export const GENERIC_TERMS: ReadonlySet<string> = new Set([
   'fields',
   'area',
   'areas',
-  // Words about the job rather than the work
   'candidate',
   'candidates',
   'applicant',
@@ -324,7 +318,6 @@ export const GENERIC_TERMS: ReadonlySet<string> = new Set([
   'oriented',
   'fluent',
   'fluency',
-  // Generic duty verbs
   'assist',
   'assists',
   'assisting',

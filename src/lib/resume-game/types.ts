@@ -44,7 +44,6 @@ export type BulletRecord = {
   id: string;
   original: string;
   fields: BulletFields;
-  /** Score of the line as written. */
   baselineScore: number;
   /** The rewritten line once a field changes; the original until then. */
   improved: string;

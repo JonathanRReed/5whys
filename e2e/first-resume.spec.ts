@@ -77,7 +77,6 @@ test('a student with no resume builds one, sees it scored, and tailors it on the
     'new volunteers stopped missing shifts'
   );
 
-  // The preview becomes a resume as it is typed.
   await expect(preview).toContainText('Ava Morales');
   await expect(preview).toContainText(
     'Riverside High School | High school diploma, expected Jun 2027'

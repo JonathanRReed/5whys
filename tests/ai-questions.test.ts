@@ -37,7 +37,6 @@ describe('buildQuestionsPrompt', () => {
     );
     expect(prompt).toContain('I am interviewing for STEP Intern at Google.');
     expect(prompt).toContain('- Write SQL queries');
-    // Ignored requirements stay out of the prompt.
     expect(prompt).not.toContain('Ignore me');
     expect(prompt).toContain('8 questions');
   });

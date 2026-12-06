@@ -33,7 +33,6 @@ export type RequirementKind =
   | 'quality'
   /** An interest the employer hopes for: "An interest in food access". */
   | 'interest'
-  /** Coursework in a subject. */
   | 'coursework';
 
 export interface RequirementQuestion {
@@ -59,10 +58,6 @@ export interface RequirementQuestionContext {
   /** Extra check on bank question text (the invented-claim guard). */
   accept?: (text: string) => boolean;
 }
-
-// ============================================================================
-// Lines that are not requirements
-// ============================================================================
 
 const STATES =
   'AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC';
@@ -119,10 +114,6 @@ export function isDescriptiveLine(
   if (title && title.split(' ').length > 1 && text.toLowerCase().includes(title)) return true;
   return false;
 }
-
-// ============================================================================
-// Kinds
-// ============================================================================
 
 const ELIGIBILITY =
   /\b(?:degree|bachelor'?s?|associate'?s|master'?s|diploma|ged|high school|certificat\w*|certified|licen[cs]e[ds]?|belt|clearance|authori[sz]ed to work|work authori[sz]ation|sponsorship|citizen\w*|enrolled|lift(?:ing)? (?:up to )?\d+|pounds|lbs|background check|drug|travel|driver'?s|valid|bilingual|fluent|fluency|language skills|weekends?|evenings?|overnight|saturdays?|sundays?|mornings|years of age|18 or older|transportation to)\b/i;
@@ -378,10 +369,6 @@ export function isQuestionableRequirement(
   const reading = readRequirement(line);
   return reading !== null && reading.kind !== 'eligibility';
 }
-
-// ============================================================================
-// Questions
-// ============================================================================
 
 function lowerFirst(text: string): string {
   // Keep acronyms and names: "SOPs", "KPIs", "Excel".

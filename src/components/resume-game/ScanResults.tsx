@@ -148,7 +148,6 @@ export default function ScanResults({
             </section>
           )}
 
-          {/* Resume length */}
           {signalReport.wordCount > 0 && (
             <div className="rounded-2xl border border-border/35 bg-overlay/30 p-4">
               <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
@@ -278,7 +277,6 @@ export default function ScanResults({
             </section>
           )}
 
-          {/* Sections detected */}
           {hasSections && (
             <div className="rounded-2xl border border-border/35 bg-overlay/30 p-4">
               <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
@@ -297,7 +295,6 @@ export default function ScanResults({
             </div>
           )}
 
-          {/* Skills found */}
           {hasSkills && (
             <div className="rounded-2xl border border-border/35 bg-overlay/30 p-4">
               <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
@@ -372,7 +369,6 @@ export default function ScanResults({
             </p>
           </section>
 
-          {/* Deep Analysis */}
           {hasDeepData && (
             <div className="rounded-2xl border border-border/35 bg-overlay/30 p-4">
               <button
@@ -389,7 +385,6 @@ export default function ScanResults({
               </button>
 
               <div id={deepAnalysisId} hidden={!deepOpen} className="mt-4 space-y-4">
-                {/* Weak words */}
                 {(signalReport.weakWordCount ?? 0) > 0 && (
                   <div className="rounded-xl border border-border/35 bg-overlay/40 p-4">
                     <div className="flex items-center justify-between">
@@ -408,7 +403,6 @@ export default function ScanResults({
                   </div>
                 )}
 
-                {/* Repeated verbs */}
                 {signalReport.repetitiveVerbs && signalReport.repetitiveVerbs.length > 0 && (
                   <div className="rounded-xl border border-border/35 bg-overlay/40 p-4">
                     <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
@@ -426,7 +420,6 @@ export default function ScanResults({
                   </div>
                 )}
 
-                {/* Keyword density */}
                 {signalReport.keywordDensity && signalReport.keywordDensity.length > 0 && (
                   <div className="rounded-xl border border-border/35 bg-overlay/40 p-4">
                     <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">

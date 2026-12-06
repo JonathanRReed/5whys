@@ -224,7 +224,6 @@ export default function CareerDashboard() {
 
       <StoragePanel revision={revision} />
 
-      {/* Quick links */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {TOOL_LINKS.map((tool) => (
           <a
@@ -262,7 +261,6 @@ export default function CareerDashboard() {
 function Summary({ data, onChanged }: { data: CareerDashboardData; onChanged: () => void }) {
   return (
     <div className="space-y-8">
-      {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           <h2 className="text-2xl font-semibold tracking-tight">Where things stand</h2>
@@ -329,7 +327,6 @@ function Summary({ data, onChanged }: { data: CareerDashboardData; onChanged: ()
         onChanged={onChanged}
       />
 
-      {/* Next actions: the steps the tools themselves produced */}
       {data.nextActions.length > 0 && (
         <Card className="border-gold/40 bg-gold/8">
           <CardHeader>
@@ -356,7 +353,6 @@ function Summary({ data, onChanged }: { data: CareerDashboardData; onChanged: ()
         </Card>
       )}
 
-      {/* Recommendations, each a link to the thing it names */}
       {data.recommendations.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2">
           {data.recommendations.map((rec) => (
@@ -461,7 +457,6 @@ function Summary({ data, onChanged }: { data: CareerDashboardData; onChanged: ()
           )}
       </section>
 
-      {/* Skills */}
       {data.resume && data.resume.hardSkills.length > 0 && (
         <Card>
           <CardHeader>
@@ -479,7 +474,6 @@ function Summary({ data, onChanged }: { data: CareerDashboardData; onChanged: ()
         </Card>
       )}
 
-      {/* Saved reflection */}
       {data.reflection?.whyStatement && (
         <Card>
           <CardHeader>
@@ -516,7 +510,6 @@ function Summary({ data, onChanged }: { data: CareerDashboardData; onChanged: ()
         </Card>
       )}
 
-      {/* Recent activity */}
       {data.recentActivity.length > 0 && (
         <Card>
           <CardHeader>

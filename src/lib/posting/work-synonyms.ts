@@ -32,7 +32,6 @@ export interface WorkSynonymGroup {
 }
 
 export const WORK_SYNONYM_GROUPS: readonly WorkSynonymGroup[] = [
-  // Warehouse, freight, and logistics
   {
     id: 'shipment',
     kind: 'thing',
@@ -134,7 +133,6 @@ export const WORK_SYNONYM_GROUPS: readonly WorkSynonymGroup[] = [
     words: ['purchase order', 'purchasing', 'procurement', 'ordering', 'reorder', 'requisition'],
   },
 
-  // Scheduling, staffing, and people
   {
     id: 'schedule',
     kind: 'thing',
@@ -207,7 +205,6 @@ export const WORK_SYNONYM_GROUPS: readonly WorkSynonymGroup[] = [
     words: ['volunteer', 'volunteers', 'volunteer shift'],
   },
 
-  // Customers and service
   {
     id: 'customer',
     kind: 'thing',
@@ -252,7 +249,6 @@ export const WORK_SYNONYM_GROUPS: readonly WorkSynonymGroup[] = [
     words: ['appointment', 'bookings', 'reservation', 'sign-up'],
   },
 
-  // Retail and money
   {
     id: 'cash',
     kind: 'thing',
@@ -324,7 +320,6 @@ export const WORK_SYNONYM_GROUPS: readonly WorkSynonymGroup[] = [
   },
   { id: 'kpi', kind: 'thing', alone: true, words: ['kpi', 'metric', 'scorecard', 'benchmark'] },
 
-  // Office and records
   {
     id: 'report',
     kind: 'thing',
@@ -453,7 +448,6 @@ export const WORK_SYNONYM_GROUPS: readonly WorkSynonymGroup[] = [
     words: ['vendor relations', 'supplier relations', 'vendor returns', 'vendor visits'],
   },
 
-  // Food service
   {
     id: 'food-prep',
     kind: 'action',
@@ -475,7 +469,6 @@ export const WORK_SYNONYM_GROUPS: readonly WorkSynonymGroup[] = [
     words: ['clean', 'sanitize', 'janitorial', 'tidy', 'closing duties'],
   },
 
-  // Campus, nonprofit, and volunteer work
   {
     id: 'event',
     kind: 'thing',
@@ -516,7 +509,6 @@ export const WORK_SYNONYM_GROUPS: readonly WorkSynonymGroup[] = [
     kind: 'action',
     words: ['advise', 'peer advisor', 'resident assistant', 'counsel'],
   },
-  // People a project answers to, in any setting
   {
     id: 'stakeholder',
     kind: 'thing',
@@ -537,7 +529,6 @@ export const WORK_SYNONYM_GROUPS: readonly WorkSynonymGroup[] = [
     words: ['project', 'mission', 'initiative', 'launch'],
   },
 
-  // Teaching
   {
     id: 'curriculum',
     kind: 'thing',
@@ -569,7 +560,6 @@ export const WORK_SYNONYM_GROUPS: readonly WorkSynonymGroup[] = [
     ],
   },
 
-  // Caregiving and health
   {
     id: 'care-plan',
     kind: 'thing',

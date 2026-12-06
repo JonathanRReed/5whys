@@ -541,7 +541,6 @@ export const HARD_SKILLS = [
   'serverless',
   'lambda',
   'cloud functions',
-  // Student and early-career tooling
   'matlab',
   'spss',
   'stata',
@@ -557,7 +556,6 @@ export const HARD_SKILLS = [
   'nvivo',
   'arcgis',
   'autocad',
-  // Operations and supply chain software
   'wms',
   'manhattan wms',
   'smartsheet',
@@ -579,7 +577,6 @@ export const HARD_SKILLS = [
   'unreal engine',
   'quickbooks',
   'bloomberg terminal',
-  // Lab techniques
   'pcr',
   'gel electrophoresis',
   'western blot',
@@ -647,7 +644,6 @@ export const SOFT_SKILLS = [
   'user-centered',
   'design thinking',
   'systems thinking',
-  // Student and early-career strengths
   'event planning',
   'fundraising',
   'tutoring',

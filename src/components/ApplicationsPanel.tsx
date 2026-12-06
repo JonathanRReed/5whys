@@ -500,7 +500,6 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
                       </p>
                     );
                   }
-                  // The next station on this application's desk that is still empty.
                   const next = nextDeskStep(app);
                   return next ? (
                     <p className="mt-2 text-sm text-muted-foreground">

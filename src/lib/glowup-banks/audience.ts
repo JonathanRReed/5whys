@@ -33,7 +33,6 @@ export function audienceForProfile(profile: CareerProfile | null | undefined): A
   return audienceForStage(profile?.stage);
 }
 
-/** Students and early-career visitors share the student examples. */
 export function usesStudentExamples(audience: Audience): boolean {
   return audience === 'student' || audience === 'early-career';
 }

@@ -25,9 +25,7 @@ export interface RehearsalQuestion {
   skillIds: string[];
   /** The bank question, when it came from the bank. */
   questionId?: string;
-  /** What a strong answer shows. */
   strongAnswer?: string;
-  /** One common mistake. */
   commonMistake?: string;
 }
 
@@ -258,10 +256,6 @@ export function planRehearsal(input: RehearsalPlanInput): RehearsalQuestion[] {
   return plan;
 }
 
-// ============================================================================
-// Question text, packet questions, and the review of one answer
-// ============================================================================
-
 /** Words that take "a" although they start with a vowel letter. */
 const A_BEFORE_VOWEL = /^(?:u[nr]i|use|usu|uti|one|once|eu|ewe|ur[aio])/i;
 /** Words that take "an" although they start with a consonant letter. */
@@ -393,7 +387,6 @@ export function selfCheckFor(
 
 export interface AnswerNote {
   id: 'job' | 'example';
-  /** True when the answer has it. */
   found: boolean;
   /** What was found, quoted from the answer, or what to try. */
   text: string;

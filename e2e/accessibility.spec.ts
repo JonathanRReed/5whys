@@ -1,7 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { useStudentProfile, waitForHydration } from './helpers';
 
-/** Start an application and load the sample posting into the editor. */
 async function openSamplePosting(page: Page) {
   await page.goto('/application/');
   await waitForHydration(page);
@@ -123,7 +122,6 @@ test.describe('phone menu', () => {
 
     const menu = page.getByRole('navigation', { name: 'Menu' });
     await menu.getByRole('button', { name: 'Tools' }).focus();
-    // Through the tool links and out into the page.
     for (let step = 0; step < 12; step += 1) {
       await page.keyboard.press('Tab');
       const inside = await page.evaluate(() =>

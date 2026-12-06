@@ -58,10 +58,6 @@ function singleLine(text: string, maxLength: number): string | null {
   return line && line.length <= maxLength ? line : null;
 }
 
-// ============================================================================
-// 1. rewriteBullet
-// ============================================================================
-
 /** Improve a weak resume line without adding a fact. */
 export function rewriteBullet(
   input: RewriteBulletInput,
@@ -119,10 +115,6 @@ export function followUpWhy(
     options
   );
 }
-
-// ============================================================================
-// 3. likelyQuestions
-// ============================================================================
 
 function matchRequirement(claimed: string, requirements: readonly string[]): string | null {
   const key = (text: string) =>
@@ -185,10 +177,6 @@ export function likelyQuestions(
   );
 }
 
-// ============================================================================
-// 4. messageVariants
-// ============================================================================
-
 /** A LinkedIn note, a follow-up email, and an intro-call opener from a letter opener. */
 export function messageVariants(
   input: MessageVariantsInput,
@@ -228,10 +216,6 @@ export function messageVariants(
     options
   );
 }
-
-// ============================================================================
-// 5. translateWording
-// ============================================================================
 
 const MAX_TERMS = 6;
 
@@ -278,10 +262,6 @@ export function translateWording(
     options
   );
 }
-
-// ============================================================================
-// 6. interviewFollowUp
-// ============================================================================
 
 /** One follow-up question an interviewer might ask after the student's answer. */
 export function interviewFollowUp(

@@ -258,7 +258,6 @@ export function looksLikeNoise(text: string): boolean {
   return wordCount(text) < MIN_REQUIREMENT_WORDS && !isShortRequirement(text);
 }
 
-/** A dollar figure, with any shorthand for thousands or millions after it. */
 const DOLLAR_FIGURE = /\$\s?\d[\d,]*(?:\.\d+)?(?:\s*(k|m|mm|b|bn|million|billion|thousand)\b)?/gi;
 
 /** Words that make a figure what the applicant is paid. */

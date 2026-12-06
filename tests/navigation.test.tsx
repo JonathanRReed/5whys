@@ -56,13 +56,11 @@ it('closes open compact tools menu when Escape key is pressed', () => {
   render(<Navigation currentPath="/" />);
   const [compactToolsBtn] = screen.getAllByRole('button', { name: /tools/i });
 
-  // Open compact tools menu
   fireEvent.click(compactToolsBtn);
   expect(compactToolsBtn).toHaveAttribute('aria-expanded', 'true');
   // The tools live only in this menu now, so opening it is what shows the link.
   expect(screen.getAllByRole('link', { name: 'The Resume Game' }).length).toBeGreaterThan(0);
 
-  // Press Escape
   fireEvent.keyDown(window, { key: 'Escape' });
   expect(compactToolsBtn).toHaveAttribute('aria-expanded', 'false');
 });
@@ -71,11 +69,9 @@ it('closes mobile menu when Escape key is pressed', () => {
   render(<Navigation currentPath="/" />);
   const mobileToggle = screen.getByRole('button', { name: 'Toggle navigation' });
 
-  // Open mobile navigation
   fireEvent.click(mobileToggle);
   expect(mobileToggle).toHaveAttribute('aria-expanded', 'true');
 
-  // Press Escape
   fireEvent.keyDown(window, { key: 'Escape' });
   expect(mobileToggle).toHaveAttribute('aria-expanded', 'false');
 });

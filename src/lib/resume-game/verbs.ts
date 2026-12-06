@@ -191,7 +191,6 @@ const NOT_BASE_VERBS = new Set([
 // Base forms of ordinary work verbs that have no past-tense entry above and
 // would not be derived from ACTION_VERBS (they are recognized as written).
 const EXTRA_BASE = [
-  // First jobs: babysitting, yard work, stores, games, and care.
   'babysit',
   'mow',
   'shelve',

@@ -21,7 +21,6 @@ export type ConditionKind =
 
 export interface HiringCondition {
   kind: ConditionKind;
-  /** A short name for the kind of line. */
   label: string;
   /** What this line means and what the visitor can do about it. Short, so it can sit under every line. */
   note: string;

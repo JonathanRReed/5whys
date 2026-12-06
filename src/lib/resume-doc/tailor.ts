@@ -133,7 +133,6 @@ function isWholeHeading(label: string): boolean {
   return DATED.test(label) && /[a-z]{2,}/i.test(label.replace(DATE_WORDS, ''));
 }
 
-/** The role a line is in, by the line's id or the role's own id. */
 export function roleOf(roles: readonly ResumeRole[], lineId: string): ResumeRole | null {
   return (
     roles.find((role) => role.id === lineId || role.bulletIds.includes(lineId)) ??

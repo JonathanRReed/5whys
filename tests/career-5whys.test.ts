@@ -107,7 +107,6 @@ describe('getAnswerNudge', () => {
   });
 
   it('handles multi-space word separation correctly when calculating word count', () => {
-    // 8 words separated by multiple spaces
     const answer = 'One   two   three   four   five   six   seven   eight';
     expect(getAnswerNudge(answer, '')).toBeNull();
 
