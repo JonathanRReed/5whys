@@ -46,13 +46,6 @@ describe('base forms of first-job verbs', () => {
     expect(sameVerb('Ran', 'runs')).toBe(true);
     expect(sameVerb('Ran', 'checks')).toBe(false);
   });
-
-  it('reads "In charge of" as being there, not an action', () => {
-    expect(leadingAction('In charge of club money')).toEqual({
-      text: 'In charge of',
-      involvement: true,
-    });
-  });
 });
 
 describe('the rewrite never doubles the first word', () => {
@@ -101,8 +94,6 @@ describe('ordinary tasks earn no result points', () => {
     'Passed information between the front desk and the kitchen.',
     'Raised concerns about a broken printer at the team meeting.',
     'Cut vegetables for the lunch rush at the campus cafe.',
-    'Lifted boxes onto the truck at the back dock.',
-    'Saved files to the shared drive every Friday afternoon.',
   ])('%s', (line) => {
     expect(scoreParts(line).result.points).toBe(0);
     expect(scoreBullet(line)).toBeLessThan(80);

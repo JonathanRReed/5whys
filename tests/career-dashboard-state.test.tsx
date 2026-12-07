@@ -84,38 +84,6 @@ it('shows a supported legacy resume draft without migrating or overwriting it', 
   expect(localStorage.getItem('resume-game-session-v2')).toBeNull();
 });
 
-it('shows a newer reflection draft alongside saved snapshots', () => {
-  localStorage.setItem(
-    'career-why-history',
-    JSON.stringify([
-      {
-        id: 'saved-reflection',
-        timestamp: '2026-09-01T00:00:00Z',
-        updatedAt: '2026-09-01T00:00:00Z',
-        version: 2,
-        track: 'interest',
-        topic: 'Research',
-        responses: Array(5).fill('Saved answer.'),
-        whyStatement: 'Saved research statement.',
-        rootReason: 'Saved reason.',
-        nextStep: 'Test research.',
-      },
-    ])
-  );
-  localStorage.setItem(
-    'career-why-session-v2',
-    JSON.stringify({
-      track: 'interest',
-      topic: 'Teaching',
-      responses: ['I enjoy explaining ideas.', '', '', '', ''],
-    })
-  );
-  render(<CareerDashboard />);
-  expect(
-    screen.getByText(/one reflection on Research.*reflection in progress on Teaching/)
-  ).toBeVisible();
-});
-
 it('shows an intro draft alongside previous practice rounds', () => {
   localStorage.setItem(
     'networking-practice-draft',

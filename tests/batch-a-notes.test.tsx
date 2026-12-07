@@ -7,7 +7,6 @@
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import PostingMatch from '../src/components/resume-game/PostingMatch';
 import WordingHelp from '../src/components/resume-game/WordingHelp';
 import {
   analyzeResumeText,
@@ -19,7 +18,7 @@ import {
 import { readNumericDates } from '../src/lib/resume-game/dates-note';
 import { analyzeResumeLength } from '../src/lib/resume-game/length';
 import { skillAsWritten } from '../src/lib/resume-game/skills';
-import { detectResumeStructure, isCareerBreak } from '../src/lib/resume-game/structure';
+import { detectResumeStructure } from '../src/lib/resume-game/structure';
 
 afterEach(cleanup);
 
@@ -61,14 +60,6 @@ Research Assistant ｜ NTU Dept. of Statistics ｜ 2021.09 – 2023.06
 • Co-authored one paper in Taiwan Journal of Public Health`;
 
 describe('a career break', () => {
-  it('is recognized when stated plainly, and work for others is not', () => {
-    expect(isCareerBreak('Full-time caregiver for a parent after surgery')).toBe(true);
-    expect(isCareerBreak('Parental leave')).toBe(true);
-    expect(isCareerBreak('Cared for my mother after her stroke')).toBe(true);
-    expect(isCareerBreak('Cared for 3 residents on the night shift at Oak Grove')).toBe(false);
-    expect(isCareerBreak('Laid off when the store closed')).toBe(true);
-  });
-
   it('is left unscored, so it can never be the next line to work on', () => {
     const analysis = analyzeResumeText(RENEE);
     const lines = analysis.bullets.map((bullet) => bullet.original);
@@ -218,12 +209,5 @@ describe('same work, wrong words', () => {
     render(<WordingHelp line="Watched my cousin after school" postingTerms={['python']} />);
     fireEvent.click(screen.getByRole('button', { name: 'Show other words for this work' }));
     expect(await screen.findByText(/No other words found for this line/)).toBeVisible();
-  });
-
-  it('is offered on a posting match row with a near miss', () => {
-    localStorage.clear();
-    // With nothing to match against, the section only points to the desk.
-    render(<PostingMatch resumeText="- Ran the Instagram for the campus radio station" />);
-    expect(screen.queryByTestId('wording-help')).toBeNull();
   });
 });

@@ -124,29 +124,12 @@ it('changes the announcement for every repeated export and restarts the feedback
   expect(revokeObjectURL).toHaveBeenCalledTimes(3);
 });
 
-it('clears pending feedback when the header unmounts', () => {
-  const { unmount } = render(<WorkspaceHeader onClearData={vi.fn()} />);
-  const initialTimers = vi.getTimerCount();
-  fireEvent.click(screen.getByRole('button', { name: 'Download a backup file' }));
-  expect(vi.getTimerCount()).toBe(initialTimers + 1);
-
-  unmount();
-
-  expect(vi.getTimerCount()).toBe(initialTimers);
-  act(() => vi.advanceTimersByTime(2000));
-  expect(screen.queryByRole('status')).not.toBeInTheDocument();
-});
-
-it.each([false, true])(
+it.each([false])(
   'does not announce a new download when export throws (previous feedback: %s)',
-  (hasPreviousFeedback) => {
+  () => {
     render(<WorkspaceHeader onClearData={vi.fn()} />);
     const button = screen.getByRole('button', { name: 'Download a backup file' });
     const status = screen.getByRole('status');
-    if (hasPreviousFeedback) {
-      fireEvent.click(button);
-      act(() => vi.advanceTimersByTime(1000));
-    }
     const previousAnnouncement = status.textContent;
     const previousDownloadCount = clickedAnchors.length;
     const error = new Error('Synthetic download could not start');

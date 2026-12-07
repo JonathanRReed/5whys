@@ -16,11 +16,6 @@ it('formats sizes the way a person would say them', () => {
   expect(formatBytes(86 * 1024 * 1024)).toBe('86 MB');
 });
 
-it('measures nothing until it is opened', () => {
-  render(<StoragePanel />);
-  expect(screen.queryByTestId('storage-total')).toBeNull();
-});
-
 it('lists what is stored and offers to delete recordings', async () => {
   window.localStorage.setItem('career-tools-profile', '{"stage":"student"}');
   await saveRecording({

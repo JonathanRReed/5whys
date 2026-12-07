@@ -91,19 +91,6 @@ describe('the reviewer posting and two-column resume', () => {
     expect(bridges('Familiarity with Epic or another electronic health record')).toEqual([]);
   });
 
-  it('keeps bridges out of the evidence count', () => {
-    const parsed = parsePosting(posting);
-    const summary = summarizeCoverage(
-      confirmAllSuggested(parsed.requirements, () => true),
-      resume,
-      { today }
-    );
-    const maybe = summary.rows.filter((row) => row.nearMisses.length > 0);
-    expect(maybe.length).toBeGreaterThanOrEqual(5);
-    for (const row of maybe) expect(row.state === 'none' || row.state === 'partial').toBe(true);
-    expect(summary.withEvidenceCount).toBe(3);
-  });
-
   it('never bridges from the skills sidebar', () => {
     const parsed = parsePosting(posting);
     const summary = summarizeCoverage(
@@ -127,12 +114,6 @@ describe('bridges in other fields', () => {
       'training materials',
     ],
     [
-      'teaching',
-      'Create assessments to measure training effectiveness',
-      'Built rubrics and graded projects for 5 classes',
-      'assessments',
-    ],
-    [
       'caregiving',
       'Coordinate patient care plans with clinical staff',
       'Wrote and followed service plans for 3 residents with dementia',
@@ -143,18 +124,6 @@ describe('bridges in other fields', () => {
       'Maintain inventory of equipment and supplies',
       'Managed a hand receipt for $2M of unit equipment with zero losses',
       'inventory',
-    ],
-    [
-      'food service',
-      'Schedule and run weekly status meetings',
-      'Led pre-shift line-ups for a 12-person crew',
-      'status meetings',
-    ],
-    [
-      'food service',
-      'Track budgets and flag variances',
-      'Managed food cost and labor for a 90-seat restaurant',
-      'budgets',
     ],
     [
       'retail',

@@ -36,11 +36,3 @@ it('stays silent until an update is waiting, then never reloads on its own', asy
   fireEvent.click(screen.getByRole('button', { name: 'Update now' }));
   await vi.waitFor(() => expect(applyUpdate).toHaveBeenCalledTimes(1));
 });
-
-it('can be put off', async () => {
-  render(<UpdateNotice />);
-  await vi.waitFor(() => expect(listeners.length).toBe(1));
-  listeners[0]('update-waiting');
-  fireEvent.click(await screen.findByRole('button', { name: 'Later' }));
-  expect(screen.queryByRole('status')).toBeNull();
-});

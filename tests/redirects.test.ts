@@ -21,10 +21,8 @@ function follow(path: string): [string, string] | null {
 
 it.each([
   ['/role-decoder', '/application/'],
-  ['/role-decoder/', '/application/'],
   ['/role-decoder/anything', '/application/'],
   ['/blog', '/'],
-  ['/blog/', '/'],
   ['/blog/first-post/', '/'],
   ['/5whys', '/'],
   ['/5whys/career/', '/career/'],

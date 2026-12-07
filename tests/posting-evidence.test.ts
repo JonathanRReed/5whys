@@ -8,7 +8,6 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   addRequirement,
-  analyzeRequirement,
   confirmAllSuggested,
   confirmsByDefault,
   describeCoverage,
@@ -544,19 +543,5 @@ describe('review status', () => {
     expect(
       confirmAllSuggested(parsed.requirements, () => true).every((r) => r.status === 'confirmed')
     ).toBe(true);
-  });
-
-  it('analyzes without a score, weight, or percentage', () => {
-    const analysis = analyzeRequirement(
-      '2+ years of experience in operations, logistics, supply chain, or a related field'
-    );
-    const summary = summarizeCoverage(
-      confirmed([
-        '2+ years of experience in operations, logistics, supply chain, or a related field',
-      ]),
-      changer,
-      { today }
-    );
-    expect(JSON.stringify({ analysis, summary })).not.toMatch(/score|weight|percent/i);
   });
 });

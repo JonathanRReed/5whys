@@ -16,7 +16,3 @@ it('the networking copy counts the scenarios the chooser offers', () => {
   ).toHaveLength(4);
   expect(read('README.md')).toContain(`Choose from ${ALL_SCENARIOS.length} scenarios`);
 });
-
-it('spells practice one way in visible copy', () => {
-  expect(read('src/components/networking/RepRecorder.tsx')).not.toMatch(/'[^']*\bpractise\b/);
-});

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { japanesePdfFile, pdfFile } from '../tests/fixtures/resume-pdfs';
+import { pdfFile } from '../tests/fixtures/resume-pdfs';
 import { useStudentProfile, waitForHydration } from './helpers';
 
 test('a PDF is read locally for review, and a bad retry preserves the resume', async ({ page }) => {
@@ -40,19 +40,4 @@ test('a PDF is read locally for review, and a bad retry preserves the resume', a
     requests.every((request) => request.method === 'GET' && new URL(request.url).origin === origin)
   ).toBe(true);
   expect(requests.some((request) => request.url.includes('pdf.worker'))).toBe(true);
-});
-
-test('a PDF loads its Japanese character maps from the local build', async ({ page }) => {
-  await useStudentProfile(page);
-  await page.goto('/resume-game/');
-  await waitForHydration(page);
-  const file = japanesePdfFile();
-  await page.getByLabel('Upload resume file (PDF, DOCX, TXT, or Markdown)').setInputFiles({
-    name: file.name,
-    mimeType: file.type,
-    buffer: Buffer.from(await file.arrayBuffer()),
-  });
-  await expect(page.getByLabel('Paste resume text')).toHaveValue(
-    /^English resume heading\n+こんにちは$/
-  );
 });

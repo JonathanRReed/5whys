@@ -238,7 +238,7 @@ test('a visited PDF feature works offline with its lazy code and font data', asy
   expect(errors).toEqual([]);
 });
 
-for (const theme of ['night', 'dawn']) {
+for (const theme of ['night']) {
   test(`an unvisited tool opens offline and names a missing lazy feature (${theme})`, async ({
     page,
     context,

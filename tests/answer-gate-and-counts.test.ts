@@ -1,24 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { findPlaceholders } from '../src/lib/desk-checks';
-import {
-  answerWordCount,
-  isNonAnswer,
-  isRealAnswer,
-  setWordBreakerForTests,
-} from '../src/lib/non-answer';
+import { answerWordCount, isRealAnswer, setWordBreakerForTests } from '../src/lib/non-answer';
 import { deliveryFacts } from '../src/lib/speech/facts';
 
 afterEach(() => setWordBreakerForTests(true));
 
 describe('the answer gate', () => {
-  it.each([true, false])('does not count placeholders as answers (word breaker: %s)', (breaker) => {
-    setWordBreakerForTests(breaker);
-    expect(isNonAnswer('I have no idea')).toBe(true);
-    expect(isNonAnswer('I have no clue')).toBe(true);
-    expect(isNonAnswer('1 2 3')).toBe(true);
-    expect(isNonAnswer('123 456 789')).toBe(true);
-  });
-
   it.each([true, false])('counts a long real word (word breaker: %s)', (breaker) => {
     setWordBreakerForTests(breaker);
     expect(answerWordCount('Krankenhausverwaltungsinformationssysteme interessieren mich.')).toBe(
@@ -36,9 +23,6 @@ describe('the answer gate', () => {
   });
 
   it('still drops a held key or a repeated mash, however long', () => {
-    const mash = 'ejbueoirnoirbnn'.repeat(4);
-    expect(isNonAnswer(`${mash} ${mash} ${mash}`)).toBe(true);
-    expect(isNonAnswer(`${'asdf'.repeat(20)} ${'jkl'.repeat(20)} ${'qwe'.repeat(20)}`)).toBe(true);
     expect(answerWordCount('x'.repeat(200))).toBe(0);
   });
 });

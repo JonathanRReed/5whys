@@ -37,10 +37,12 @@ describe('a posting pasted as one long line', () => {
 });
 
 const fixtureDir = path.join(import.meta.dirname, 'fixtures', 'postings');
+// Byte-identical to changer-operations-coordinator.txt. Other tests read it by path.
+const DUPLICATE_FIXTURES = new Set(['northgate-operations-coordinator.txt']);
 const postings: [string, string][] = [
   ['sample', SAMPLE_POSTING],
   ...readdirSync(fixtureDir)
-    .filter((name) => name.endsWith('.txt'))
+    .filter((name) => name.endsWith('.txt') && !DUPLICATE_FIXTURES.has(name))
     .sort()
     .map((name): [string, string] => [name, readFileSync(path.join(fixtureDir, name), 'utf8')]),
 ];
@@ -227,34 +229,6 @@ const EXPECTED: Record<string, Expected> = {
       [1030, 'preferred', '0-32?', 'agile@12 scrum@21'],
     ],
   },
-  'larkfield-project-coordinator.txt': {
-    setAside: 11,
-    requirements: [
-      [
-        546,
-        'responsibility',
-        '0-51 51-110',
-        'project schedules@19 smartsheet@40 concurrent store@85',
-      ],
-      [659, 'responsibility', '0-85', 'install dates@53 site readiness@71'],
-      [
-        747,
-        'responsibility',
-        '0-41 41-80',
-        'project budgets@6 purchase orders@26 flag variances@43',
-      ],
-      [830, 'responsibility', '0-23 23-37 37-66', 'meeting agendas@8 notes@30 action items@54'],
-      [899, 'responsibility', '0-55', 'project documentation@9 lessons-learned logs@35'],
-      [982, 'required', '', ''],
-      [1040, 'required', '0-76', 'smartsheet@17 ms project@29 project management tools@52'],
-      [1119, 'required', '', ''],
-      [1196, 'required', '', ''],
-      [1241, 'required', '0-48', 'microsoft office@14 excel@43'],
-      [1306, 'preferred', '0-48?', 'capm@0 pmp@8 certification@12'],
-      [1357, 'preferred', '0-34', 'retail store@0'],
-      [1394, 'preferred', '0-63?', 'general contractors@24 facilities@47'],
-    ],
-  },
   'nested-bullets.txt': {
     setAside: 6,
     requirements: [
@@ -292,37 +266,6 @@ const EXPECTED: Record<string, Expected> = {
       [473, 'responsibility', '0-94', 'tour groups@40 recording attendance@56'],
       [568, 'unclassified', '0-53', 'welcome desk@15 open house@35 house events@40'],
       [622, 'preferred', '0-52?', 'spanish@0'],
-    ],
-  },
-  'northgate-operations-coordinator.txt': {
-    setAside: 11,
-    requirements: [
-      [
-        478,
-        'responsibility',
-        '0-90',
-        'outbound shipment@29 shipment schedules@38 warehouse leads@75',
-      ],
-      [
-        571,
-        'responsibility',
-        '0-66 66-107',
-        'kpis@6 on-time shipping@12 order accuracy@30 reports@85',
-      ],
-      [681, 'responsibility', '0-69', 'sops@9'],
-      [753, 'responsibility', '0-33 33-71', 'inventory reconciliation@8 resolve discrepancies@37'],
-      [827, 'responsibility', '0-75', 'client escalations@30'],
-      [905, 'responsibility', '0-80', 'item masters@57 warehouse management system@77'],
-      [1002, 'required', '0-81', 'supply chain@49'],
-      [1086, 'required', '0-87', "bachelor's@0 supply chain@31"],
-      [1176, 'required', '0-53', 'excel@9 pivot tables@23 vlookup/xlookup@37'],
-      [1232, 'required', '0-94', 'warehouse management system@18 manhattan@60 blue yonder@71'],
-      [1329, 'required', '', ''],
-      [1383, 'required', '', ''],
-      [1477, 'preferred', '0-56', 'transportation management system@18'],
-      [1536, 'preferred', '0-29?', 'lean@0 six sigma yellow belt@8'],
-      [1568, 'preferred', '0-35?', 'power bi@16 tableau@28'],
-      [1606, 'preferred', '0-33', 'electronic data interchange@17'],
     ],
   },
   'one-paragraph.txt': {

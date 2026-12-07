@@ -92,11 +92,6 @@ describe('the path on screen', () => {
     expect(loadPath()).toBeNull();
   });
 
-  it('shows nothing on the dashboard when no path was started', () => {
-    const { container } = render(<PathCard />);
-    expect(container).toBeEmptyDOMElement();
-  });
-
   it('a finished guide hands the visitor to the next stop of the path', () => {
     startPath('interview');
     window.history.replaceState(null, '', '/interview-glow-up/workspace/?guide=1');

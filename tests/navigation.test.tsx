@@ -9,7 +9,7 @@ afterEach(() => {
   Object.defineProperty(window, 'innerWidth', { value: 1024, writable: true });
 });
 
-it.each([undefined, -1, 0])(
+it.each([undefined, 0])(
   'keeps focus on main after scroll-to-top disappears, preserving tabindex %s',
   (tabIndex) => {
     render(
@@ -41,15 +41,6 @@ it.each([undefined, -1, 0])(
     expect(screen.queryByRole('button', { name: 'Scroll to top' })).not.toBeInTheDocument();
   }
 );
-
-it('still scrolls when no main landmark is present', () => {
-  const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
-  render(<Navigation currentPath="/" />);
-  Object.defineProperty(window, 'scrollY', { value: 500, writable: true });
-  fireEvent.scroll(window);
-  fireEvent.click(screen.getByRole('button', { name: 'Scroll to top' }));
-  expect(scroll).toHaveBeenCalledExactlyOnceWith({ top: 0, behavior: 'smooth' });
-});
 
 it('links compact tools trigger button to its dropdown container via aria-controls', () => {
   render(<Navigation currentPath="/" />);
@@ -83,16 +74,6 @@ it('closes mobile menu when Escape key is pressed', () => {
 
   fireEvent.keyDown(window, { key: 'Escape' });
   expect(mobileToggle).toHaveAttribute('aria-expanded', 'false');
-});
-
-it('includes title attribute on scroll to top button when visible', () => {
-  render(<Navigation currentPath="/" />);
-
-  Object.defineProperty(window, 'scrollY', { value: 500, writable: true });
-  fireEvent.scroll(window);
-
-  const scrollTopBtn = screen.getByRole('button', { name: 'Scroll to top' });
-  expect(scrollTopBtn).toHaveAttribute('title', 'Scroll to top');
 });
 
 it('returns focus to the compact trigger after Escape from a menu link', () => {

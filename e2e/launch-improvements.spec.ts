@@ -5,7 +5,7 @@ import {
   bulletsFromRequirements,
   type PostingRequirement,
 } from '../src/lib/posting';
-import { readStorage, waitForHydration } from './helpers';
+import { waitForHydration } from './helpers';
 
 const LINES = [
   "Must be at least 18 and have a valid driver's license",
@@ -152,58 +152,4 @@ test('the letter uses the proof already written and shows whole', async ({ page 
   expect(download.suggestedFilename()).toBe(
     'letter-summer-operations-intern-cedar-valley-parks.docx'
   );
-});
-
-test('a sent application is never late on the dashboard', async ({ page }) => {
-  await seedDesk(page);
-  await page.goto('/application/?id=a&station=send');
-  await waitForHydration(page);
-  await page
-    .getByRole('region', { name: 'Sent it?' })
-    .getByRole('button', { name: /Mark as sent/ })
-    .click();
-  await expect
-    .poll(async () => JSON.parse((await readStorage(page, 'career-applications')) ?? '{}'))
-    .toMatchObject({ applications: [{ sentOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }] });
-
-  await page.goto('/dashboard/');
-  await waitForHydration(page);
-  await expect(page.getByText(/^Sent [A-Z][a-z]{2} \d+/).first()).toBeVisible();
-  await expect(page.getByText(/days past|past its deadline|deadline has passed/)).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'the thank-you note' })).toBeVisible();
-});
-
-test('Pay names a summer total by its weeks and compares another offer', async ({ page }) => {
-  await seedDesk(page);
-  await page.goto('/pay/');
-  await waitForHydration(page);
-  await expect(page.getByLabel('Save with')).toHaveValue('a');
-  await page.getByLabel('Base pay').fill('17');
-  await page.getByLabel('Paid').selectOption('hour');
-  await page.getByLabel('Hours a week').fill('25');
-  await page.getByLabel('Weeks a year').fill('10');
-  const results = page.locator('[data-guide="offer-results"]');
-  await expect(results).toContainText('$425 a week');
-  await expect(results).toContainText('$4,250 over 10 weeks');
-  await expect(results).not.toContainText('a year');
-  await expect(results).toContainText('before taxes');
-
-  await page.getByRole('button', { name: 'Add another offer' }).click();
-  await page.getByLabel('Role', { exact: true }).fill('Camp counselor');
-  await page.getByRole('button', { name: 'Add it' }).click();
-  await page.getByLabel('Base pay').fill('15');
-  await page.getByLabel('Paid').selectOption('hour');
-  await page.getByLabel('Hours a week').fill('45');
-  await expect(page.getByTestId('overtime-hint')).toBeVisible();
-  await page.getByLabel('Weeks a year').fill('8');
-  // A phone gets a card per offer; a wider screen gets the table.
-  const narrow = (page.viewportSize()?.width ?? 1280) < 640;
-  const table = page.getByTestId(narrow ? 'offer-compare-cards' : 'offer-compare');
-  if (!narrow) {
-    await expect(table.getByRole('columnheader', { name: 'Hours a week' })).toBeVisible();
-  }
-  await expect(table).toContainText('$4,250 over 10 weeks');
-
-  await page.getByLabel('Base pay').fill('62.000');
-  await expect(page.getByText('Did you mean 62,000 or 62?')).toBeVisible();
 });

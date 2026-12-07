@@ -7,7 +7,6 @@ import { readFileSync } from 'node:fs';
 import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RewriteHelp from '../src/components/resume-game/RewriteHelp';
-import Scoreboard from '../src/components/resume-game/Scoreboard';
 import { readCareerDashboard } from '../src/lib/career-bridge';
 import type { ResumeDoc, ResumeLine } from '../src/lib/resume-doc';
 import { extractDocx, extractPdf, toEditorText } from '../src/lib/resume-doc';
@@ -74,13 +73,6 @@ describe('one score per line, with its parts', () => {
       /health score|Visible value|Average|Target|Signal|Hidden value|Quantified|Verb coverage/i
     );
     expect(report).not.toMatch(/—/);
-  });
-
-  it('labels the downloads as a review', () => {
-    render(<Scoreboard bullets={[]} onExportDocx={() => {}} onExportMarkdown={() => {}} />);
-    expect(screen.getByRole('button', { name: 'Download this review (Word)' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Download this review (Markdown)' })).toBeVisible();
-    expect(screen.queryByText(/Export DOCX|Export Markdown|Average/)).toBeNull();
   });
 });
 

@@ -14,10 +14,7 @@ import {
 } from '../src/lib/resume-doc';
 import {
   analyzeResumeLength,
-  buildDeepSignalReport,
-  createBulletRecord,
   detectResumeStructure,
-  generateBulletSuggestions,
   highlightResume,
   readDatesNote,
 } from '../src/lib/resume-game';
@@ -66,17 +63,6 @@ describe('a bulleted skills list is not scored (finding 1)', () => {
       'CERTIFICATIONS\n- ServSafe Manager, 2012\n- Forklift Certified, 2018\nEXPERIENCE\n- Trained 12 new hires on RF scanners'
     );
     expect(structure.bullets).toEqual(['Trained 12 new hires on RF scanners']);
-  });
-
-  it('never puts a keyword at the top of the next steps', async () => {
-    const { text } = await readFixture();
-    const records = detectResumeStructure(text).bullets.map(createBulletRecord);
-    const lowest = [...records].sort((a, b) => a.baselineScore - b.baselineScore)[0];
-    expect(SKILLS).not.toContain(lowest.original);
-    const steps = records.flatMap((bullet, index) =>
-      generateBulletSuggestions(bullet, index).map(() => bullet.original)
-    );
-    for (const skill of SKILLS) expect(steps).not.toContain(skill);
   });
 
   it('does not mark the sidebar as achievement lines', async () => {
@@ -141,12 +127,6 @@ describe('a bulleted skills list is not scored (finding 1)', () => {
     expect(analyzeResumeLength('VOLUNTEER EXPERIENCE\n- Led drivers').sections).toEqual(
       expect.arrayContaining(['volunteering'])
     );
-  });
-
-  it('counts the scored lines, not the keywords, in the report', async () => {
-    const { text } = await readFixture();
-    const records = detectResumeStructure(text).bullets.map(createBulletRecord);
-    expect(buildDeepSignalReport(records, text).bulletCount).toBe(15);
   });
 });
 

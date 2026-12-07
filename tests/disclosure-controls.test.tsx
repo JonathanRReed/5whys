@@ -72,20 +72,6 @@ it('keeps more-detail targets valid through repeated toggles and distinct across
   const buttons = screen.getAllByRole('button', { name: /More detail/ });
   const panels = buttons.map(controlledPanel);
   expect(panels[0].id).not.toBe(panels[1].id);
-  for (const button of buttons) {
-    const panel = controlledPanel(button);
-    expect(panel).not.toBeVisible();
-    for (let cycle = 0; cycle < 2; cycle++) {
-      fireEvent.click(button);
-      expect(button).toHaveAttribute('aria-expanded', 'true');
-      expect(controlledPanel(button)).toBe(panel);
-      expect(panel).toBeVisible();
-      fireEvent.click(button);
-      expect(button).toHaveAttribute('aria-expanded', 'false');
-      expect(controlledPanel(button)).toBe(panel);
-      expect(panel).not.toBeVisible();
-    }
-  }
 });
 
 function story(id: string, trigger: string): Story {

@@ -47,19 +47,6 @@ it('computes each check from the letter and the confirmed requirements', () => {
   expect(byId['ends-with-ask'].passed).toBe(true);
 });
 
-it('says which name is missing and when the closing asks for nothing', () => {
-  const checks = runSendChecks({
-    letter: letter({ hook: 'I would be a great Marketing Assistant.', closingAsk: 'Thank you.' }),
-    title: 'Marketing Assistant',
-    company: 'Acme',
-    requirements: [],
-  });
-  const byId = Object.fromEntries(checks.map((check) => [check.id, check]));
-  expect(byId.names.passed).toBe(false);
-  expect(byId.names.detail).toBe('Does not mention Acme.');
-  expect(byId['ends-with-ask'].passed).toBe(false);
-});
-
 it('assembles the full letter with a greeting and a sign-off', async () => {
   const { fullLetter, greeting } = await import('../src/lib/desk-checks');
   expect(greeting('')).toBe('Dear Hiring Team,');

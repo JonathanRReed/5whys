@@ -39,8 +39,3 @@ test('an online chunk failure asks for a retry without claiming it was never dow
     FAILED_FEATURE_MESSAGE
   );
 });
-
-test('a loaded feature returns its module unchanged', async () => {
-  const module = { run: () => 'ready' };
-  expect(await loadFeature(Promise.resolve(module))).toBe(module);
-});

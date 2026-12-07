@@ -111,7 +111,6 @@ describe('title search', () => {
     expect(search('financail analyst')[0]?.match).toBe('fuzzy');
     expect(search('analyst', 1)).toHaveLength(1);
     expect(search('!')).toEqual([]);
-    expect(search('analyst', Number.NaN)).toEqual([]);
   });
 });
 

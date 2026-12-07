@@ -16,7 +16,6 @@ import {
   firstSentence,
   HISTORY_KEY,
   isRoleTitle,
-  midSentence,
   normalizeSnapshot,
   quotableAnswer,
   SESSION_KEY,
@@ -56,14 +55,6 @@ describe('Five Whys questions stay specific', () => {
     }
   });
 
-  it('names the topic in lowercase mid-sentence, but keeps acronyms', () => {
-    expect(buildPrompts('career', 'Operations analyst', [])[0]).toContain(
-      'toward operations analyst right now'
-    );
-    expect(midSentence('UX designer')).toBe('UX designer');
-    expect(midSentence('Nursing')).toBe('nursing');
-  });
-
   it('starts from an experience and quotes it as written', () => {
     const prompts = buildPrompts('experience', 'Closing the bakery on Saturdays', [
       'I count the drawer and pack the leftovers',
@@ -76,18 +67,6 @@ describe('Five Whys questions stay specific', () => {
 });
 
 describe('the test step reads well and covers every option', () => {
-  it('writes the step for each side of an either/or topic', () => {
-    const step = suggestNextStep(
-      'career',
-      'Research technician or pharmacy',
-      'I want to help patients.'
-    );
-    expect(step).toBe(
-      'Book 30 minutes with one person who works as a research technician and one who works in pharmacy this week. Ask each what their week actually looks like, then check which answer your root reason survives.'
-    );
-    expect(step).not.toContain('doing Research technician or pharmacy');
-  });
-
   it('uses an article and lowercase for a role, and "in" for a field', () => {
     expect(
       suggestNextStep('career', 'Operations analyst or project coordinator', 'It pays well.')

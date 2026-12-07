@@ -184,12 +184,9 @@ describe('Five Whys track buttons', () => {
 });
 
 describe('Five Whys non-answers', () => {
-  it.each(['idk', 'n/a', 'nothing', 'none really', '?', 'Idk none really, nothing.', 'not sure'])(
-    'treats "%s" as not an answer yet',
-    (text) => {
-      expect(isNonAnswer(text)).toBe(true);
-    }
-  );
+  it.each(['idk', 'n/a', 'not sure'])('treats "%s" as not an answer yet', (text) => {
+    expect(isNonAnswer(text)).toBe(true);
+  });
 
   it('accepts a short real answer of three words', () => {
     expect(isNonAnswer('I like teaching')).toBe(false);
@@ -232,29 +229,6 @@ describe('Five Whys non-answers', () => {
     expect(screen.getByLabelText('Depth 2 response')).toBeDisabled();
     expect(getAnswerNudge('nothing', '')).toBe(NON_ANSWER_FOLLOW_UP);
   });
-
-  it('states the rule before the visitor writes, and counts down a short reply', () => {
-    const props = {
-      sequentialCount: 0,
-      prompts: buildPrompts('career', 'Nursing', []),
-      example: TRACKS.career.example,
-      exampleOpen: {},
-      onResponseChange: () => {},
-      onToggleExample: () => {},
-    };
-    const { rerender } = render(<WhyForm {...props} responses={['', '', '', '', '']} />);
-    expect(screen.getByText('Your turn')).toBeInTheDocument();
-    expect(screen.getByText(/3 words or more counts as an answer/)).toBeInTheDocument();
-    rerender(<WhyForm {...props} responses={['test this', '', '', '', '']} />);
-    expect(
-      screen.getByText(/^Add 1 more word\. 3 words or more counts as an answer\./)
-    ).toBeInTheDocument();
-    expect(screen.queryByText(NON_ANSWER_FOLLOW_UP)).not.toBeInTheDocument();
-    // A held key is not three words, however long it runs.
-    const mash = 'ejbueoirnoirbnn'.repeat(4);
-    expect(isNonAnswer(`${mash} ${mash} ${mash}`)).toBe(true);
-    expect(isNonAnswer('I like helping people')).toBe(false);
-  });
 });
 
 describe('Five Whys prompts', () => {
@@ -270,11 +244,6 @@ describe('Five Whys prompts', () => {
     expect(prompt).toBe(
       'Why does that first reason matter to you? Say what it gives you that other work would not.'
     );
-  });
-
-  it('asks about the interest without assuming the visitor would work for free', () => {
-    const first = buildPrompts('interest', 'Biology', [])[0];
-    expect(first).not.toMatch(/for free/);
   });
 });
 

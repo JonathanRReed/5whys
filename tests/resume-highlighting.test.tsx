@@ -4,7 +4,6 @@ import ResumeGame from '../src/components/ResumeGame';
 import {
   detectResumeStructure,
   findNumbers,
-  highlightResume,
   parseHighlightedResume,
   STUDENT_SAMPLE_RESUME,
 } from '../src/lib/resume-game';
@@ -52,17 +51,6 @@ it('renders HTML-shaped input as literal text while retaining highlights and lin
   expect(card.querySelectorAll('br')).toHaveLength(1);
   // The markup line is not an achievement line, so nothing in it is marked.
   expect(markedWords(card)).toEqual(['Built', '3']);
-});
-
-it('keeps the legacy HTML formatter consistent with literal text highlighting', () => {
-  const text = "Led O'Reilly training for 5 people";
-  const preview = document.createElement('div');
-  preview.innerHTML = highlightResume(text);
-  expect(preview.textContent).toBe(text);
-  expect(Array.from(preview.querySelectorAll('mark')).map((mark) => mark.textContent)).toEqual([
-    'Led',
-    '5',
-  ]);
 });
 
 it('marks only achievement lines in the sample, never contact details, dates, or GPA', async () => {

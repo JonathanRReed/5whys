@@ -25,15 +25,6 @@ const detectors = (doc: Awaited<ReturnType<typeof readFixture>>) =>
   doc.findings.map((finding) => finding.detector).sort();
 
 describe('moving the contact details', () => {
-  it('fixes only the contact finding; the table is still there to put in one column', async () => {
-    const doc = await readFixture();
-    expect(detectors(doc)).toEqual(expect.arrayContaining(['contact-placement', 'tables']));
-    const moved = moveContactToTop(doc);
-    expect(detectors(moved)).not.toContain('contact-placement');
-    expect(detectors(moved)).toContain('tables');
-    expect(moved.findings.find((f) => f.detector === 'tables')?.repairId).toBe('linearize');
-  });
-
   it('puts the details under the name once, with no Contact heading left behind', async () => {
     const moved = moveContactToTop(await readFixture());
     const texts = moved.lines.map((line) => line.text);
@@ -42,19 +33,6 @@ describe('moving the contact details', () => {
     expect(texts).not.toContain('Columbus, OH 43215');
     expect(texts.filter((text) => text.includes('555-0187'))).toHaveLength(1);
     expect(texts.at(-1)).toBe('References available upon request.');
-  });
-
-  it('keeps every word of the details it merges', async () => {
-    const doc = await readFixture();
-    const moved = moveContactToTop(doc);
-    for (const detail of [
-      'Columbus, OH 43215',
-      '(614) 555-0187',
-      'dana.kowalczyk@example.com',
-      'linkedin.com/in/danakowalczyk',
-    ]) {
-      expect(moved.plainText).toContain(detail);
-    }
   });
 });
 

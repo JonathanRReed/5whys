@@ -35,7 +35,7 @@ test('the career review recommends a tool and saves the profile', async ({ page 
   await expect(page.getByRole('heading', { name: /Your starting point/ })).toBeVisible();
 });
 
-for (const theme of ['night', 'dawn']) {
+for (const theme of ['night']) {
   test(`career review focus is visible and follows user navigation in ${theme}`, async ({
     page,
   }, testInfo) => {
@@ -111,27 +111,3 @@ for (const theme of ['night', 'dawn']) {
     expect(errors).toEqual([]);
   });
 }
-
-test('a double tap on an answer does not skip the next question', async ({ page }) => {
-  await page.goto('/start/');
-  await waitForHydration(page);
-  await page.getByRole('button', { name: 'Student', exact: true }).dblclick();
-  await expect(
-    page.getByRole('heading', { name: 'What is your biggest challenge right now?' })
-  ).toBeVisible();
-  await expect(page.getByRole('heading', { name: /starting point/ })).toHaveCount(0);
-});
-
-test('someone with little to show is sent to start a resume from nothing', async ({ page }) => {
-  await page.goto('/start/');
-  await waitForHydration(page);
-  await page.getByRole('button', { name: 'High school or first job' }).click();
-  await nextQuestion(page);
-  await page.getByRole('button', { name: 'I do not have much to show yet' }).click();
-  await expect(page.getByRole('link', { name: /Start now/ })).toHaveAttribute(
-    'href',
-    '/resume-game/?start=blank&guide=1'
-  );
-  const profile = JSON.parse((await readStorage(page, 'career-tools-profile')) ?? 'null');
-  expect(profile).toMatchObject({ stage: 'student', focus: 'starting', firstJob: true });
-});

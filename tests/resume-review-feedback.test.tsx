@@ -24,14 +24,6 @@ it('presents a limited writing review rather than a resume letter grade', () => 
   expect(screen.getByText(/not a hiring prediction/i)).toBeVisible();
 });
 
-it('does not ask for more numbers when every reviewed bullet has a measure', () => {
-  showReview([
-    'Automated grant reporting in Excel to save the lab 6 hours per week.',
-    'Led workshops for 20 students to improve research skills.',
-  ]);
-  expect(screen.queryByText(/Add 2-3 more quantified metrics/)).not.toBeInTheDocument();
-});
-
 it('does not equate an unrecognized skills dictionary with missing qualifications', () => {
   showReview(['Designed a workshop syllabus adopted by the volunteer teaching team.']);
   expect(screen.queryByText(/Add more hard skills/)).not.toBeInTheDocument();

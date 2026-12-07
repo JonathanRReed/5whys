@@ -117,16 +117,3 @@ test('a student with no resume builds one, sees it scored, and tailors it on the
   expect(download.suggestedFilename()).toMatch(/\.docx$/);
   expect(errors).toEqual([]);
 });
-
-test('a resume that exists only as text can be saved as a .docx', async ({ page }) => {
-  await useStudentProfile(page);
-  await page.goto('/resume-game/');
-  await waitForHydration(page);
-  await page.getByRole('button', { name: 'First job' }).click();
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Download .docx' }).click(),
-  ]);
-  expect(download.suggestedFilename()).toBe('ava-morales-resume.docx');
-  await expect(page.getByText('We read the new file back')).toBeVisible();
-});

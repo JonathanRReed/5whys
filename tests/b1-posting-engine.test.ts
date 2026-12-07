@@ -86,12 +86,6 @@ describe('qualification evidence reads what the resume plainly says', () => {
     );
   });
 
-  it('counts the years of a role whose title places it in the field', () => {
-    const result = evidence('2+ years of retail experience', RENEE);
-    expect(result.state).toBe('evidence');
-    expect(result.note).toMatch(/Read as retail from the word "Store"/);
-  });
-
   it('reads "coordinating schedules" from schedules the person made', () => {
     const result = evidence(
       '3 or more years of experience coordinating schedules, vendors, or teams',

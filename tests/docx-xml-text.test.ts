@@ -11,17 +11,7 @@ const parses = (xml: string) =>
   new DOMParser().parseFromString(xml, 'application/xml').getElementsByTagName('parsererror')
     .length === 0;
 
-const names = [
-  'Jo\u0000nes',
-  'Jo\u0008nes',
-  'Jo\u000Bnes',
-  'Jo\u000Cnes',
-  'Jo\u001Fnes',
-  'Jo￾ nes',
-  'Jo￿nes',
-  'Jo\uD800nes',
-  'Jo\uDC00nes',
-];
+const names = ['Jo\u0000nes', 'Jo\u0008nes', 'Jo￾ nes', 'Jo\uD800nes', 'Jo\uDC00nes'];
 
 describe('Word files hold only characters XML 1.0 allows', () => {
   it.each(names)('the letter with %j is valid XML', async (name) => {

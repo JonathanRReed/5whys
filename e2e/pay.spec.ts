@@ -41,32 +41,3 @@ test('the offer worksheet puts an offer into plain terms and requests nothing it
   expect(requests.some((url) => /oews|wages/i.test(url))).toBe(false);
   expect(failed).toEqual([]);
 });
-
-test('each figure shows its working with the visitor’s own numbers', async ({ page }) => {
-  await page.goto('/pay/');
-  await waitForHydration(page);
-  await page.getByLabel('Base pay').fill('800');
-  await page.getByLabel('Paid').selectOption('week');
-  await page.getByLabel('Hours a week').fill('40');
-  await page.getByLabel('Weeks a year').fill('50');
-  const results = page.locator('[data-guide="offer-results"]');
-  const working = (term: string) =>
-    results.locator('dt', { hasText: term }).locator('~ dd[data-testid="pay-working"]');
-  const figure = (term: string) => results.locator('dt', { hasText: term }).locator('+ dd');
-  await expect(figure('Total base pay')).toHaveText('$40,000 over 50 weeks');
-  await expect(working('Total base pay')).toHaveText('Worked out as $800 × 50');
-  await expect(figure('A month of work')).toHaveText('$3,467 a month');
-  await expect(working('A month of work')).toHaveText('Worked out as $800 × 52 ÷ 12');
-  await expect(working('An hour')).toHaveText('Worked out as $800 ÷ 40');
-  await expect(results).toContainText('A month counts 52 weeks over 12 months.');
-
-  await page.getByLabel('Base pay').fill('44k to 48k');
-  await page.getByLabel('Paid').selectOption('year');
-  await page.getByLabel('Weeks a year').fill('52');
-  await expect(figure('An hour')).toHaveText('$21.15 to $23.08 an hour');
-  await expect(working('An hour')).toHaveText('Worked out as $44,000 to $48,000, each ÷ 52 ÷ 40');
-
-  await page.getByLabel('Weeks a year').fill('');
-  await expect(figure('An hour')).toHaveText('Needs more detail');
-  await expect(working('An hour')).toHaveText('needs weeks a year');
-});

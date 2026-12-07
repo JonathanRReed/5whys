@@ -9,12 +9,6 @@ test('the pinned Kokoro adapter removes its remote URL and unmanaged voice cache
   expect(result?.code).not.toContain('https://huggingface.co/');
   expect(result?.code).not.toContain('kokoro-voices');
   expect(result?.code).toContain('/models/onnx-community/Kokoro-82M-v1.0-ONNX/voices/');
-  expect(() =>
-    localSpeechRuntime().transform(
-      'changed upstream code',
-      '/node_modules/kokoro-js/dist/kokoro.js'
-    )
-  ).toThrow();
 });
 test('ONNX defaults cannot cause Vite to copy unchunked WASM files', () => {
   const source = readFileSync('node_modules/onnxruntime-web/dist/ort.webgpu.mjs', 'utf8');

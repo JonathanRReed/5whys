@@ -17,7 +17,6 @@ vi.mock('../src/lib/speech', () => ({
 }));
 
 import RepRecorder from '../src/components/networking/RepRecorder';
-import SessionHistory from '../src/components/networking/SessionHistory';
 import { useNetworkingPractice } from '../src/components/networking/useNetworkingPractice';
 import { type TimerState, timerAt, useTimer } from '../src/components/networking/useTimer';
 
@@ -164,21 +163,5 @@ describe('rep recorder', () => {
     });
     expect(saveRecording).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole('button', { name: 'Kept on this device' })).toBeDisabled();
-  });
-});
-
-describe('networking copy matches the controls', () => {
-  it('names the real save button and uses sentence case', () => {
-    render(
-      <SessionHistory
-        sessions={[]}
-        onExport={() => {}}
-        onClearHistory={() => {}}
-        onRemoveSession={() => {}}
-      />
-    );
-    expect(screen.getByRole('heading', { name: 'Recent sessions' })).toBeInTheDocument();
-    expect(screen.getByText('Save this rep')).toBeInTheDocument();
-    expect(screen.queryByText('Save Session')).not.toBeInTheDocument();
   });
 });

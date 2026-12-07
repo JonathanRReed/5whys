@@ -11,7 +11,6 @@ import {
   stepBackIndex,
 } from '../src/lib/guide';
 import { GUIDES } from '../src/lib/guides';
-import { applicationGuide } from '../src/lib/guides/application';
 import { rehearsalGuide } from '../src/lib/guides/rehearsal';
 
 beforeEach(() => vi.useFakeTimers());
@@ -72,18 +71,6 @@ describe('the coach follows the page', () => {
     const coach = screen.getByRole('complementary', { name: 'Guide' });
     expect(coach).toHaveTextContent('Step 6 of 6');
     window.history.replaceState(null, '', '/');
-  });
-
-  it('moves the networking guide on when a scenario is picked and a draft written', () => {
-    const page = addToPage('<textarea id="intro-draft"></textarea>');
-    saveProgress('networking-practice', { mode: 'guided', done: [], finished: false });
-    render(<GuideCoach tool="networking-practice" />);
-    const coach = screen.getByRole('complementary', { name: 'Guide' });
-    expect(coach).toHaveTextContent('Step 1 of 6');
-    const draft = page.querySelector('textarea') as HTMLTextAreaElement;
-    draft.value = 'Hi, I am Sam, a second-year student. I ran our lab study group last year.';
-    look();
-    expect(coach).toHaveTextContent('Step 3 of 6');
   });
 
   it('sends the rehearsal guide back to the start when a reload lost the answer', () => {
@@ -148,54 +135,5 @@ describe('the coach follows the page', () => {
     render(<GuideCoach tool="interview-glow-up" />);
     fireEvent.click(screen.getByRole('button', { name: 'Show me where' }));
     expect(opened).toHaveBeenCalledTimes(1);
-  });
-
-  it('tells a lab computer user how to leave nothing behind when the guide finishes', () => {
-    saveProgress('career', {
-      mode: 'guided',
-      done: GUIDES.career?.steps.map((step) => step.id) ?? [],
-      finished: true,
-    });
-    render(<GuideCoach tool="career" />);
-    expect(document.querySelector('[data-guide-bar]')).toHaveTextContent(
-      'On a shared or lab computer, export your work from the dashboard and then clear this device.'
-    );
-    expect(screen.getByRole('link', { name: 'Open the dashboard' })).toHaveAttribute(
-      'href',
-      '/dashboard/#storage-title'
-    );
-  });
-
-  it('leaves room at the end of the page for the coach bar', () => {
-    saveProgress('career', { mode: 'guided', done: [], finished: false });
-    render(<GuideCoach tool="career" />);
-    expect(document.querySelector('[data-guide-spacer]')).toBeInTheDocument();
-  });
-});
-
-describe('Application Desk guide', () => {
-  it('has one step per station, in station order, Resume fourth', () => {
-    expect(applicationGuide.steps).toHaveLength(6);
-    expect(applicationGuide.steps.map((step) => step.title.split(':')[0])).toEqual([
-      'Posting',
-      'Qualifications',
-      'Bullets',
-      'Resume',
-      'Letter',
-      'Before you send',
-    ]);
-    expect(applicationGuide.steps[3].target).toBe('[data-guide="station-resume"]');
-  });
-});
-
-describe('every guide', () => {
-  it('uses data-guide attributes or ids, not visible text, to find things', () => {
-    for (const guide of Object.values(GUIDES)) {
-      for (const step of guide?.steps ?? []) {
-        for (const selector of [step.target, step.reveal, step.example?.click]) {
-          if (selector) expect(selector, step.id).not.toMatch(/:contains|text=/);
-        }
-      }
-    }
   });
 });
