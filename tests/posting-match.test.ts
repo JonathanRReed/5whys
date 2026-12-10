@@ -94,11 +94,11 @@ describe('generic words are never requirements or matches', () => {
 });
 
 describe('skill bank aliases', () => {
-  it('lets a skill name be shown by any of its tools', () => {
-    expect(evidenceTexts('Experience with JavaScript', 'Built a budgeting app in React')).toEqual([
-      'React',
-    ]);
-    expect(evidenceTexts('Knowledge of Python', 'Cleaned data with pandas')).toEqual(['pandas']);
+  it('keeps named languages separate from their libraries and frameworks', () => {
+    expect(evidenceTexts('Experience with JavaScript', 'Built a budgeting app in React')).toEqual(
+      []
+    );
+    expect(evidenceTexts('Knowledge of Python', 'Cleaned data with pandas')).toEqual([]);
   });
 
   it('does not let one tool stand in for another', () => {
@@ -206,10 +206,9 @@ describe('match offsets', () => {
     );
   });
 
-  it('reports found and missing terms separately', () => {
+  it('reports the missing languages without crediting the purpose of the work', () => {
     const evidence = findRequirementEvidence('Python or R for data analysis', resume);
-    expect(evidence.foundTerms.map((t) => t.key)).toEqual(['data analysis']);
-    // R is a language named in a programming context, so it is asked for too.
+    expect(evidence.foundTerms).toEqual([]);
     expect(evidence.missingTerms.map((t) => t.key)).toEqual(['python', 'r']);
   });
 });

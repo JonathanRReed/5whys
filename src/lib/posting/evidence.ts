@@ -17,13 +17,13 @@
 import { synonymsOf } from './aliases';
 import { fieldOf, fieldSignIn } from './field-signs';
 import {
+  alternativeJoins,
   type EvidenceExcerpt,
   extractTermsWithClauses,
   findTermMatches,
   findVariant,
   groupIntoExcerpts,
   isStopWord,
-  offersAlternatives,
   type RequirementTerm,
   type TermOptions,
   tokenize,
@@ -432,6 +432,69 @@ function clauseLabel(text: string, span: SourceSpan): string {
     .trim();
 }
 
+/** The options around "or", without the preceding duty or trailing purpose. */
+function choiceTerms(text: string, span: SourceSpan, terms: RequirementTerm[]): RequirementTerm[] {
+  const clause = text.slice(span.start, span.end);
+  const joins = [...alternativeJoins(clause)];
+  if (joins.length === 0) return [];
+  const first = span.start + joins[0].index;
+  const last = span.start + joins[joins.length - 1].index;
+  let start = span.start;
+  let end = span.end;
+  for (const cue of clause.matchAll(/\b(?:for|to|using|with|in|on|by|across|within)\b/gi)) {
+    const at = span.start + cue.index;
+    if (terms.some((t) => t.span.start < at && at < t.span.end)) continue;
+    if (at < first) start = at + cue[0].length;
+    if (at > last) {
+      end = at;
+      break;
+    }
+  }
+  // A parenthesis after a complete option describes it ("R (data analysis)").
+  const annotation = text.indexOf('(', last);
+  if (
+    annotation >= 0 &&
+    annotation < end &&
+    terms.some((t) => t.span.start > last && t.span.end <= annotation)
+  ) {
+    end = annotation;
+  }
+  const choices = terms.filter((t) => t.span.start >= start && t.span.end <= end);
+  // "Python or R scripting": the shared activity is part of the option it follows.
+  return choices.filter(
+    (term, index) =>
+      term.shape !== 'word' ||
+      choices[index - 1]?.shape !== 'named' ||
+      !/^[\s-]*$/.test(text.slice(choices[index - 1].span.end, term.span.start))
+  );
+}
+
+/** Groups named asks joined by "and", keeping each local "or" list together. */
+function namedAsks(
+  text: string,
+  span: SourceSpan,
+  terms: RequirementTerm[],
+  named: RequirementTerm[]
+): RequirementAsk[] {
+  const spans: SourceSpan[] = [];
+  let start = span.start;
+  for (const join of text.slice(span.start, span.end).matchAll(/\band\b(?!\s*\/\s*or\b)/gi)) {
+    const at = span.start + join.index;
+    if (terms.some((t) => t.span.start < at && at < t.span.end)) continue;
+    spans.push({ start, end: at });
+    start = at + join[0].length;
+  }
+  spans.push({ start, end: span.end });
+  return spans.flatMap((part) => {
+    const options = choiceTerms(text, part, terms);
+    if (options.length > 0)
+      return [{ label: orList(options.map((t) => t.label)), terms: options, alternatives: true }];
+    return named
+      .filter((t) => t.span.start >= part.start && t.span.end <= part.end)
+      .map((t) => ({ label: t.label, terms: [t], alternatives: true }));
+  });
+}
+
 /** Reads one requirement: its kind, terms, weak words, and the separate things it asks for. */
 export function analyzeRequirement(
   requirementText: string,
@@ -447,9 +510,11 @@ export function analyzeRequirement(
   const cues = findCues(text);
   const negated = Boolean(cues.negated) && !cues.required && !cues.preferred;
   // A capitalized name ("Bellmont") does not make "Must be a current Bellmont student" checkable; a tool would.
-  const tools = named.filter((t) => t.source !== 'phrase' || /^[A-Z][A-Z&]{1,5}s?$/.test(t.label));
+  const explicitTools = named.filter(
+    (t) => t.source !== 'phrase' || /^[A-Z][A-Z&]{1,5}s?$/.test(t.label)
+  );
   const enrollment = ENROLLMENT.test(text);
-  const eligibility = !enrollment && ELIGIBILITY.test(text.trim()) && tools.length === 0;
+  const eligibility = !enrollment && ELIGIBILITY.test(text.trim()) && explicitTools.length === 0;
   if (negated || eligibility) {
     return { kind: 'task', terms: [], weakTerms, asks: [], acceptsEquivalent };
   }
@@ -542,47 +607,53 @@ export function analyzeRequirement(
     (c) => !named.some((n) => n.span.start < c.span.end && c.span.start < n.span.end)
   );
   if ((named.length > 0 || categories.length > 0) && !isDuty(text)) {
-    const examples = EXAMPLES.test(text);
-    const alternatives = offersAlternatives(text);
+    const example = text.match(EXAMPLES);
+    const examples =
+      example?.index !== undefined &&
+      !/\band\b/i.test(text.slice(0, example.index)) &&
+      alternativeJoins(text).next().done;
     // Examples name kinds of one thing, so only the tools and the category
-    // count. Peers joined by "or" ("healthcare billing or HIPAA") are all
-    // alternatives. Tools joined by "and" are each asked for.
-    // "Lean or Six Sigma training": "training" belongs to each name in the
-    // list, so "Trained new hires" does not show it. A plain word right after
-    // a named term is that term's head noun, not one more alternative.
-    const headNoun = (t: RequirementTerm) =>
-      t.shape === 'word' &&
-      named.some(
-        (n) => n.span.end <= t.span.start && /^[\s-]*$/.test(text.slice(n.span.end, t.span.start))
-      );
-    const toolTerms = (
-      examples
-        ? [...named, ...categories]
-        : alternatives
-          ? [
-              ...terms.filter(
-                (t) => !categories.some((c) => overlapsSpan(c.span, t.span)) && !headNoun(t)
-              ),
-              ...categories,
-            ]
-          : [...named, ...categories]
-    ).sort((a, b) => a.span.start - b.span.start);
-    const asks =
-      examples || alternatives || toolTerms.length === 1
-        ? [{ label: orList(toolTerms.map((t) => t.label)), terms: toolTerms, alternatives: true }]
-        : toolTerms.map((t) => ({ label: t.label, terms: [t], alternatives: true }));
-    return { kind: 'tool', terms: toolTerms, weakTerms, asks, acceptsEquivalent };
+    // count. Peers joined by "or" ("healthcare billing or HIPAA") can both
+    // count, within that list.
+    const tools = [...named, ...categories].sort((a, b) => a.span.start - b.span.start);
+    const candidates = [
+      ...terms.filter((t) => !categories.some((c) => overlapsSpan(c.span, t.span))),
+      ...categories,
+    ].sort((a, b) => a.span.start - b.span.start);
+    const span = { start: 0, end: text.length };
+    const asks = examples
+      ? [{ label: orList(tools.map((t) => t.label)), terms: tools, alternatives: true }]
+      : namedAsks(text, span, candidates, tools);
+    return {
+      kind: 'tool',
+      terms: asks.flatMap((ask) => ask.terms),
+      weakTerms,
+      asks,
+      acceptsEquivalent,
+    };
   }
 
+  const asks = clauses.flatMap((clause) => {
+    const names = clause.terms.filter((t) => t.shape === 'named');
+    if (
+      names.length > 0 &&
+      (clause.alternatives || /\band\b/i.test(text.slice(clause.span.start, clause.span.end)))
+    ) {
+      return namedAsks(text, clause.span, clause.terms, names);
+    }
+    return [
+      {
+        label: clauseLabel(text, clause.span),
+        terms: clause.terms,
+        alternatives: clause.alternatives,
+      },
+    ];
+  });
   return {
     kind: 'task',
-    terms,
+    terms: asks.flatMap((ask) => ask.terms),
     weakTerms,
-    asks: clauses.map((clause) => ({
-      label: clauseLabel(text, clause.span),
-      terms: clause.terms,
-      alternatives: clause.alternatives,
-    })),
+    asks,
     acceptsEquivalent,
   };
 }
@@ -606,10 +677,7 @@ function lineShows(ask: RequirementAsk, excerpt: EvidenceExcerpt): boolean {
   const hits = [...new Set(excerpt.matches.map((m) => m.termKey))]
     .map((key) => byKey.get(key))
     .filter((t): t is RequirementTerm => Boolean(t));
-  // An ask that names a tool is not shown by the rest of its words: "Prepared
-  // weekly sales reports using spreadsheets" does the reporting, but it does
-  // not show Excel. Unless the ask offers its tools as alternatives, one of
-  // the named ones has to be in the line.
+  // Describing the work cannot stand in for a named tool in a duty.
   const namesTool = ask.terms.some((t) => t.shape === 'named');
   if (namesTool && !ask.alternatives && !hits.some((t) => t.shape === 'named')) return false;
   if (hits.some((t) => t.shape !== 'word')) return true;
@@ -860,7 +928,19 @@ export function findRequirementEvidence(
   documentText: string,
   options: EvidenceOptions = {}
 ): RequirementEvidence {
-  const analysis = analyzeRequirement(requirementText, options);
+  return matchRequirementEvidence(
+    analyzeRequirement(requirementText, options),
+    documentText,
+    options
+  );
+}
+
+/** Checks already parsed asks, for callers comparing the same requirement with several lines. */
+export function matchRequirementEvidence(
+  analysis: RequirementAnalysis,
+  documentText: string,
+  options: EvidenceOptions = {}
+): RequirementEvidence {
   if (analysis.years) {
     return yearsEvidence(
       analysis as RequirementAnalysis & { years: YearsAsk },

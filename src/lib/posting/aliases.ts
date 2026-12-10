@@ -6,8 +6,8 @@
  */
 
 /**
- * Keywords that name a skill broadly. When a requirement uses one, any
- * keyword of that skill counts as evidence: "Python" is shown by "pandas".
+ * Keywords that name a skill broadly. When a requirement uses one, other
+ * keywords can count as evidence: "databases" is shown by "PostgreSQL".
  * A narrow keyword ("Tableau") is only shown by itself and its synonyms.
  * Only tool skills are read this way when looking for evidence (see
  * TOOL_SKILLS in match.ts): a soft or domain umbrella ("leadership" shown by
@@ -15,9 +15,6 @@
  * are kept for reference but no longer widen a match.
  */
 export const UMBRELLA_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
-  python: ['python'],
-  javascript: ['javascript', 'js'],
-  java: ['java'],
   sql: ['sql', 'database', 'databases'],
   cloud: ['cloud'],
   ml: ['machine learning', 'ml', 'ai'],

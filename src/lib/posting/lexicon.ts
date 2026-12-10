@@ -88,6 +88,7 @@ export const WEAK_NOUNS: ReadonlySet<string> = new Set([
   'needs',
   'information',
   'data',
+  'analysis',
   'office',
   'site',
   'sites',
