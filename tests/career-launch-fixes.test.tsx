@@ -98,6 +98,14 @@ describe('Five Whys snapshots', () => {
     expect(storedHistory()).toHaveLength(1);
   });
 
+  it('clears an older archive with a snapshot missing its ID and timestamp', async () => {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify([{ topic: 'Library work' }]));
+    render(<Career5Whys />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear history' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the snapshot?' }));
+    expect(storedHistory()).toEqual([]);
+  });
+
   it('keeps a history longer than 12 when the saved limit is 24', async () => {
     const entries = Array.from({ length: 16 }, (_, index) => snapshot(index));
     localStorage.setItem(HISTORY_KEY, JSON.stringify(entries));

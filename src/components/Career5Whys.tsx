@@ -304,10 +304,7 @@ export default function Career5Whys({
   const handleClearHistory = () => {
     const latest = readHistoryForChange();
     if (!latest?.length) return;
-    if (
-      latest.length !== history.length ||
-      latest.some((entry, i) => !sameSnapshot(entry, history[i]))
-    ) {
+    if (latest.length !== history.length) {
       setHistory(latest);
       setHistoryError({
         location: 'history',
