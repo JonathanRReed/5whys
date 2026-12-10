@@ -75,7 +75,7 @@ export default function PracticeTimer({
         >
           <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" aria-hidden="true">
             <g transform="rotate(-90 50 50)" fill="none">
-              <circle cx="50" cy="50" r={RADIUS} strokeWidth="4" className="stroke-border/50" />
+              <circle cx="50" cy="50" r={RADIUS} strokeWidth="4" className="stroke-border" />
               <circle
                 cx="50"
                 cy="50"
@@ -140,9 +140,9 @@ export default function PracticeTimer({
                     />
                     <span
                       className={cn(
-                        'inline-flex min-h-11 min-w-12 items-center justify-center rounded-lg border border-border/60 px-3 text-sm text-muted-foreground transition-colors',
+                        'inline-flex min-h-11 min-w-12 items-center justify-center rounded-lg border border-border px-3 text-sm text-muted-foreground transition-colors',
                         'peer-hover:border-border peer-hover:text-foreground',
-                        'peer-checked:border-primary/70 peer-checked:bg-primary/15 peer-checked:text-foreground',
+                        'peer-checked:border-iris peer-checked:bg-iris/15 peer-checked:text-foreground',
                         'peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:opacity-70'
                       )}
                     >
@@ -165,7 +165,7 @@ export default function PracticeTimer({
             aria-disabled={timer.isRunning || undefined}
             aria-pressed={timer.isRunning}
             variant={primary && !timer.isRunning ? 'default' : 'outline'}
-            className="min-h-11 min-w-24 aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+            className="min-h-11 min-w-24 aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             {timer.isRunning ? 'Running' : isComplete ? 'Restart' : 'Start'}
           </Button>
@@ -175,14 +175,14 @@ export default function PracticeTimer({
             }}
             aria-disabled={!timer.isRunning || undefined}
             variant="outline"
-            className="min-h-11 border-border/60 text-foreground aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+            className="min-h-11 border-border text-foreground aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             Pause
           </Button>
           <Button
             onClick={onReset}
             variant="outline"
-            className="min-h-11 border-border/60 text-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+            className="min-h-11 border-border text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             Reset <span className="sr-only">timer</span>
           </Button>
@@ -193,8 +193,7 @@ export default function PracticeTimer({
           </p>
         ) : null}
         <p className="max-w-64 text-center text-xs text-muted-foreground">
-          Practice aloud, or time your written message as you read it back. The length follows the
-          scenario, and your practice time is saved with the rep.
+          The length follows the scenario, and your practice time is saved with the rep.
         </p>
       </div>
     </section>

@@ -55,7 +55,7 @@ it('batch-adds only new selections without changing existing or unselected stori
   render(<VaultSection data={data} setData={setData} currentPacket={packet} />);
   fireEvent.click(screen.getByRole('checkbox', { name: 'Select story: existing' }));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Select story: new' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Add to Packet' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Add selected to packet' }));
   expect(setData).toHaveBeenCalledTimes(1);
   const result = setData.mock.calls[0][0] as GlowUpData;
   expect(result.packets[0].topStoryIds).toEqual(['existing', 'new']);

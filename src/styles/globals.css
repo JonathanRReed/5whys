@@ -1348,8 +1348,8 @@ div:has(> section > [data-editorial]) {
     to bottom,
     transparent 0,
     transparent calc(2rem - 1px),
-    hsl(var(--border) / 0.35) calc(2rem - 1px),
-    hsl(var(--border) / 0.35) 2rem
+    hsl(var(--border) / 0.7) calc(2rem - 1px),
+    hsl(var(--border) / 0.7) 2rem
   );
 }
 

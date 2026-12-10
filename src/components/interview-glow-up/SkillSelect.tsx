@@ -87,7 +87,7 @@ export default function SkillSelect({
         aria-label={ariaLabel}
         className={cn(
           // A long skill name wraps instead of pushing the page wider than the screen.
-          'max-w-full min-w-0 rounded-lg border-border/50 bg-overlay/30 text-left whitespace-normal data-[size=default]:h-auto data-[size=default]:min-h-9 *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:min-w-0 wrap-anywhere',
+          'max-w-full min-w-0 rounded-lg border-border bg-overlay/30 text-left whitespace-normal data-[size=default]:h-auto data-[size=default]:min-h-11 sm:data-[size=default]:min-h-9 *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:min-w-0 wrap-anywhere',
           className
         )}
       >

@@ -28,7 +28,7 @@ function Slip({
     <li
       data-guide={pending ? 'pending-slip' : 'rep-slip'}
       className={`relative flex min-w-0 flex-col rounded-md border bg-card px-3 pt-4 pb-3 ${
-        pending ? 'animate-slide-up border-dashed border-iris/70' : 'border-border/60'
+        pending ? 'animate-slide-up border-dashed border-iris/70' : 'border-border'
       }`}
     >
       <span
@@ -52,7 +52,7 @@ function Slip({
 export default function RepSlips({ sessions, current }: Props) {
   if (!current && sessions.length === 0) return null;
   return (
-    <section aria-labelledby="rep-strip-title" className="border-t border-border/40 pt-6">
+    <section aria-labelledby="rep-strip-title" className="border-t border-border pt-6">
       <h2 id="rep-strip-title" className="eyebrow">
         Your reps side by side
       </h2>

@@ -28,6 +28,8 @@ import {
 import { ANSWER_RULE, isNonAnswer, isRealAnswer, nonAnswerFollowUp } from '../../lib/non-answer';
 import { cn } from '../../lib/utils';
 import Announcer, { useAnnouncer } from '../shared/Announcer';
+import { Button } from '../ui/button';
+import { CARD_BUTTON, FIELD, PRIMARY_WHEN_READY, SMALL_ACTION } from './classes';
 import { LightbulbIcon, WarningIcon, XIcon } from './icons';
 import SkillSelect from './SkillSelect';
 import { PickSkillForPacket, ReadinessPips, storySkillName } from './StoryMarks';
@@ -101,13 +103,6 @@ export function proofLine(proof: string): string {
   const cut = sentence.slice(0, 100);
   return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), 60)).trimEnd()}\u2026`;
 }
-
-/** The one filled button; disabled it reads as an outline, not a faded fill. */
-const PRIMARY =
-  'min-h-11 rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2 disabled:border-border disabled:bg-transparent disabled:text-muted-foreground sm:min-h-9';
-
-const CARD_BUTTON =
-  'min-h-11 rounded-lg border border-border/60 px-3 py-1 text-xs text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2 sm:min-h-8';
 
 const MAX_SKILL_SUGGESTIONS = 8;
 /** Gaps shown before "Show all". */
@@ -270,17 +265,19 @@ export default function StoriesSection({
     setFormData({ ...formData, otherSkillIds: [...current, skillId] });
   };
 
-  const inputClass =
-    'w-full rounded-lg border border-border/50 bg-overlay/30 px-3 py-2 text-foreground placeholder:text-muted-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2';
-
   return (
     <div className="space-y-6">
       <Announcer message={announcement} />
       {!editingId && (
         <div className="flex flex-wrap items-center gap-3" data-guide="stories-start">
-          <button ref={newStoryRef} type="button" onClick={() => startNew()} className={PRIMARY}>
+          <Button
+            ref={newStoryRef}
+            type="button"
+            className="min-h-11 sm:min-h-9"
+            onClick={() => startNew()}
+          >
             + New story
-          </button>
+          </Button>
           {topGaps.length > 0 && (
             <>
               <span className="text-sm text-muted-foreground">Start with a gap:</span>
@@ -290,7 +287,7 @@ export default function StoriesSection({
                   type="button"
                   onClick={() => startNew(skillId)}
                   aria-label={`Start a story for ${getSkillName(skillId)}`}
-                  className="min-h-11 max-w-full min-w-0 rounded-lg border border-love/50 px-3 py-1 text-sm wrap-anywhere text-foreground hover:bg-love/10 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2 sm:min-h-9"
+                  className="min-h-11 max-w-full min-w-0 rounded-lg border border-love/50 px-3 py-1 text-sm wrap-anywhere text-foreground transition-colors hover:bg-love/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9"
                 >
                   {getSkillName(skillId)}
                 </button>
@@ -300,7 +297,7 @@ export default function StoriesSection({
                   type="button"
                   aria-expanded={showAllGaps}
                   onClick={() => setShowAllGaps((open) => !open)}
-                  className="inline-flex min-h-6 items-center rounded px-1 text-sm text-foam underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                  className={cn(SMALL_ACTION, 'text-foam hover:text-foam')}
                 >
                   {showAllGaps ? 'Show fewer' : `Show all ${topGaps.length}`}
                 </button>
@@ -324,13 +321,13 @@ export default function StoriesSection({
               type="button"
               onClick={cancelEdit}
               aria-label="Close editor"
-              className="rounded p-1 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+              className={cn(SMALL_ACTION, 'min-w-11 sm:min-w-8')}
             >
               <XIcon className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="space-y-1 text-xs leading-relaxed text-muted-foreground">
+          <div className="max-w-prose space-y-1 text-sm leading-relaxed text-muted-foreground">
             <p>Tell it in the order you would say it out loud:</p>
             <ol className="list-inside list-decimal space-y-0.5 pl-2">
               <li>
@@ -356,11 +353,11 @@ export default function StoriesSection({
           </div>
 
           {student ? (
-            <details className="border-y border-border/40 py-3">
-              <summary className="cursor-pointer text-sm font-medium text-foreground">
+            <details className="border-y border-border py-1">
+              <summary className="min-h-11 cursor-pointer content-center text-sm font-medium text-foreground sm:min-h-9">
                 No work experience yet? Build from what you have.
               </summary>
-              <div className="mt-3 space-y-2 text-xs leading-relaxed text-muted-foreground">
+              <div className="mt-1 mb-3 max-w-prose space-y-2 text-sm leading-relaxed text-muted-foreground">
                 <p>Stories do not need a job title behind them. These all count:</p>
                 <ul className="list-inside list-disc space-y-1 pl-2">
                   <li>
@@ -388,11 +385,11 @@ export default function StoriesSection({
               </div>
             </details>
           ) : seasoned ? (
-            <details className="border-y border-border/40 py-3">
-              <summary className="cursor-pointer text-sm font-medium text-foreground">
+            <details className="border-y border-border py-1">
+              <summary className="min-h-11 cursor-pointer content-center text-sm font-medium text-foreground sm:min-h-9">
                 Where to find stories from your work
               </summary>
-              <div className="mt-3 space-y-2 text-xs leading-relaxed text-muted-foreground">
+              <div className="mt-1 mb-3 max-w-prose space-y-2 text-sm leading-relaxed text-muted-foreground">
                 <p>Senior interviews ask for decisions and results. Look at:</p>
                 <ul className="list-inside list-disc space-y-1 pl-2">
                   <li>
@@ -424,11 +421,11 @@ export default function StoriesSection({
               </div>
             </details>
           ) : (
-            <details className="border-y border-border/40 py-3">
-              <summary className="cursor-pointer text-sm font-medium text-foreground">
+            <details className="border-y border-border py-1">
+              <summary className="min-h-11 cursor-pointer content-center text-sm font-medium text-foreground sm:min-h-9">
                 Where to find stories from your work
               </summary>
-              <div className="mt-3 space-y-2 text-xs leading-relaxed text-muted-foreground">
+              <div className="mt-1 mb-3 max-w-prose space-y-2 text-sm leading-relaxed text-muted-foreground">
                 <p>The everyday parts of a job make good stories. Look at:</p>
                 <ul className="list-inside list-disc space-y-1 pl-2">
                   <li>
@@ -494,8 +491,8 @@ export default function StoriesSection({
                       className={cn(
                         'flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm transition-colors',
                         checked
-                          ? 'border-foam/50 bg-foam/10 text-foreground'
-                          : 'border-border/40 bg-overlay/20 text-muted-foreground hover:border-border/60'
+                          ? 'border-love bg-love/10 text-foreground'
+                          : 'border-border bg-overlay/20 text-muted-foreground hover:bg-overlay/40'
                       )}
                     >
                       <input
@@ -510,7 +507,7 @@ export default function StoriesSection({
                             confidence: option.confidence,
                           })
                         }
-                        className="mt-0.5 accent-foam"
+                        className="mt-0.5 accent-love"
                       />
                       <span>
                         <span className="font-medium text-foreground">{option.label}</span>
@@ -535,7 +532,7 @@ export default function StoriesSection({
               {(formData.otherSkillIds ?? []).map((skillId) => (
                 <span
                   key={skillId}
-                  className="flex items-center gap-1 rounded-full bg-foam/15 px-2 py-0.5 text-xs text-foam"
+                  className="flex items-center gap-1 rounded-full bg-love/15 py-0.5 pl-3 text-sm text-foreground"
                 >
                   {getSkillName(skillId)}
                   <button
@@ -549,7 +546,7 @@ export default function StoriesSection({
                         ),
                       })
                     }
-                    className="inline-flex min-h-6 min-w-6 items-center justify-center text-foam hover:text-foreground"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-7 sm:min-w-7"
                   >
                     &times;
                   </button>
@@ -560,7 +557,7 @@ export default function StoriesSection({
                 onChange={(skillId) => skillId && addOtherSkill(skillId)}
                 placeholder="+ Add skill..."
                 aria-label="Add secondary skill"
-                className="h-8 text-xs"
+                className="text-sm"
                 exclude={[formData.primarySkillId ?? '', ...(formData.otherSkillIds ?? [])]}
                 resetAfterSelect
                 first={postingSkillIds}
@@ -585,7 +582,7 @@ export default function StoriesSection({
                 value={formData.trigger ?? ''}
                 onChange={(e) => setFormData({ ...formData, trigger: e.target.value })}
                 placeholder={examples.trigger}
-                className={inputClass}
+                className={FIELD}
               />
             </div>
             <div>
@@ -604,7 +601,7 @@ export default function StoriesSection({
                 value={formData.hook ?? ''}
                 onChange={(e) => setFormData({ ...formData, hook: e.target.value })}
                 placeholder={examples.hook}
-                className={inputClass}
+                className={FIELD}
               />
             </div>
           </div>
@@ -636,10 +633,7 @@ export default function StoriesSection({
               onChange={(e) => setFormData({ ...formData, play: e.target.value })}
               placeholder="What exactly did you do, and what did you decide?"
               rows={4}
-              className={cn(
-                'w-full rounded-lg border bg-overlay/30 px-3 py-2 text-foreground placeholder:text-muted-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2',
-                playSentences > 4 ? 'border-gold/50' : 'border-border/50'
-              )}
+              className={cn(FIELD, playSentences > 4 && 'border-gold')}
             />
             {playIsPlaceholder && (
               <p className="mt-1 text-sm text-foreground">{nonAnswerFollowUp(formData.play)}</p>
@@ -666,31 +660,31 @@ export default function StoriesSection({
               onChange={(e) => setFormData({ ...formData, proof: e.target.value })}
               placeholder={examples.proof}
               rows={3}
-              className={inputClass}
+              className={FIELD}
             />
           </div>
 
-          <div className="space-y-2 border-t border-border/40 pt-4">
-            <h3 className="text-sm font-medium text-foreground">Questions this story answers</h3>
-            <p className="text-xs text-muted-foreground">
+          <div className="space-y-2 border-t border-border pt-6">
+            <h3 className="text-lg font-semibold text-foreground">Questions this story answers</h3>
+            <p className="max-w-prose text-sm text-muted-foreground">
               Attach the interview questions you would answer with this story. They show up in the
               packet and on the HUD, the one-screen cheat sheet for the call, so you practice from
               the question.
             </p>
 
             {attachedPrompts.length > 0 && (
-              <ul className="space-y-1">
+              <ul className="divide-y divide-border border-y border-border">
                 {attachedPrompts.map((idOrText) => (
                   <li
                     key={idOrText}
-                    className="flex items-start justify-between gap-2 rounded-lg bg-foam/10 px-3 py-1.5 text-sm text-foreground"
+                    className="flex items-center justify-between gap-2 py-1 text-sm text-foreground"
                   >
                     <span>{resolveQuestionText(idOrText)}</span>
                     <button
                       type="button"
                       aria-label={`Detach question: ${resolveQuestionText(idOrText)}`}
                       onClick={() => detachQuestion(idOrText)}
-                      className="inline-flex min-h-6 min-w-6 items-center justify-center text-muted-foreground hover:text-destructive"
+                      className={cn(SMALL_ACTION, 'min-w-11 shrink-0 text-lg sm:min-w-8')}
                     >
                       &times;
                     </button>
@@ -707,16 +701,16 @@ export default function StoriesSection({
 
             {visibleSkillSuggestions.length > 0 && (
               <div className="space-y-1">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Likely for {coveredSkillIds.map((id) => getSkillName(id)).join(', ')}
                 </p>
-                <div className="flex flex-col items-start gap-1">
+                <div className="-ml-2 flex flex-col items-start">
                   {visibleSkillSuggestions.map((q) => (
                     <button
                       key={q.id}
                       type="button"
                       onClick={() => attachQuestion(q.id)}
-                      className="rounded-lg px-2 py-1 text-left text-xs text-foam hover:bg-foam/10 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                      className={cn(SMALL_ACTION, 'justify-start py-1 text-left text-foreground')}
                     >
                       + {q.text}
                     </button>
@@ -729,20 +723,23 @@ export default function StoriesSection({
               type="button"
               onClick={() => setShowGeneralQuestions(!showGeneralQuestions)}
               aria-expanded={showGeneralQuestions}
-              className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+              className={cn(
+                SMALL_ACTION,
+                '-ml-2 justify-start text-left underline-offset-2 hover:underline'
+              )}
             >
               {showGeneralQuestions
                 ? 'Hide general questions'
                 : 'Show general questions (resume walkthrough, strengths...)'}
             </button>
             {generalSuggestions.length > 0 && (
-              <div className="flex flex-col items-start gap-1">
+              <div className="-ml-2 flex flex-col items-start">
                 {generalSuggestions.map((q) => (
                   <button
                     key={q.id}
                     type="button"
                     onClick={() => attachQuestion(q.id)}
-                    className="rounded-lg px-2 py-1 text-left text-xs text-foam hover:bg-foam/10 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                    className={cn(SMALL_ACTION, 'justify-start py-1 text-left text-foreground')}
                   >
                     + {q.text}
                   </button>
@@ -764,59 +761,61 @@ export default function StoriesSection({
                   }
                 }}
                 placeholder="Add your own question..."
-                className="min-w-0 flex-[1_1_12rem] rounded-lg border border-border/50 bg-overlay/30 px-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                className={cn(FIELD, 'min-w-0 flex-[1_1_12rem]')}
               />
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                className="min-h-11"
                 onClick={() => {
                   attachQuestion(customQuestion.trim());
                   setCustomQuestion('');
                 }}
                 disabled={!customQuestion.trim()}
-                className="rounded-lg border border-border/50 bg-overlay/30 px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-overlay/50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
               >
                 Add
-              </button>
+              </Button>
             </div>
           </div>
 
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={cancelEdit}
-              className="rounded-lg border border-border/50 bg-overlay/30 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
-            >
-              Cancel
-            </button>
-            <button
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border pt-6">
+            <Button
               type="button"
               onClick={saveStory}
               data-guide="story-save"
               disabled={!canSave}
               aria-describedby={canSave ? undefined : 'story-save-missing'}
-              className={PRIMARY}
+              className={PRIMARY_WHEN_READY}
             >
               {packsOnSave ? 'Save and add to packet' : 'Save story'}
-            </button>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-11 sm:min-h-9"
+              onClick={cancelEdit}
+            >
+              Cancel
+            </Button>
+            {!canSave && (
+              <p id="story-save-missing" className="text-sm text-muted-foreground">
+                {playIsPlaceholder
+                  ? `To save, say a little more about what you did. ${ANSWER_RULE}`
+                  : 'To save, write what you did.'}
+              </p>
+            )}
           </div>
-          {!canSave && (
-            <p id="story-save-missing" className="text-xs text-muted-foreground">
-              {playIsPlaceholder
-                ? `To save, say a little more about what you did. ${ANSWER_RULE}`
-                : 'To save, write what you did.'}
-            </p>
-          )}
         </div>
       )}
 
       {!editingId && recentStories.length > 0 && (
         <div className="space-y-3">
-          <h2 className="eyebrow">Recent stories</h2>
+          <h2 className="text-lg font-semibold text-foreground">Recent stories</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {recentStories.map((story) => (
               <div
                 key={story.id}
-                className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card/40 p-4"
+                className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card/40 p-4"
                 data-guide="story-card"
               >
                 <div className="min-w-0 flex-1 wrap-anywhere">
@@ -826,10 +825,10 @@ export default function StoriesSection({
                     </span>
                     <ReadinessPips story={story} />
                   </div>
-                  <p className="mt-2 text-sm font-semibold text-foreground">
+                  <p className="mt-2 font-display text-lg font-semibold leading-snug text-foreground">
                     {story.trigger || 'Untitled'}
                   </p>
-                  <p className="mt-1 line-clamp-2 font-display text-base leading-snug text-foreground">
+                  <p className="mt-1 line-clamp-2 font-display text-base leading-snug text-muted-foreground">
                     {story.hook || story.play}
                   </p>
                   {story.questionPrompts.length > 0 && (
@@ -865,7 +864,7 @@ export default function StoriesSection({
                         }
                         className={cn(
                           CARD_BUTTON,
-                          currentPacket.topStoryIds.includes(story.id) && 'border-love/60'
+                          currentPacket.topStoryIds.includes(story.id) && 'border-love bg-love/10'
                         )}
                       >
                         {currentPacket.topStoryIds.includes(story.id)
@@ -897,21 +896,22 @@ export default function StoriesSection({
       )}
 
       {!editingId && data.stories.length === 0 && (
-        <div className="max-w-prose border-t border-border/40 pt-4">
-          <p className="text-sm font-medium text-foreground">No stories yet</p>
+        <div className="max-w-prose border-t border-border pt-6">
+          <h2 className="text-lg font-semibold text-foreground">No stories yet</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {currentRole
               ? 'Start with a gap above, or press "+ New story".'
               : 'Stories work best against a real posting, so the skills it asks for become your list.'}
           </p>
           {!currentRole && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              className="mt-3 min-h-11 sm:min-h-9"
               onClick={onGoToDecode}
-              className="mt-3 rounded-lg border border-border/50 bg-overlay/30 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
             >
               Decode a job first
-            </button>
+            </Button>
           )}
           <p className="mt-2 text-xs text-muted-foreground">
             {student

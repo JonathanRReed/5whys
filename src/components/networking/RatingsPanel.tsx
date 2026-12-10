@@ -77,7 +77,7 @@ export default function RatingsPanel({
               {SCALE.map((option) => (
                 <label
                   key={option}
-                  className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-border/60 text-sm text-foreground transition-colors hover:bg-overlay/50 has-[:checked]:border-foam has-[:checked]:bg-foam/15 has-[:checked]:font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foam has-[:focus-visible]:ring-offset-2"
+                  className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-border text-sm text-foreground transition-colors hover:bg-overlay/50 has-[:checked]:border-iris has-[:checked]:bg-iris/15 has-[:checked]:font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foam has-[:focus-visible]:ring-offset-2"
                 >
                   <input
                     type="radio"
@@ -95,7 +95,7 @@ export default function RatingsPanel({
         );
       })}
 
-      <div className="border-t border-border/40 pt-4 text-sm text-muted-foreground">
+      <div className="border-t border-border pt-4 text-sm text-muted-foreground">
         {complete ? (
           <>
             <p className="eyebrow">Average</p>

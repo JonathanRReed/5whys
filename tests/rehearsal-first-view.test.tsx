@@ -72,6 +72,25 @@ it('keeps a running download, and its Cancel, when the visitor moves on', async 
   expect(within(settings).getByText('Download cancelled.')).toBeInTheDocument();
 });
 
+it('keeps focus on the one button from Download to Cancel and back', async () => {
+  render(<RehearsalRoom />);
+  const button = await screen.findByRole('button', { name: 'Download 1000 B' }, { timeout: 8000 });
+  button.focus();
+  fireEvent.click(button);
+  await vi.waitFor(() => expect(downloads).toHaveLength(1));
+  expect(button).toHaveAccessibleName('Cancel');
+  expect(button).toHaveFocus();
+  // The second half of a double click does not cancel what the first one started.
+  fireEvent.click(button, { detail: 2 });
+  expect(downloads[0].aborted).toBe(false);
+  await act(async () => {
+    fireEvent.click(button, { detail: 1 });
+  });
+  expect(downloads[0].aborted).toBe(true);
+  expect(button).toHaveAccessibleName('Download 1000 B');
+  expect(button).toHaveFocus();
+});
+
 it('stops offering to change the question list once the run is under way', async () => {
   render(<RehearsalRoom />);
   await screen.findByRole(

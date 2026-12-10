@@ -139,7 +139,7 @@ export default function RepRecorder({ label, onStart, onStop }: Props) {
   return (
     <section
       aria-labelledby="rep-recorder-title"
-      className="space-y-3 border-t border-border/40 pt-6"
+      className="space-y-3 border-t border-border pt-6"
       data-guide="rep-recorder"
     >
       <div className="space-y-1">
@@ -189,6 +189,7 @@ export default function RepRecorder({ label, onStart, onStop }: Props) {
               type="button"
               size="sm"
               variant="ghost"
+              className="min-h-11 sm:min-h-8"
               onClick={() => void runFeature(keep)}
               disabled={kept || keeping}
             >
@@ -197,7 +198,7 @@ export default function RepRecorder({ label, onStart, onStop }: Props) {
           </div>
         </div>
       )}
-      <p role="status" className="min-h-5 text-sm text-foreground">
+      <p role="status" className="text-sm text-foreground empty:absolute">
         {notice}
       </p>
       <SavedRecordings tool="networking-practice" refresh={keptTake} />

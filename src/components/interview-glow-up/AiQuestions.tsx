@@ -11,6 +11,8 @@ import { loadFeature, runFeature } from '../../lib/lazy-feature';
 import { readProfile } from '../../lib/profile';
 import { useClipboard } from '../networking/useClipboard';
 import { sourceLabel } from '../shared/AiText';
+import { Button } from '../ui/button';
+import { FIELD } from './classes';
 
 type Props = {
   setData: React.Dispatch<React.SetStateAction<GlowUpData>>;
@@ -77,29 +79,28 @@ export default function AiQuestions({ setData, role, packet }: Props) {
   };
 
   return (
-    <div className="space-y-3">
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-        Questions they will probably ask
-      </h3>
+    <div className="space-y-3 border-t border-border pt-6">
+      <h3 className="text-lg font-semibold text-foreground">Questions they will probably ask</h3>
       <p className="text-xs text-muted-foreground">
         A list built on this device from the posting you decoded. The rehearsal room offers these
         questions when you start a session.
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <button
+        <Button
           type="button"
+          variant="outline"
+          className="min-h-11 sm:min-h-9"
           onClick={() => void runFeature(writeHere, () => setBusy(false))}
           disabled={busy}
-          className="rounded-lg border border-border/50 bg-overlay/30 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2 disabled:opacity-60"
         >
           {busy ? 'Writing' : 'Write a list on this device'}
-        </button>
+        </Button>
         <span role="status" className="text-xs text-muted-foreground">
           {written}
         </span>
       </div>
-      <details className="rounded-lg border border-border/30 px-3 py-2">
-        <summary className="cursor-pointer text-sm text-foreground">
+      <details>
+        <summary className="min-h-11 cursor-pointer content-center text-sm text-foreground sm:min-h-8">
           Or ask an AI you already use
         </summary>
         <div className="mt-2 space-y-2">
@@ -107,18 +108,19 @@ export default function AiQuestions({ setData, role, packet }: Props) {
             Copy this prompt, paste it into that AI, then paste its answer in the box below. This
             site sends nothing anywhere.
           </p>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            className="min-h-11 sm:min-h-9"
             onClick={() => handleCopy(prompt, 'ai-questions-prompt')}
-            className="rounded-lg border border-border/50 bg-overlay/30 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
           >
             {copiedKey === 'ai-questions-prompt' ? 'Copied' : 'Copy the prompt'}
-          </button>
+          </Button>
         </div>
       </details>
       <div>
         <div className="mb-1 flex items-center justify-between gap-2">
-          <label htmlFor="ai-answer" className="block text-sm text-muted-foreground">
+          <label htmlFor="ai-answer" className="block text-sm font-medium text-foreground">
             Your list of likely questions
           </label>
         </div>
@@ -131,7 +133,7 @@ export default function AiQuestions({ setData, role, packet }: Props) {
           }}
           placeholder="One question to a line..."
           rows={6}
-          className="w-full rounded-lg border border-border/50 bg-overlay/30 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+          className={FIELD}
         />
         <p className="mt-1 text-xs text-muted-foreground">
           Saved as written. Nothing scores it. The rehearsal room lists each question in it and asks

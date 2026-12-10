@@ -2,7 +2,7 @@ import * as React from 'react';
 import { getSkillName, resolveQuestionText } from '../../lib/glowup-banks';
 import type { DecodedRole, InterviewPacket, Story } from '../../lib/glowup-store';
 import { cn } from '../../lib/utils';
-import { ChartIcon, WarningIcon } from '../interview-glow-up/icons';
+import { ChartIcon } from '../interview-glow-up/icons';
 import { Dialog, DialogContent, DialogTitle } from '../ui/dialog';
 import { PrinterIcon } from './icons';
 import { roleHeading } from './PacketPrint';
@@ -31,6 +31,9 @@ export function listInWords(items: string[]): string {
   if (items.length === 2) return `${items[0]} and ${items[1]}`;
   return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
 }
+
+const HEADER_ACTION =
+  'inline-flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-lg border border-border px-3 text-sm text-muted-foreground transition-colors hover:bg-overlay/25 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-9 print:hidden';
 
 /** Controls whose own Enter and Space must win over the HUD's shortcuts. */
 const INTERACTIVE =
@@ -61,6 +64,7 @@ export default function InterviewHUD({
 
   const searchInputRef = React.useRef<HTMLInputElement>(null);
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const fallbackRef = React.useRef<HTMLDivElement>(null);
 
   const topStoryIdSet = React.useMemo(() => new Set(packet.topStoryIds), [packet.topStoryIds]);
   const packetStories = stories.filter((s) => topStoryIdSet.has(s.id));
@@ -102,6 +106,11 @@ export default function InterviewHUD({
       searchInputRef.current?.focus();
     }
   }, [searchOpen]);
+
+  // It opens at the top of the stories, which may be scrolled out of sight.
+  React.useEffect(() => {
+    if (panicMode) fallbackRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [panicMode]);
 
   const closeSearch = () => {
     setSearchOpen(false);
@@ -200,12 +209,12 @@ export default function InterviewHUD({
           One-screen cheat sheet (HUD) for {roleHeading(role)}
         </DialogTitle>
         {/* Top Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 bg-card px-6 py-4 print:bg-gray-100 print:border-gray-300">
-          <div className="flex min-w-0 items-center gap-4">
+        <header className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-3 md:px-6 print:bg-gray-100 print:border-gray-300">
+          <div className="mr-auto flex min-w-0 items-start gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-2 text-muted-foreground/90 hover:bg-overlay/25 hover:text-foreground print:hidden"
+              className="-ml-2 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-overlay/25 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring print:hidden"
               aria-label="Close HUD"
             >
               <svg
@@ -219,15 +228,15 @@ export default function InterviewHUD({
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
-            <div className="min-w-0">
-              <h1 className="text-lg font-bold text-foreground print:text-black">
+            <div className="min-w-0 py-2">
+              <h1 className="text-lg font-semibold leading-snug text-foreground print:text-black">
                 {roleHeading(role)}
               </h1>
-              <div className="mt-1 flex flex-wrap gap-2">
+              <div className="mt-1 flex flex-wrap gap-1.5 empty:hidden">
                 {keywords.map((kw, i) => (
                   <span
                     key={i}
-                    className="wrap-anywhere rounded-full bg-iris/20 px-2 py-0.5 text-xs font-medium text-iris print:bg-gray-100 print:text-gray-800"
+                    className="wrap-anywhere rounded-full bg-love/15 px-2 py-0.5 text-xs font-medium text-foreground print:bg-gray-100 print:text-gray-800"
                   >
                     {kw}
                   </span>
@@ -235,10 +244,7 @@ export default function InterviewHUD({
               </div>
             </div>
           </div>
-          <a
-            href="/interview-glow-up/rehearse/"
-            className="ml-auto inline-flex min-h-9 max-w-full min-w-0 items-center gap-2 rounded-lg border border-border/50 px-3 text-sm text-muted-foreground hover:bg-overlay/25 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-iris print:hidden"
-          >
+          <a href="/interview-glow-up/rehearse/" className={HEADER_ACTION}>
             Rehearse these questions
           </a>
           <button
@@ -254,31 +260,31 @@ export default function InterviewHUD({
                 setSearchOpen(true);
               }
             }}
-            className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-2 rounded-lg border border-border/50 px-3 text-sm text-muted-foreground hover:bg-overlay/25 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-iris print:hidden"
+            className={HEADER_ACTION}
           >
             Search these stories
           </button>
           {onPrint && (
-            <button
-              type="button"
-              onClick={onPrint}
-              className="mr-4 inline-flex min-h-9 max-w-full min-w-0 items-center gap-2 rounded-lg border border-border/50 px-3 text-sm text-muted-foreground hover:bg-overlay/25 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-iris print:hidden"
-            >
+            <button type="button" onClick={onPrint} className={HEADER_ACTION}>
               <PrinterIcon className="h-4 w-4" />
               Print the cheat sheet
             </button>
           )}
-          <div className="hidden md:flex items-center gap-3 text-sm text-muted-foreground print:hidden">
-            <kbd className="rounded bg-overlay/25 px-2 py-0.5">Space</kbd> Search
-            <kbd className="rounded bg-overlay/25 px-2 py-0.5">↑↓</kbd> Navigate
-            <kbd className="rounded bg-overlay/25 px-2 py-0.5">Enter</kbd> Expand
-            <kbd className="rounded bg-overlay/25 px-2 py-0.5">P</kbd> Fallback story
-            <kbd className="rounded bg-overlay/25 px-2 py-0.5">Esc</kbd> Back
+          <div className="hidden w-full flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground [&>kbd]:ml-2 [&>kbd]:rounded [&>kbd]:bg-overlay/40 [&>kbd]:px-1.5 [&>kbd]:py-0.5 [&>kbd:first-child]:ml-0 md:flex print:hidden">
+            <kbd>Space</kbd> Search
+            <kbd>↑↓</kbd> Navigate
+            <kbd>Enter</kbd> Expand
+            <kbd>P</kbd> Fallback story
+            <kbd>Esc</kbd> Back
           </div>
         </header>
 
-        <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
-          <div className="flex-1 overflow-y-auto p-6">
+        {/* One scrolling column on a phone, two columns that scroll apart on a wide screen. */}
+        <div
+          data-testid="hud-body"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain md:flex md:overflow-hidden print:overflow-visible"
+        >
+          <div className="p-4 md:flex-1 md:overflow-y-auto md:p-6">
             {searchOpen && (
               <div className="mb-4 print:hidden">
                 <input
@@ -287,15 +293,15 @@ export default function InterviewHUD({
                   aria-label="Search these stories"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search stories by skill, keyword..."
-                  className="w-full rounded-xl border border-border/80 bg-overlay/15 px-4 py-3 text-lg text-foreground placeholder:text-muted-foreground focus:border-iris focus:outline-hidden"
+                  placeholder="Search stories by skill or keyword"
+                  className="w-full rounded-lg border border-border bg-overlay/15 px-4 py-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 />
               </div>
             )}
 
             {missing.length > 0 && (
               <p
-                className="mb-4 rounded-lg border border-border/40 px-4 py-2 text-sm text-muted-foreground print:hidden"
+                className="mb-4 border-b border-border pb-3 text-sm text-muted-foreground print:hidden"
                 data-testid="hud-missing"
               >
                 Not on this cheat sheet yet: {listInWords(missing)}. Add{' '}
@@ -304,10 +310,12 @@ export default function InterviewHUD({
             )}
 
             {panicMode && packet.panicAnswer && (
-              <div className="mb-6 rounded-xl border-2 border-destructive/50 bg-destructive/10 p-4 md:p-6">
+              <div
+                ref={fallbackRef}
+                className="mb-6 rounded-xl border-2 border-love bg-love/10 p-4 md:p-6"
+              >
                 <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <WarningIcon className="h-6 w-6 text-destructive" />
-                  <span className="text-lg font-bold text-destructive">Fallback story</span>
+                  <span className="text-sm font-semibold text-foreground">Fallback story</span>
                   <button
                     type="button"
                     onClick={() => {
@@ -315,20 +323,24 @@ export default function InterviewHUD({
                       containerRef.current?.focus();
                       setPanicMode(false);
                     }}
-                    className="ml-auto inline-flex min-h-9 shrink-0 items-center rounded-lg border border-destructive/40 px-3 text-sm text-destructive hover:bg-destructive/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-destructive print:hidden"
+                    className="ml-auto inline-flex min-h-11 shrink-0 items-center rounded-lg border border-border px-3 text-sm text-foreground transition-colors hover:bg-overlay/25 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-9 print:hidden"
                   >
                     Hide
                   </button>
                 </div>
-                <p className="text-lg leading-relaxed text-foreground">{packet.panicAnswer}</p>
+                <p className="font-display text-xl leading-relaxed text-foreground">
+                  {packet.panicAnswer}
+                </p>
               </div>
             )}
 
             <div className="space-y-3">
               {displayStories.length === 0 ? (
-                <div className="rounded-xl border border-border/40 p-8 text-center text-muted-foreground">
-                  {searchQuery ? 'No stories match your search' : 'No stories in packet'}
-                </div>
+                <p className="text-sm text-muted-foreground">
+                  {searchQuery
+                    ? `No story matches "${searchQuery.trim()}". Try a skill or one word.`
+                    : 'No stories in the packet yet. Add one in Pack the proof.'}
+                </p>
               ) : (
                 displayStories.map((story, index) => {
                   const isSelected = index === selectedIndex;
@@ -339,6 +351,8 @@ export default function InterviewHUD({
                     <button
                       type="button"
                       key={story.id}
+                      // A whole card shrinking under a finger reads as a jolt.
+                      data-press="off"
                       aria-expanded={isExpanded}
                       aria-controls={storyContentId}
                       onClick={() => {
@@ -346,28 +360,30 @@ export default function InterviewHUD({
                         setExpandedId(isExpanded ? null : story.id);
                       }}
                       className={cn(
-                        'w-full cursor-pointer rounded-xl border p-4 text-left transition-all',
+                        'w-full cursor-pointer rounded-xl border p-4 text-left transition-colors active:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                         isSelected
-                          ? 'border-iris/50 bg-iris/10 shadow-lg shadow-iris/10'
-                          : 'border-border/40 bg-overlay/15 hover:bg-overlay/25',
-                        isExpanded && 'border-iris'
+                          ? 'border-love bg-love/10'
+                          : 'border-border bg-overlay/15 hover:bg-overlay/25'
                       )}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1 wrap-anywhere">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded-full bg-iris/20 px-2 py-0.5 text-xs font-semibold text-foreground">
+                            <span className="rounded-full bg-love/15 px-2 py-0.5 text-xs font-semibold text-foreground">
                               {storySkillName(story.primarySkillId)}
                             </span>
                             <ReadinessPips story={story} />
                           </div>
-                          <p className="mt-2 text-lg font-semibold text-foreground">
+                          <p className="mt-2 font-display text-xl font-semibold leading-snug text-foreground">
                             {story.trigger || 'Untitled'}
                           </p>
-                          <p className="mt-1 text-muted-foreground/90">{story.hook}</p>
+                          <p className="mt-1 font-display text-muted-foreground">{story.hook}</p>
                           {!isExpanded && firstSentence(story.play) && (
-                            <p className="mt-2 line-clamp-2 text-foreground" data-testid="hud-play">
-                              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                            <p
+                              className="mt-2 line-clamp-2 font-display text-foreground"
+                              data-testid="hud-play"
+                            >
+                              <span className="font-sans text-xs text-muted-foreground">
                                 What you did:{' '}
                               </span>
                               {firstSentence(story.play)}
@@ -375,10 +391,10 @@ export default function InterviewHUD({
                           )}
                           {!isExpanded && (story.proof || story.proofSnippet) && (
                             <p
-                              className="mt-2 line-clamp-2 text-sm font-medium text-iris"
+                              className="mt-2 line-clamp-2 font-display text-foreground"
                               data-testid="hud-proof"
                             >
-                              <ChartIcon className="h-4 w-4 inline" />{' '}
+                              <ChartIcon className="inline h-4 w-4 text-love" />{' '}
                               {story.proof.trim() || story.proofSnippet}
                             </p>
                           )}
@@ -421,29 +437,29 @@ export default function InterviewHUD({
                       <div
                         id={storyContentId}
                         hidden={!isExpanded}
-                        className="mt-4 border-t border-border/40 pt-4"
+                        className="mt-4 border-t border-border pt-4"
                       >
                         <div className="space-y-4">
                           <div>
-                            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                              Play
+                            <p className="text-xs text-muted-foreground">What you did</p>
+                            <p className="mt-1 font-display text-lg leading-relaxed text-foreground">
+                              {story.play}
                             </p>
-                            <p className="mt-1 text-foreground leading-relaxed">{story.play}</p>
                           </div>
                           <div>
-                            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                              Proof
+                            <p className="text-xs text-muted-foreground">What happened</p>
+                            <p className="mt-1 font-display text-lg leading-relaxed text-foreground">
+                              {story.proof}
                             </p>
-                            <p className="mt-1 text-foam leading-relaxed">{story.proof}</p>
                           </div>
                           {story.questionPrompts.length > 0 && (
                             <div>
-                              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                              <p className="text-xs text-muted-foreground">
                                 Questions this story answers
                               </p>
                               <ul className="mt-1 space-y-1">
                                 {story.questionPrompts.map((q, i) => (
-                                  <li key={i} className="text-sm text-muted-foreground/90">
+                                  <li key={i} className="text-sm text-muted-foreground">
                                     • {resolveQuestionText(q)}
                                   </li>
                                 ))}
@@ -459,18 +475,15 @@ export default function InterviewHUD({
             </div>
           </div>
 
-          <div className="w-full md:w-80 shrink-0 border-l border-border/40 bg-overlay/20 p-6 print:bg-gray-50 print:border-gray-300">
-            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground print:text-gray-600">
+          <div className="border-t border-border p-4 md:w-80 md:shrink-0 md:overflow-y-auto md:border-t-0 md:border-l md:p-6 print:bg-gray-50 print:border-gray-300">
+            <h2 className="mb-3 font-display text-lg font-semibold text-foreground print:text-gray-600">
               Questions to ask them
             </h2>
             <ul className="space-y-3">
               {packet.customQuestions.filter(Boolean).map((q, i) => (
-                <li
-                  key={i}
-                  className="flex items-start gap-2 text-foreground/80 print:text-gray-800"
-                >
-                  <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-iris" />
-                  <span className="text-sm leading-relaxed">{q}</span>
+                <li key={i} className="flex items-start gap-3 text-foreground print:text-gray-800">
+                  <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-love" />
+                  <span className="min-w-0 font-display leading-relaxed wrap-anywhere">{q}</span>
                 </li>
               ))}
             </ul>
@@ -483,10 +496,10 @@ export default function InterviewHUD({
 
             {packet.notes && (
               <div className="mt-8">
-                <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted-foreground print:text-gray-600">
+                <h2 className="mb-3 font-display text-lg font-semibold text-foreground print:text-gray-600">
                   Notes
                 </h2>
-                <p className="text-sm leading-relaxed text-muted-foreground/90 print:text-gray-700">
+                <p className="whitespace-pre-line font-display leading-relaxed text-foreground print:text-gray-700">
                   {packet.notes}
                 </p>
               </div>
@@ -495,15 +508,16 @@ export default function InterviewHUD({
         </div>
 
         {!panicMode && packet.panicAnswer && (
-          <footer className="border-t border-border/40 bg-card px-6 py-3 print:hidden">
+          <footer className="border-t border-border bg-card px-4 py-2 md:px-6 print:hidden">
             <button
               type="button"
               onClick={() => setPanicMode(true)}
-              className="flex items-center gap-2 min-h-6 text-sm text-destructive hover:underline"
+              className="flex min-h-11 items-center gap-2 text-sm text-foreground underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
             >
-              <WarningIcon className="h-4 w-4" />
-              <span>
-                Press <kbd className="rounded bg-overlay/25 px-1.5 py-0.5 text-xs">P</kbd> for your
+              {/* A phone has no P key to press. */}
+              <span className="md:hidden">Show my fallback story</span>
+              <span className="hidden md:inline">
+                Press <kbd className="rounded bg-overlay/40 px-1.5 py-0.5 text-xs">P</kbd> for your
                 fallback story
               </span>
             </button>
