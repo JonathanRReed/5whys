@@ -284,6 +284,7 @@ const NEGATION_PATTERN = /\b(?:not|never|failed to|unable to)\b/i;
 const ADOPTION_OUTCOME_PATTERN = /\b(?:adopted|used|approved|accepted|published) by\s+\S+/i;
 const OBSTACLE_OUTCOME_PATTERN =
   /\b(?:eliminated|removed|prevented) (?:duplicate|manual|conflicting|inaccessible|redundant|missing|broken)\s+\S+/i;
+const QUALITATIVE_OUTCOME_PATTERNS = [ADOPTION_OUTCOME_PATTERN, OBSTACLE_OUTCOME_PATTERN];
 
 /**
  * A limited, inspectable cue for a stated qualitative result. This does not
@@ -292,7 +293,7 @@ const OBSTACLE_OUTCOME_PATTERN =
 export function hasQualitativeOutcome(text: string): boolean {
   // A keyword match cannot establish an outcome that the line negates.
   if (NEGATION_PATTERN.test(text)) return false;
-  return ADOPTION_OUTCOME_PATTERN.test(text) || OBSTACLE_OUTCOME_PATTERN.test(text);
+  return QUALITATIVE_OUTCOME_PATTERNS.some((pattern) => pattern.test(text));
 }
 
 const CHANGE_VERBS =
@@ -402,61 +403,76 @@ function onTimeResult(text: string): boolean {
 const SO_PRESENT =
   /\bso\s+(?:that\s+)?(?:the|our|their|its|my|every|each|this)\s+(?:[a-z'-]+\s+){1,2}?(?:is|has|does|[a-z]+[^s\W]s)\b/i;
 
-function purposeKind(text: string): 'result' | 'aim' | null {
-  if (ATTEMPT_PATTERN.test(text)) return null;
-  const clause = text.match(PURPOSE_PATTERN)?.[0];
-  if (!clause) return SO_PRESENT.test(text) ? 'aim' : null;
-  const sized =
-    /\b(?:by|in) half\b/i.test(clause) ||
-    findNumbers(clause).some((item) => item.kind === 'measure');
-  return sized ? 'result' : 'aim';
-}
+type ResultEvidence = { kind: ResultKind; start: number };
 
 /**
- * What the line says happened: a result, only an aim ("to cut overtime"),
- * an attempt that failed, or nothing.
+ * The rule that earned the result points and where its evidence starts.
+ * Prefer an outcome after the opening action when both earn the same points.
  */
-export function resultKind(line: string): ResultKind {
+function resultEvidence(line: string): ResultEvidence {
   // "Cut waiting time targets were discussed": the change word names the
   // subject, so it is not read as a change that happened.
-  const text = opensWithChangeWordSubject(line)
-    ? line
-        .replace(LEADING_GLYPHS, '')
-        .trim()
-        .replace(/^[A-Za-z]+/, '')
-    : line;
-  if (FAILED_PATTERN.test(text) || DENIED_OPENING.test(text)) return 'failed';
-  // "…, leading to none really": the joining words are there, the result is not.
-  if (NON_ANSWER_RESULT.test(text)) return 'none';
-  if (
-    RESULT_PATTERNS.some((pattern) => pattern.test(text)) ||
-    hasQualitativeOutcome(text) ||
-    onTimeResult(text)
-  ) {
-    return 'result';
+  let text = line;
+  let offset = 0;
+  if (opensWithChangeWordSubject(line)) {
+    const subject = line.replace(LEADING_GLYPHS, '').trimStart();
+    const opening = subject.match(/^[A-Za-z]+/)?.[0].length ?? 0;
+    offset = line.length - subject.length + opening;
+    text = subject.trimEnd().slice(opening);
   }
-  return purposeKind(text) ?? 'none';
+  if (FAILED_PATTERN.test(text) || DENIED_OPENING.test(text)) return { kind: 'failed', start: -1 };
+  // "…, leading to none really": the joining words are there, the result is not.
+  if (NON_ANSWER_RESULT.test(text)) return { kind: 'none', start: -1 };
+
+  const patterns = [
+    ...RESULT_PATTERNS,
+    ...(NEGATION_PATTERN.test(text) ? [] : QUALITATIVE_OUTCOME_PATTERNS),
+    ...(onTimeResult(text) ? [ON_TIME] : []),
+  ];
+  const afterAction = leadingAction(text)?.text.length ?? 0;
+  let first = Infinity;
+  let later = Infinity;
+  for (const pattern of patterns) {
+    const at = text.search(pattern);
+    if (at < 0) continue;
+    first = Math.min(first, at);
+    if (at >= afterAction) {
+      later = Math.min(later, at);
+    } else {
+      // Keep the whole line in view for lookbehinds such as "to cut".
+      const following = new RegExp(pattern, `${pattern.flags}g`);
+      following.lastIndex = afterAction;
+      const next = following.exec(text);
+      if (next) later = Math.min(later, next.index);
+    }
+  }
+  if (first !== Infinity) {
+    return { kind: 'result', start: offset + (later === Infinity ? first : later) };
+  }
+
+  if (!ATTEMPT_PATTERN.test(text)) {
+    const purpose = PURPOSE_PATTERN.exec(text);
+    if (purpose) {
+      const clause = purpose[0];
+      const sized =
+        /\b(?:by|in) half\b/i.test(clause) ||
+        findNumbers(clause).some((item) => item.kind === 'measure');
+      return { kind: sized ? 'result' : 'aim', start: offset + purpose.index };
+    }
+    const aim = text.search(SO_PRESENT);
+    if (aim >= 0) return { kind: 'aim', start: offset + aim };
+  }
+  return { kind: 'none', start: -1 };
 }
 
-/**
- * Where a line starts saying what happened, or what the work was for, as a
- * position in the line, reading from `from`. -1 when nothing there says it.
- * Used to mark the sentence; it takes no part in the score.
- */
-export function resultStart(line: string, from = 0): number {
-  const kind = resultKind(line);
-  if (kind !== 'result' && kind !== 'aim') return -1;
-  const starts = [
-    ...RESULT_PATTERNS,
-    ADOPTION_OUTCOME_PATTERN,
-    OBSTACLE_OUTCOME_PATTERN,
-    PURPOSE_PATTERN,
-    SO_PRESENT,
-    ON_TIME,
-  ]
-    .map((pattern) => line.slice(from).search(pattern))
-    .filter((index) => index >= 0);
-  return starts.length ? from + Math.min(...starts) : -1;
+/** What the line says happened, if anything. */
+export function resultKind(line: string): ResultKind {
+  return resultEvidence(line).kind;
+}
+
+/** Where the words that earned result points start, or -1. */
+export function resultStart(line: string): number {
+  return resultEvidence(line).start;
 }
 
 /** True when the line says what happened because of the work. */

@@ -40,6 +40,7 @@ export default function BeforeAfter({ bullets }: Props) {
           {rewritten.map((bullet) => {
             const index = bullets.indexOf(bullet);
             const delta = bullet.improvedScore - bullet.baselineScore;
+            const words = proofWords(bullet.original, bullet.improved);
             return (
               <li
                 key={bullet.id}
@@ -49,31 +50,33 @@ export default function BeforeAfter({ bullets }: Props) {
                   Line {index + 1}: {delta > 0 ? '+' : ''}
                   {delta} points
                 </p>
-                <div>
-                  <p className="sr-only">Before: {bullet.original}</p>
-                  <p className="sr-only">After: {bullet.improved}</p>
-                  <p
-                    aria-hidden="true"
-                    className="break-words font-display text-lg leading-relaxed text-foreground"
-                  >
-                    {proofWords(bullet.original, bullet.improved).map((word) => {
-                      const key = word.id;
-                      if (word.change === 'cut') {
-                        return (
-                          <del key={key} className="text-muted-foreground decoration-love">
-                            {word.text}{' '}
-                          </del>
+                <div className={words ? undefined : 'space-y-2 whitespace-pre-wrap wrap-anywhere'}>
+                  <p className={words ? 'sr-only' : undefined}>Before: {bullet.original}</p>
+                  <p className={words ? 'sr-only' : undefined}>After: {bullet.improved}</p>
+                  {words && (
+                    <p
+                      aria-hidden="true"
+                      className="break-words font-display text-lg leading-relaxed text-foreground"
+                    >
+                      {words.map((word) => {
+                        const key = word.id;
+                        if (word.change === 'cut') {
+                          return (
+                            <del key={key} className="text-muted-foreground decoration-love">
+                              {word.text}{' '}
+                            </del>
+                          );
+                        }
+                        return word.change === 'added' ? (
+                          <ins key={key} className="italic no-underline">
+                            <span className="bg-gold/15">{word.text}</span>{' '}
+                          </ins>
+                        ) : (
+                          <span key={key}>{word.text} </span>
                         );
-                      }
-                      return word.change === 'added' ? (
-                        <ins key={key} className="italic no-underline">
-                          <span className="bg-gold/15">{word.text}</span>{' '}
-                        </ins>
-                      ) : (
-                        <span key={key}>{word.text} </span>
-                      );
-                    })}
-                  </p>
+                      })}
+                    </p>
+                  )}
                 </div>
               </li>
             );

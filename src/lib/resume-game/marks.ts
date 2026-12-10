@@ -21,6 +21,8 @@ export type ProofWord = {
 const tidy = (line: string) => line.replace(LEADING_GLYPHS, '').replace(/\s+/g, ' ').trim();
 /** Punctuation and capitals alone do not make a word new. */
 const bare = (word: string) => word.toLowerCase().replace(/[.,;:!?]+$/, '');
+const MAX_PROOF_WORDS = 1024;
+const MAX_DIFF_CELLS = 65_536;
 
 type Span = [number, number];
 
@@ -31,10 +33,8 @@ function partSpans(text: string): Partial<Record<PartKey, Span>> {
   const did = opening ? opening.text.length : 0;
   if (did) spans.action = [0, did];
 
-  // Prefer a result stated after the opening word. Without one, the opening
-  // change is the result ("Cut shrink by 2%"), and it covers the work too.
-  const later = parts.result.points > 0 ? resultStart(text, did) : -1;
-  const found = later < 0 && parts.result.points > 0 ? resultStart(text) : later;
+  // An opening change ("Cut shrink by 2%") covers the work too.
+  const found = parts.result.points > 0 ? resultStart(text) : -1;
   const result = found < 0 ? -1 : Math.max(found, did);
   if (result >= 0 && result < text.length) spans.result = [result, text.length];
 
@@ -57,26 +57,17 @@ function wordsIn(text: string): { text: string; start: number }[] {
   return [...text.matchAll(/\S+/g)].map((match) => ({ text: match[0], start: match.index ?? 0 }));
 }
 
-/** The sentence now, with the words struck from the original left in place. */
-export function proofWords(original: string, current: string): ProofWord[] {
-  const before = wordsIn(tidy(original)).map((word) => word.text);
+/** Word marks, or null when the line should be shown as plain text. */
+export function proofWords(original: string, current: string): ProofWord[] | null {
+  const previous = tidy(original);
   const now = tidy(current);
+  const unchanged = previous === now;
   const after = wordsIn(now);
+  const before = unchanged ? after : wordsIn(previous);
+  if (Math.max(before.length, after.length) > MAX_PROOF_WORDS) return null;
+  if (!unchanged && (before.length + 1) * (after.length + 1) > MAX_DIFF_CELLS) return null;
+
   const spans = Object.entries(partSpans(now)) as [PartKey, Span][];
-
-  // Longest common run of words, read from the end so cuts print before additions.
-  const common = Array.from({ length: before.length + 1 }, () =>
-    new Array<number>(after.length + 1).fill(0)
-  );
-  for (let i = before.length - 1; i >= 0; i -= 1) {
-    for (let j = after.length - 1; j >= 0; j -= 1) {
-      common[i][j] =
-        bare(before[i]) === bare(after[j].text)
-          ? common[i + 1][j + 1] + 1
-          : Math.max(common[i + 1][j], common[i][j + 1]);
-    }
-  }
-
   const written = (j: number, change: 'same' | 'added'): Omit<ProofWord, 'id'> => {
     const { text, start } = after[j];
     return {
@@ -87,22 +78,43 @@ export function proofWords(original: string, current: string): ProofWord[] {
         .map(([part]) => part),
     };
   };
+  const identify = (word: Omit<ProofWord, 'id'>, place: number): ProofWord => ({
+    ...word,
+    id: `${place}-${word.text}`,
+  });
+  if (unchanged) return after.map((_, j) => identify(written(j, 'same'), j));
+
+  const beforeKeys = before.map((word) => bare(word.text));
+  const afterKeys = after.map((word) => bare(word.text));
+
+  // Longest common run of words, read from the end so cuts print before additions.
+  const common = Array.from({ length: before.length + 1 }, () =>
+    new Array<number>(after.length + 1).fill(0)
+  );
+  for (let i = before.length - 1; i >= 0; i -= 1) {
+    for (let j = after.length - 1; j >= 0; j -= 1) {
+      common[i][j] =
+        beforeKeys[i] === afterKeys[j]
+          ? common[i + 1][j + 1] + 1
+          : Math.max(common[i + 1][j], common[i][j + 1]);
+    }
+  }
 
   const words: Omit<ProofWord, 'id'>[] = [];
   let i = 0;
   let j = 0;
   while (i < before.length || j < after.length) {
-    if (i < before.length && j < after.length && bare(before[i]) === bare(after[j].text)) {
+    if (i < before.length && j < after.length && beforeKeys[i] === afterKeys[j]) {
       words.push(written(j, 'same'));
       i += 1;
       j += 1;
     } else if (i < before.length && (j >= after.length || common[i + 1][j] >= common[i][j + 1])) {
-      words.push({ text: before[i], change: 'cut', parts: [] });
+      words.push({ text: before[i].text, change: 'cut', parts: [] });
       i += 1;
     } else {
       words.push(written(j, 'added'));
       j += 1;
     }
   }
-  return words.map((word, place) => ({ ...word, id: `${place}-${word.text}` }));
+  return words.map(identify);
 }

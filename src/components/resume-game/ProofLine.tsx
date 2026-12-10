@@ -71,22 +71,26 @@ function Word({
 export default function ProofLine({ original, current, parts }: Props) {
   const words = proofWords(original, current);
   const rows = ROWS.filter((row) =>
-    words.some((word) => row.some((key) => word.parts.includes(key)))
+    words?.some((word) => row.some((key) => word.parts.includes(key)))
   );
   const missing = KEYS.filter((key) => parts[key].points === 0);
 
   return (
     <section aria-label="How this line scores" className="space-y-4">
-      <p className="sr-only" data-testid="line-as-written">
-        As written: {original}
-      </p>
-      <p className="sr-only">Your line now: {current}</p>
+      {words && (
+        <>
+          <p className="sr-only" data-testid="line-as-written">
+            As written: {original}
+          </p>
+          <p className="sr-only">Your line now: {current}</p>
+        </>
+      )}
       <div
-        aria-hidden="true"
+        aria-hidden={words ? true : undefined}
         data-testid="proof-line"
         className="rounded-md border border-border bg-card px-4 py-4 font-display text-xl leading-snug text-foreground sm:px-6 sm:text-2xl"
       >
-        {words.map((word, index) => (
+        {words?.map((word, index) => (
           <Word
             key={word.id}
             word={word}
@@ -95,15 +99,22 @@ export default function ProofLine({ original, current, parts }: Props) {
             rows={rows}
           />
         ))}
-        {missing.map((key) => (
-          <span
-            key={key}
-            data-missing={key}
-            className="mr-2 inline-block rounded-md border border-dashed border-border px-2 align-top font-sans text-xs leading-6 text-muted-foreground"
-          >
-            ‸ {PARTS[key].missing}
-          </span>
-        ))}
+        {words ? (
+          missing.map((key) => (
+            <span
+              key={key}
+              data-missing={key}
+              className="mr-2 inline-block rounded-md border border-dashed border-border px-2 align-top font-sans text-xs leading-6 text-muted-foreground"
+            >
+              ‸ {PARTS[key].missing}
+            </span>
+          ))
+        ) : (
+          <div className="space-y-3 whitespace-pre-wrap wrap-anywhere">
+            <p data-testid="line-as-written">As written: {original}</p>
+            {original !== current && <p>Your line now: {current}</p>}
+          </div>
+        )}
       </div>
       <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
         {KEYS.map((key) => {
@@ -125,7 +136,9 @@ export default function ProofLine({ original, current, parts }: Props) {
                 </span>
               </p>
               {/* A full part shows as its bracket; the words are still read out. */}
-              <p className={full ? 'sr-only' : 'text-xs text-muted-foreground'}>{part.note}</p>
+              <p className={full && words ? 'sr-only' : 'text-xs text-muted-foreground'}>
+                {part.note}
+              </p>
             </li>
           );
         })}
