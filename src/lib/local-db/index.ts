@@ -44,6 +44,7 @@ export {
 } from './records';
 export {
   type LocalStorageEntry,
+  type StorageMeasurements,
   type StorageReport,
   type StoreSize,
   storageReport,

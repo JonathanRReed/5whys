@@ -118,7 +118,7 @@ describe('finding 4: a malformed backup or store', () => {
     );
     render(<CareerDashboard />);
     expect(await screen.findByRole('button', { name: 'Export my work' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Import a file' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Import a file/ })).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Clear everything on this device' })
     ).toBeInTheDocument();
@@ -308,12 +308,12 @@ describe('finding 18: the storage panel after an import or a delete', () => {
     const { rerender } = render(<StoragePanel revision={0} />);
     fireEvent.click(screen.getByRole('button', { name: 'Measure it' }));
     await waitFor(() =>
-      expect(screen.getByTestId('storage-total')).toHaveTextContent(/^40 KB in all/)
+      expect(screen.getByTestId('storage-total')).toHaveTextContent(/^40 KB measured/)
     );
     localStorage.setItem('career-application-desk', '{}');
     rerender(<StoragePanel revision={1} />);
     await waitFor(() =>
-      expect(screen.getByTestId('storage-total')).toHaveTextContent(/^\d+ B in all/)
+      expect(screen.getByTestId('storage-total')).toHaveTextContent(/^\d+ B measured/)
     );
   });
 });

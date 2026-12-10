@@ -87,7 +87,8 @@ for (const theme of ['night']) {
         })
       ),
     });
-    await page.getByRole('button', { name: 'Replace everything here' }).click();
+    await page.getByRole('button', { name: 'Replace all work covered by backups' }).click();
+    await page.getByRole('button', { name: 'Replace all work covered by backups?' }).press('Enter');
     await expect(page.getByRole('alert')).toContainText('Your previous saved work was restored.');
     await expect(page.getByRole('status').filter({ hasText: 'Brought in' })).toHaveCount(0);
     for (const [key, value] of Object.entries(original)) {
@@ -101,7 +102,8 @@ for (const theme of ['night']) {
     await controls.screenshot({ path: testInfo.outputPath('backup-failure.png') });
 
     await page.evaluate(() => sessionStorage.setItem('allow-backup-import', 'yes'));
-    await page.getByRole('button', { name: 'Replace everything here' }).click();
+    await page.getByRole('button', { name: 'Replace all work covered by backups' }).click();
+    await page.getByRole('button', { name: 'Replace all work covered by backups?' }).press('Enter');
     await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(page.getByRole('status').filter({ hasText: 'Brought in' })).toContainText(
       'Brought in 1 reflection, your career profile.'
@@ -168,7 +170,9 @@ for (const theme of ['night']) {
     await expect(page.getByRole('alert')).toHaveText(
       'That file contains invalid data for "career-applications". Your saved work was not changed.'
     );
-    await expect(page.getByRole('button', { name: 'Replace everything here' })).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Replace all work covered by backups' })
+    ).toHaveCount(0);
     expect(await page.evaluate(() => ({ ...localStorage }))).toEqual(before);
     await page.getByRole('alert').scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath(`malformed-backup-${theme}.png`) });
@@ -192,8 +196,53 @@ test('restoring the first saved work keeps the import confirmation visible', asy
       })
     ),
   });
-  await page.getByRole('button', { name: 'Add to what is here' }).click();
+  await page.getByRole('button', { name: 'Overwrite work included in this file' }).click();
+  await page
+    .getByRole('button', { name: 'Overwrite saved work included in this file?' })
+    .press('Enter');
   await expect(
     page.getByRole('status').filter({ hasText: 'Brought in 1 tracked application.' })
   ).toBeVisible();
+});
+
+test('a rejected second file clears the previous restore choice', async ({ page }) => {
+  await page.goto('/dashboard/');
+  await waitForHydration(page);
+  await expect(page.getByRole('button', { name: /Import a file.*20 MB/ })).toBeVisible();
+
+  const input = page.getByLabel('Import a 5 Whys Career Studio export file');
+  await input.setInputFiles({
+    name: 'first-backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        format: '5whys-career-studio',
+        version: 1,
+        stores: { 'career-applications': { applications: [{ title: 'Lab assistant' }] } },
+      })
+    ),
+  });
+  await expect(page.getByText('first-backup.json', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Work in this file comes from Tracked applications/)).toBeVisible();
+
+  const replace = page.getByRole('button', {
+    name: 'Replace all work covered by backups',
+    exact: true,
+  });
+  await replace.dblclick();
+  await expect(
+    page.getByRole('button', { name: 'Replace all work covered by backups?' })
+  ).toBeVisible();
+  expect(await readStorage(page, 'career-applications')).toBeNull();
+
+  await input.setInputFiles({
+    name: 'corrupt-backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{invalid'),
+  });
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByText('first-backup.json', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Replace all work covered/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Overwrite work included/ })).toHaveCount(0);
+  expect(await readStorage(page, 'career-applications')).toBeNull();
 });

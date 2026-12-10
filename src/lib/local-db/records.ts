@@ -153,19 +153,18 @@ export async function getRecording(id: string): Promise<Recording | null> {
 
 /** Recording metadata, newest first, without loading any audio. */
 export async function listRecordings(filter: RecordingFilter = {}): Promise<RecordingMeta[]> {
-  const all = await readSoft(
-    DB_STORES.recordings,
-    (tx) => requestResult(tx.objectStore(DB_STORES.recordings).getAll()),
-    [] as unknown[]
-  );
+  const all = await readSoft(DB_STORES.recordings, readRecordingMetadata, []);
   return all
-    .map(normalizeMeta)
-    .filter((meta): meta is RecordingMeta => meta !== null)
     .filter((meta) => !filter.tool || meta.tool === filter.tool)
     .filter(
       (meta) => filter.applicationId === undefined || meta.applicationId === filter.applicationId
     )
     .sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export async function readRecordingMetadata(tx: IDBTransaction): Promise<RecordingMeta[]> {
+  const all = await requestResult(tx.objectStore(DB_STORES.recordings).getAll());
+  return all.map(normalizeMeta).filter((meta): meta is RecordingMeta => meta !== null);
 }
 
 export async function countRecordings(): Promise<number> {
