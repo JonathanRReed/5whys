@@ -66,6 +66,7 @@ export default function ConfirmButton({
         }
       }}
       aria-label={armed && ariaLabel ? confirmLabel : ariaLabel}
+      data-armed={armed || undefined}
       // The label changes, so announce it rather than leaving the old one read out.
       aria-live="polite"
       className={cn(

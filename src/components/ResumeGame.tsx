@@ -538,7 +538,10 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
           setBeforeSample(null);
           keepResumeDoc(null);
           setStatus('Workspace cleared. Paste a fresh resume to begin.');
+          // Clear leaves with the work, so focus goes to where the next one starts.
+          document.getElementById('resume-paste-text')?.focus();
         }}
+        hasSavedCopy={Boolean(resumeDoc)}
       />
 
       {docSaveError && !resumeDoc && (
@@ -559,14 +562,6 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
       )}
 
       <PostingMatch resumeText={matchText} onRewriteLine={openWithWording} />
-
-      {!scanComplete && resumeText.trim() && (
-        <div className="rounded-2xl border border-dashed border-border/35 bg-overlay/15 p-8 text-center">
-          <p className="text-sm text-muted-foreground">
-            Press &quot;Analyze resume&quot; above to score each line and see what it is missing.
-          </p>
-        </div>
-      )}
 
       {scanComplete && (
         <ScanResults
@@ -605,7 +600,7 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
       {scanComplete && bullets.length > 0 && (
         <div
           id="bullet-editor"
-          className="grid gap-6 scroll-mt-24 lg:grid-cols-[320px_minmax(0,1fr)]"
+          className="grid scroll-mt-24 gap-8 border-t border-border/40 pt-8 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start"
         >
           <BulletList
             bullets={bullets}

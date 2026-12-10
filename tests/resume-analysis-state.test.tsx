@@ -106,8 +106,10 @@ it('requires a new confirmation for every clear without overriding the armed sty
     expect(screen.getByLabelText('Paste resume text')).toHaveValue(text);
     fireEvent.click(armed);
     expect(screen.getByLabelText('Paste resume text')).toHaveValue('');
-    expect(screen.getByRole('button', { name: 'Clear' })).toBeEnabled();
+    // Nothing left to clear, so no button offers to, and typing can go on.
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Clear resume and scores?' })).toBeNull();
+    expect(screen.getByLabelText('Paste resume text')).toHaveFocus();
   }
 });
 
