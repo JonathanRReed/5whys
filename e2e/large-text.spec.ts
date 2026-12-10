@@ -43,14 +43,46 @@ const APPLICATIONS = {
   })),
 };
 
+/** A profile and some saved work, so the profile line and activity rows are drawn. */
+const WORK = {
+  'career-tools-profile': {
+    stage: 'student',
+    focus: 'direction',
+    updatedAt: '2026-10-01T00:00:00Z',
+  },
+  'resume-game-session-v2': {
+    resumeText: 'Coordinated weekend volunteers',
+    needsRescan: false,
+    lastAnalyzedAt: '2026-10-01T00:00:00Z',
+    bullets: [{ id: 'a', original: 'Coordinated weekend volunteers', improved: '' }],
+  },
+  'networking-practice-sessions': [
+    { createdAt: '2026-10-02T00:00:00Z', scenarioTitle: 'Career fair introduction' },
+  ],
+  'career-application-desk': {
+    version: 1,
+    desks: {
+      a: { offer: { basePay: 44000, basePayTo: 48000, payPeriod: 'year' } },
+    },
+  },
+};
+
 for (const route of [...ROUTES, '/application/?busy', '/dashboard/?busy']) {
   test(`${route} reflows at 200 percent text in OpenDyslexic`, async ({ page }) => {
     await page.addInitScript(
-      ({ busy, applications }) => {
+      ({ busy, applications, work }) => {
         localStorage.setItem('career-tools-font', 'dyslexic');
-        if (busy) localStorage.setItem('career-applications', JSON.stringify(applications));
+        if (!busy) return;
+        localStorage.setItem('career-applications', JSON.stringify(applications));
+        for (const [key, value] of Object.entries(work)) {
+          localStorage.setItem(key, JSON.stringify(value));
+        }
       },
-      { busy: route.endsWith('?busy'), applications: APPLICATIONS }
+      {
+        busy: route.endsWith('?busy'),
+        applications: APPLICATIONS,
+        work: route.startsWith('/dashboard/') ? WORK : {},
+      }
     );
     await page.goto(route);
     await waitForHydration(page);

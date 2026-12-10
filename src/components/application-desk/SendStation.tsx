@@ -11,6 +11,7 @@ import {
   countWord,
   endSentence,
   findPlaceholders,
+  fullLetter,
   letterText,
   runSendChecks,
   type SendCheck,
@@ -74,15 +75,26 @@ export function MarkSent({
   blocker,
   onChange,
   className,
+  showDate,
 }: {
   sentOn: string | null | undefined;
   title: string;
   blocker: string | null;
   onChange: (sentOn: string | null) => void;
   className?: string;
+  /** False where the date is already shown beside it. */
+  showDate?: boolean;
 }) {
   if (sentOn || !blocker) {
-    return <SentControl className={className} sentOn={sentOn} title={title} onChange={onChange} />;
+    return (
+      <SentControl
+        className={className}
+        sentOn={sentOn}
+        title={title}
+        onChange={onChange}
+        showDate={showDate}
+      />
+    );
   }
   return (
     <div className={cn('flex flex-wrap items-center gap-2', className)}>
@@ -110,7 +122,13 @@ const MANUAL = [
  */
 export const SAYS_WHY = { id: 'says-why', label: 'It says why I want this, in my own words' };
 
-export default function SendStation({ desk }: { desk: DeskState }) {
+export default function SendStation({
+  desk,
+  onWriteLetter,
+}: {
+  desk: DeskState;
+  onWriteLetter: () => void;
+}) {
   const { application, role, changeDesks, changeApplications } = desk;
   // What was last copied, so the button says "copied" only while that is
   // still the text it would copy. The station also starts over for each
@@ -155,15 +173,31 @@ export default function SendStation({ desk }: { desk: DeskState }) {
   ].join('\n\n');
   const thanksCopied = copiedThanks === thanks;
   const manual = reason ? [...MANUAL, SAYS_WHY] : MANUAL;
+  // With no letter, the computed checks have nothing to read: one line says
+  // so, instead of a row each saying "Nothing written yet".
+  const written = letterText(letter).length > 0;
 
   return (
     <div className="max-w-3xl space-y-6">
       <div className="space-y-2">
         <h2 className="text-2xl font-semibold">Before you send</h2>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          The first {countWord(checks.length).toLowerCase()} are checked against what you wrote. The
-          last {countWord(manual.length).toLowerCase()} only you can answer.
-        </p>
+        {written ? (
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            The first {countWord(checks.length).toLowerCase()} are checked against what you wrote.
+            The last {countWord(manual.length).toLowerCase()} only you can answer.
+          </p>
+        ) : (
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {countWord(checks.length)} checks start once your letter has words in it.{' '}
+            <button
+              type="button"
+              className="text-foreground underline underline-offset-4 hover:text-foam"
+              onClick={onWriteLetter}
+            >
+              Write the letter
+            </button>
+          </p>
+        )}
       </div>
 
       {warnings.length > 0 && (
@@ -177,12 +211,9 @@ export default function SendStation({ desk }: { desk: DeskState }) {
         </div>
       )}
 
-      <ul className="space-y-2" data-guide="send-checks">
-        {checks.map((check) => (
-          <li
-            key={check.id}
-            className="flex items-start gap-3 rounded-xl border border-border/40 p-4"
-          >
+      <ul className="divide-y divide-border border-y border-border" data-guide="send-checks">
+        {(written ? checks : []).map((check) => (
+          <li key={check.id} className="flex items-start gap-3 py-3">
             <span
               aria-hidden="true"
               className={cn(
@@ -210,7 +241,7 @@ export default function SendStation({ desk }: { desk: DeskState }) {
           </li>
         ))}
         {manual.map((item) => (
-          <li key={item.id} className="rounded-xl border border-border/40 p-4">
+          <li key={item.id} className="py-3">
             <label className="flex cursor-pointer items-center gap-3">
               <input
                 type="checkbox"
@@ -248,10 +279,7 @@ export default function SendStation({ desk }: { desk: DeskState }) {
       </ul>
 
       {worn.length > 0 && (
-        <div
-          className="space-y-1 rounded-xl border border-border/40 p-4"
-          data-testid="worn-phrases"
-        >
+        <div className="space-y-1" data-testid="worn-phrases">
           <p className="font-medium text-foreground">Worn phrases</p>
           <p className="text-sm leading-relaxed text-muted-foreground">
             {worn.map((phrase) => `"${phrase}"`).join(', ')}{' '}
@@ -262,14 +290,16 @@ export default function SendStation({ desk }: { desk: DeskState }) {
         </div>
       )}
 
-      <LetterPreview
-        letter={letter}
-        title={application.title}
-        company={application.company}
-        headingId="send-letter-heading"
-      />
+      {fullLetter(letter) && (
+        <LetterPreview
+          letter={letter}
+          title={application.title}
+          company={application.company}
+          headingId="send-letter-heading"
+        />
+      )}
 
-      <section aria-labelledby="sent-heading" className="space-y-2 border-t border-border/40 pt-6">
+      <section aria-labelledby="sent-heading" className="space-y-2 border-t border-border pt-6">
         <h3 id="sent-heading" className="text-lg font-semibold">
           Sent it?
         </h3>
@@ -290,7 +320,7 @@ export default function SendStation({ desk }: { desk: DeskState }) {
       <section
         id="after-interview"
         aria-labelledby="after-interview-heading"
-        className="scroll-mt-24 space-y-3 border-t border-border/40 pt-6"
+        className="scroll-mt-24 space-y-3 border-t border-border pt-6"
       >
         <h3 id="after-interview-heading" className="text-lg font-semibold">
           After an interview
@@ -299,7 +329,7 @@ export default function SendStation({ desk }: { desk: DeskState }) {
           Send a short thank-you the same day or the next. Name one thing you really talked about,
           so it could not have been sent to anyone else. Fill in the brackets before it goes.
         </p>
-        <p className="rounded-xl border border-border/40 p-4 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
+        <p className="rounded-md border border-border bg-card p-4 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
           {thanks}
         </p>
         <Button

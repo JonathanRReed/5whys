@@ -4,6 +4,7 @@ import { findPlaceholders, fullLetter } from '../../lib/desk-checks';
 import { slugFileName } from '../../lib/file-slug';
 import { loadFeature, reportFeatureFailure } from '../../lib/lazy-feature';
 import { Button } from '../ui/button';
+import { QUIET_DISABLED } from './styles';
 
 /** A file name from the role and company: "letter-marketing-intern-northwind.docx". */
 export function letterFileName(title: string, company: string): string {
@@ -38,7 +39,7 @@ export default function LetterPreview({
       </h3>
       {text ? (
         <div
-          className="space-y-3 rounded-xl border border-border/40 p-4 text-sm leading-relaxed text-foreground"
+          className="space-y-3 rounded-md border border-border bg-card p-5 font-display text-[0.95rem] leading-7 text-foreground"
           data-testid="letter-preview"
         >
           {text.split(/\n{2,}/).map((paragraph, index) => (
@@ -62,6 +63,7 @@ export default function LetterPreview({
         <Button
           type="button"
           disabled={!text}
+          className={QUIET_DISABLED}
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(text);

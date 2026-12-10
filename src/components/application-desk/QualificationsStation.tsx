@@ -96,11 +96,10 @@ function Evidence({ row }: { row: CoverageRow }) {
   );
 }
 
-const PLAN_PROMPT: Record<QualificationStatus, string> = {
+const PLAN_PROMPT: Record<Exclude<QualificationStatus, 'unset'>, string> = {
   have: 'How will you show it? A bullet, a project, a story for the interview.',
   maybe: 'What would make this a yes? What evidence do you have so far?',
   'not-yet': 'How could you get it? A class, a project, a certificate, a volunteer role.',
-  unset: 'Mark where you stand first.',
 };
 
 export default function QualificationsStation({ desk }: { desk: DeskState }) {
@@ -162,7 +161,7 @@ export default function QualificationsStation({ desk }: { desk: DeskState }) {
     return (
       <li
         key={requirement.id}
-        className="grid gap-3 rounded-xl border border-border/40 p-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
+        className="grid gap-3 py-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-6"
         style={{
           viewTransitionName: `qual-${requirement.id.replace(/[^a-zA-Z0-9_-]/g, '')}`,
         }}
@@ -192,7 +191,7 @@ export default function QualificationsStation({ desk }: { desk: DeskState }) {
                   />
                   <span
                     className={cn(
-                      'inline-flex min-h-9 items-center rounded-lg border border-border/50 px-3 text-sm text-muted-foreground transition-colors',
+                      'inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-sm text-muted-foreground transition-colors',
                       'peer-hover:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring',
                       'peer-checked:border-lichen peer-checked:bg-lichen/15 peer-checked:text-foreground'
                     )}
@@ -203,21 +202,23 @@ export default function QualificationsStation({ desk }: { desk: DeskState }) {
               ))}
             </div>
           </fieldset>
-          <label className="block">
-            <span className="sr-only">Plan for: {requirement.text}</span>
-            <Textarea
-              rows={2}
-              value={row?.plan ?? ''}
-              disabled={status === 'unset'}
-              placeholder={PLAN_PROMPT[status]}
-              onChange={(event) =>
-                changeDesks((data) =>
-                  setQualification(data, appId, requirement.id, { plan: event.target.value })
-                )
-              }
-              className="text-base"
-            />
-          </label>
+          {/* The box for the plan arrives with the mark it answers. */}
+          {status !== 'unset' && (
+            <label className="block animate-in fade-in-0 duration-150">
+              <span className="sr-only">Plan for: {requirement.text}</span>
+              <Textarea
+                rows={2}
+                value={row?.plan ?? ''}
+                placeholder={PLAN_PROMPT[status]}
+                onChange={(event) =>
+                  changeDesks((data) =>
+                    setQualification(data, appId, requirement.id, { plan: event.target.value })
+                  )
+                }
+                className="text-base"
+              />
+            </label>
+          )}
         </div>
       </li>
     );
@@ -231,7 +232,7 @@ export default function QualificationsStation({ desk }: { desk: DeskState }) {
     return (
       <li
         key={requirement.id}
-        className="grid gap-3 rounded-xl border border-border/40 p-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
+        className="grid gap-3 py-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-6"
       >
         <div className="min-w-0 space-y-2">
           <p className="text-sm leading-relaxed text-foreground">{requirement.text}</p>
@@ -262,7 +263,7 @@ export default function QualificationsStation({ desk }: { desk: DeskState }) {
                   />
                   <span
                     className={cn(
-                      'inline-flex min-h-9 items-center rounded-lg border border-border/50 px-3 text-sm text-muted-foreground transition-colors',
+                      'inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-sm text-muted-foreground transition-colors',
                       'peer-hover:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring',
                       'peer-checked:border-lichen peer-checked:bg-lichen/15 peer-checked:text-foreground'
                     )}
@@ -315,7 +316,9 @@ export default function QualificationsStation({ desk }: { desk: DeskState }) {
               <h3 id={`qual-group-${section}`} className="text-lg font-semibold">
                 {label}
               </h3>
-              <ul className="space-y-3">{items.map(renderRow)}</ul>
+              <ul className="divide-y divide-border border-y border-border">
+                {items.map(renderRow)}
+              </ul>
             </section>
           );
         })}
@@ -330,7 +333,9 @@ export default function QualificationsStation({ desk }: { desk: DeskState }) {
                 and they do not belong on a resume.
               </p>
             </div>
-            <ul className="space-y-3">{conditions.map(renderCondition)}</ul>
+            <ul className="divide-y divide-border border-y border-border">
+              {conditions.map(renderCondition)}
+            </ul>
             {glossary.length > 0 && (
               <details className="max-w-[68ch] text-sm" data-testid="condition-terms">
                 <summary className="cursor-pointer text-muted-foreground">
@@ -347,7 +352,7 @@ export default function QualificationsStation({ desk }: { desk: DeskState }) {
         )}
       </div>
 
-      <section className="max-w-3xl space-y-4 border-t border-border/40 pt-6">
+      <section className="max-w-3xl space-y-4 border-t border-border pt-6">
         <div className="space-y-2">
           <h3 className="text-lg font-semibold">Action plan</h3>
           <p className="text-sm leading-relaxed text-muted-foreground">
@@ -355,12 +360,9 @@ export default function QualificationsStation({ desk }: { desk: DeskState }) {
             "Network" is not. Steps with a date show up on your dashboard.
           </p>
         </div>
-        <ul className="space-y-2">
+        <ul className="divide-y divide-border">
           {desk.desk.actionPlan.map((item) => (
-            <li
-              key={item.id}
-              className="flex items-start gap-3 rounded-lg border border-border/40 p-3"
-            >
+            <li key={item.id} className="flex items-start gap-3 py-3">
               <input
                 type="checkbox"
                 checked={item.done}

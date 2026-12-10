@@ -2,11 +2,9 @@ import * as React from 'react';
 import {
   type ApplicationDesk as Desk,
   type DeskStation,
-  deadlineInWords,
   isDeskStation,
   setLastStation,
   stationsWithContent,
-  titleFromPosting,
 } from '../../lib/application-desk';
 import {
   addApplication,
@@ -14,24 +12,31 @@ import {
   deadlineLabel,
   markSent,
   setActiveApplication,
+  shortDate,
   updateApplication,
 } from '../../lib/applications';
 import { withRole } from '../../lib/career-bridge';
 import { fullLetter } from '../../lib/desk-checks';
-import { switchRole, updateRole } from '../../lib/glowup-store';
+import { keepDeskDraft } from '../../lib/desk-drafts';
+import { createRole, switchRole, updateRole } from '../../lib/glowup-store';
 import { requirementsFromBullets } from '../../lib/posting';
 import { POSTING_HANDOFF_KEY } from '../../lib/posting-handoff';
-import { focusWhenReady } from '../../lib/utils';
+import { cn, focusWhenReady } from '../../lib/utils';
+import NativeSelect from '../pay/NativeSelect';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import BulletsStation from './BulletsStation';
+import { roleFromPosting } from './decode';
 import { useDeskExamples } from './examples';
 import LetterStation from './LetterStation';
+import PostingIntake, { type NewApplication } from './PostingIntake';
 import PostingStation from './PostingStation';
 import QualificationsStation from './QualificationsStation';
 import ResumeStation from './ResumeStation';
 import SendStation, { MarkSent, sendState } from './SendStation';
+import { inSectionOrder } from './sections';
+import { QUIET_DISABLED } from './styles';
 import { type DeskLoss, useDesk } from './useDesk';
 
 type Station = DeskStation;
@@ -110,7 +115,7 @@ function LossNotice({ lost, onDismiss }: { lost: DeskLoss; onDismiss: () => void
             value={lost.text}
             rows={6}
             aria-label="What you had written for the removed application"
-            className="w-full rounded-md border border-border/50 bg-transparent p-2 text-sm text-foreground"
+            className="w-full rounded-md border border-border bg-transparent p-2 text-sm text-foreground"
           />
         </>
       )}
@@ -190,10 +195,9 @@ export default function ApplicationDesk() {
   };
   const examples = useDeskExamples();
   const [station, setStation] = React.useState<Station>('posting');
-  const [adding, setAdding] = React.useState(false);
-  const [title, setTitle] = React.useState('');
-  const [company, setCompany] = React.useState('');
-  const [deadline, setDeadline] = React.useState('');
+  // 'blank' is the New application button; 'waiting' starts from the posting
+  // carried over from the homepage.
+  const [adding, setAdding] = React.useState<false | 'blank' | 'waiting'>(false);
   const [editing, setEditing] = React.useState(false);
   const [editTitle, setEditTitle] = React.useState('');
   const [editCompany, setEditCompany] = React.useState('');
@@ -217,6 +221,18 @@ export default function ApplicationDesk() {
       setWaiting(null);
     }
   }, [shownId, hasPosting]);
+  // With no application open, a posting carried over from the homepage opens
+  // the start form already decoded. It stays in the tab until one is started.
+  const [carried, setCarried] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!ready || shownId) return;
+    try {
+      const text = window.sessionStorage.getItem(POSTING_HANDOFF_KEY);
+      setCarried(text?.trim() ? text : null);
+    } catch {
+      setCarried(null);
+    }
+  }, [ready, shownId]);
   const dropWaiting = () => {
     try {
       window.sessionStorage.removeItem(POSTING_HANDOFF_KEY);
@@ -230,6 +246,20 @@ export default function ApplicationDesk() {
     setEditing(false);
     setAdding(false);
   }, [shownId]);
+
+  // The stamp lands only when this page saw the application go out.
+  const sentOn = application?.sentOn ?? null;
+  const [landed, setLanded] = React.useState<string | null>(null);
+  const lastSent = React.useRef<{ id: string | null; sentOn: string | null }>({
+    id: null,
+    sentOn: null,
+  });
+  React.useLayoutEffect(() => {
+    const last = lastSent.current;
+    if (last.id === shownId && !last.sentOn && sentOn) setLanded(shownId);
+    else if (last.id !== shownId || !sentOn) setLanded(null);
+    lastSent.current = { id: shownId, sentOn };
+  }, [shownId, sentOn]);
 
   const openStation = (next: string) => {
     if (!isStation(next)) return;
@@ -265,23 +295,39 @@ export default function ApplicationDesk() {
     if (appId && isStation(next)) changeDesks((data) => setLastStation(data, appId, next));
   };
 
-  const create = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!title.trim()) return;
+  const create = (next: NewApplication) => {
     let createdId = '';
     changeApplications((data) => {
-      const added = addApplication(data, { title, company, deadline: deadline || null });
+      const added = addApplication(data, {
+        title: next.title,
+        company: next.company,
+        deadline: next.deadline,
+      });
       createdId = added.application.id;
       return setActiveApplication(added.data, createdId);
     });
-    if (createdId) select(createdId);
-    setTitle('');
-    setCompany('');
-    setDeadline('');
+    if (!createdId) return;
+    select(createdId);
+    let first: string | null = null;
+    if (next.posting) {
+      const { raw, parsed } = next.posting;
+      const data = changeGlow((current) => createRole(current, roleFromPosting(next, raw, parsed)));
+      const roleId = data.currentRoleId;
+      if (roleId) changeApplications((apps) => updateApplication(apps, createdId, { roleId }));
+      first = inSectionOrder(parsed.requirements)[0]?.id ?? null;
+    } else if (next.pasted?.trim()) {
+      keepDeskDraft(createdId, 'posting', next.pasted);
+    }
+    // The posting is on the application now, so nothing is left waiting.
+    if (next.posting || next.pasted?.trim()) dropWaiting();
+    setCarried(null);
     setAdding(false);
     openStation('posting');
-    // The form is gone; the posting step that replaced it takes focus.
-    focusWhenReady('desk-paste-heading');
+    // The form is gone: the first requirement takes focus, or the paste box's
+    // heading when there is no posting yet.
+    focusWhenReady(
+      first ? `confirm-${first}` : next.posting ? 'desk-posting-heading' : 'desk-paste-heading'
+    );
   };
 
   const startEditing = () => {
@@ -314,95 +360,18 @@ export default function ApplicationDesk() {
 
   const lostNotice = desk.lost && <LossNotice lost={desk.lost} onDismiss={desk.dismissLost} />;
 
-  const deadlineWords = deadlineInWords(deadline);
-  // Sized by its own width, not the window's: at large text or in a wide
-  // typeface the fields stack instead of squeezing into one row.
-  const form = (
-    <div className="@container max-w-3xl">
-      <form
-        onSubmit={create}
-        data-guide="desk-new"
-        className="grid gap-3 @xl:grid-cols-2 @xl:items-end @3xl:grid-cols-[2fr_2fr_auto_auto]"
-      >
-        <label className="min-w-0 space-y-1">
-          <span className="block text-sm text-muted-foreground">Role</span>
-          <Input
-            id="desk-new-title"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder={examples.role}
-            className="text-base"
-            required
-          />
-        </label>
-        <label className="min-w-0 space-y-1">
-          <span className="block text-sm text-muted-foreground">
-            Company or organization (optional)
-          </span>
-          <Input
-            value={company}
-            onChange={(event) => setCompany(event.target.value)}
-            placeholder={examples.company}
-            className="text-base"
-          />
-        </label>
-        <label className="min-w-0 space-y-1">
-          <span className="block text-sm text-muted-foreground">Deadline (optional)</span>
-          <Input
-            type="date"
-            value={deadline}
-            onChange={(event) => setDeadline(event.target.value)}
-            onKeyDown={(event) => {
-              // Enter starts the application here too, as in the other fields.
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                event.currentTarget.form?.requestSubmit();
-              }
-            }}
-            aria-describedby={deadlineWords ? 'desk-new-deadline-words' : undefined}
-            className="text-base"
-          />
-        </label>
-        <Button
-          type="submit"
-          disabled={!title.trim()}
-          aria-describedby={title.trim() ? undefined : 'desk-new-needs'}
-          className="h-auto min-h-9 whitespace-normal"
-        >
-          Start this application
-        </Button>
-        {deadlineWords && (
-          <p
-            id="desk-new-deadline-words"
-            className="text-xs text-muted-foreground @xl:col-span-2 @3xl:col-span-4"
-            data-testid="deadline-words"
-          >
-            Deadline read as {deadlineWords}.
-          </p>
-        )}
-        {!title.trim() && (
-          <p
-            id="desk-new-needs"
-            className="text-xs text-muted-foreground @xl:col-span-2 @3xl:col-span-4"
-          >
-            Type the role to start.
-          </p>
-        )}
-      </form>
-    </div>
-  );
-
   if (!application) {
     return (
       <div ref={rootRef} className="space-y-5">
         {lostNotice}
         {applications.applications.length > 0 && (
-          <label className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span>Open one you are working on</span>
-            <select
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <label htmlFor="desk-open">Open one you are working on</label>
+            <NativeSelect
+              id="desk-open"
               value=""
               onChange={(event) => event.target.value && focusOn(event.target.value)}
-              className="h-9 max-w-[14rem] rounded-md border border-border/50 bg-transparent px-2 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              wrapperClassName="w-56"
             >
               <option value="">Choose</option>
               {applications.applications.map((item) => (
@@ -411,18 +380,10 @@ export default function ApplicationDesk() {
                   {item.company ? `, ${item.company}` : ''}
                 </option>
               ))}
-            </select>
-          </label>
+            </NativeSelect>
+          </div>
         )}
-        <div className="space-y-2">
-          <h2 className="text-2xl font-semibold">Start with a job you are interested in</h2>
-          <p className="max-w-[62ch] text-sm leading-relaxed text-muted-foreground">
-            Name the role, then paste its posting once. The desk turns it into what the employer is
-            asking for, where you stand, two bullets, a letter, and a last check before you send.
-            Everything stays on this device.
-          </p>
-        </div>
-        {form}
+        <PostingIntake waiting={carried} examples={examples} onStart={create} />
       </div>
     );
   }
@@ -455,48 +416,48 @@ export default function ApplicationDesk() {
           your work out first.
         </p>
       )}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/40 pb-5">
-        <div className="min-w-0 space-y-1" data-guide="desk-current">
-          <p className="text-sm text-muted-foreground">Working on</p>
-          <p
-            className="font-display text-2xl font-semibold text-foreground"
-            style={{ viewTransitionName: 'desk-application' }}
-          >
-            {application.title}
-            {application.company && (
-              <span className="text-muted-foreground"> at {application.company}</span>
+      <div className="space-y-4 border-b border-border pb-5">
+        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
+          <div className="min-w-0 space-y-1" data-guide="desk-current">
+            <p className="text-sm text-muted-foreground">Working on</p>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <p
+                className="min-w-0 max-w-full font-display text-2xl font-semibold wrap-anywhere text-foreground sm:text-3xl"
+                style={{ viewTransitionName: 'desk-application' }}
+              >
+                {application.title}
+                {application.company && (
+                  <span className="text-muted-foreground"> at {application.company}</span>
+                )}
+              </p>
+              {application.sentOn && (
+                <span
+                  className="desk-stamp"
+                  data-landing={landed === application.id || undefined}
+                  data-testid="sent-on"
+                >
+                  Sent, {shortDate(application.sentOn)}
+                </span>
+              )}
+            </div>
+            {!application.sentOn && days !== null && (
+              <p className="text-sm text-muted-foreground">
+                {days < 0
+                  ? 'The deadline has passed'
+                  : days > 1
+                    ? `Due ${deadlineLabel(days)}`
+                    : deadlineLabel(days)}
+              </p>
             )}
-          </p>
-          {!application.sentOn && days !== null && (
-            <p className="text-sm text-muted-foreground">
-              {days < 0
-                ? 'The deadline has passed'
-                : days > 1
-                  ? `Due ${deadlineLabel(days)}`
-                  : deadlineLabel(days)}
-            </p>
-          )}
-          {/* Nothing to send before there is a posting; once sent, the date stays. */}
-          {(hasPosting || application.sentOn) && (
-            <MarkSent
-              className="pt-1"
-              sentOn={application.sentOn}
-              title={application.title}
-              blocker={send.blocker}
-              onChange={(sentOn) =>
-                changeApplications((data) => markSent(data, application.id, sentOn))
-              }
-            />
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+          </div>
           {applications.applications.length > 1 && (
-            <label className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <span>Switch</span>
-              <select
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <label htmlFor="desk-switch">Switch</label>
+              <NativeSelect
+                id="desk-switch"
                 value={application.id}
                 onChange={(event) => focusOn(event.target.value)}
-                className="h-auto min-h-9 w-full min-w-0 max-w-full rounded-md border border-border/50 bg-transparent px-2 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:max-w-[28rem]"
+                wrapperClassName="w-full sm:w-72"
               >
                 {applications.applications.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -504,25 +465,41 @@ export default function ApplicationDesk() {
                     {item.company ? `, ${item.company}` : ''}
                   </option>
                 ))}
-              </select>
-            </label>
+              </NativeSelect>
+            </div>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Nothing to send before there is a posting; once sent, the date stays. */}
+          {!adding && (hasPosting || application.sentOn) && (
+            <MarkSent
+              sentOn={application.sentOn}
+              title={application.title}
+              blocker={send.blocker}
+              showDate={false}
+              onChange={(sentOn) =>
+                changeApplications((data) => markSent(data, application.id, sentOn))
+              }
+            />
+          )}
+          {!adding && (
+            <Button
+              id="desk-edit-open"
+              type="button"
+              variant="outline"
+              className="h-auto min-h-10 whitespace-normal"
+              aria-expanded={editing}
+              onClick={() => (editing ? setEditing(false) : startEditing())}
+            >
+              {editing ? 'Cancel editing' : 'Edit role and company'}
+            </Button>
           )}
           <Button
-            id="desk-edit-open"
             type="button"
             variant="outline"
-            size="sm"
-            aria-expanded={editing}
-            onClick={() => (editing ? setEditing(false) : startEditing())}
-          >
-            {editing ? 'Cancel editing' : 'Edit role and company'}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
+            className="h-auto min-h-10 whitespace-normal"
             onClick={() => {
-              setAdding((v) => !v);
+              setAdding((v) => (v ? false : 'blank'));
               setEditing(false);
             }}
           >
@@ -558,7 +535,7 @@ export default function ApplicationDesk() {
               className="text-base"
             />
           </label>
-          <Button type="submit" disabled={!editTitle.trim()}>
+          <Button type="submit" disabled={!editTitle.trim()} className={QUIET_DISABLED}>
             Save
           </Button>
           <p className="text-xs text-muted-foreground sm:col-span-3">
@@ -582,12 +559,11 @@ export default function ApplicationDesk() {
             <Button
               type="button"
               size="sm"
+              variant="outline"
+              className="h-auto min-h-9 whitespace-normal"
               onClick={() => {
-                setTitle(titleFromPosting(waiting));
-                setCompany('');
-                setDeadline('');
                 setEditing(false);
-                setAdding(true);
+                setAdding('waiting');
                 focusWhenReady('desk-new-title');
               }}
             >
@@ -600,9 +576,16 @@ export default function ApplicationDesk() {
         </div>
       )}
 
-      {adding && form}
+      {adding && (
+        <PostingIntake
+          waiting={adding === 'waiting' ? waiting : null}
+          examples={examples}
+          onStart={create}
+        />
+      )}
 
-      <Tabs value={station} onValueChange={chooseStation}>
+      {/* While a new application is being started, the open one steps aside. */}
+      <Tabs value={station} onValueChange={chooseStation} className={adding ? 'hidden' : undefined}>
         <TabsList className="w-full flex-wrap justify-start gap-1 bg-transparent p-0 group-data-[orientation=horizontal]/tabs:h-auto">
           {STATIONS.map((item, index) => (
             <TabsTrigger
@@ -637,14 +620,24 @@ export default function ApplicationDesk() {
             <LetterStation key={application.id} desk={desk} />
           </TabsContent>
           <TabsContent value="send">
-            <SendStation key={application.id} desk={desk} />
+            <SendStation
+              key={application.id}
+              desk={desk}
+              onWriteLetter={() => {
+                chooseStation('letter');
+                focusWhenReady('desk-letter-hook');
+              }}
+            />
           </TabsContent>
         </div>
       </Tabs>
 
       <nav
         aria-label="Other tools for this application"
-        className="flex flex-wrap gap-x-6 gap-y-2 border-t border-border/40 pt-5 text-sm"
+        className={cn(
+          'flex flex-wrap gap-x-6 gap-y-2 border-t border-border pt-5 text-sm',
+          adding && 'hidden'
+        )}
       >
         <span className="text-muted-foreground">Also for this role:</span>
         <a

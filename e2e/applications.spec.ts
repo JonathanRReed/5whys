@@ -22,7 +22,7 @@ test('a deadline on the empty dashboard starts the studio', async ({ page }) => 
 
   await expect(page.getByRole('heading', { name: 'One application in motion' })).toBeVisible();
 
-  const row = page.locator('li').filter({ hasText: 'Marketing Intern' });
+  const row = page.locator('li[id^="app-row-"]').filter({ hasText: 'Marketing Intern' });
   await expect(row).toBeVisible();
   await expect(row.getByText('Due in 10 days')).toBeVisible();
   await expect(row.getByText('No decoded posting')).toBeVisible();
@@ -83,7 +83,7 @@ test('a decoded role can be tracked from the Glow Up workspace', async ({ page }
   await waitForHydration(page);
 
   // The linked role's live title and decode state show through.
-  const row = page.locator('li').filter({ hasText: 'Product Analyst' });
+  const row = page.locator('li[id^="app-row-"]').filter({ hasText: 'Product Analyst' });
   await expect(row).toBeVisible();
   await expect(row.getByText('Posting decoded')).toBeVisible();
   await expect(row.getByText('No interview stories packed')).toBeVisible();

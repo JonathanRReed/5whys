@@ -67,7 +67,10 @@ test('a posting pasted into the demo is sorted and carried to the desk', async (
   await expect(page).toHaveURL(/\/application\/$/);
   await page.getByLabel(/^Role/).fill('Front Desk Assistant');
   await page.getByRole('button', { name: 'Start this application' }).click();
-  await expect(page.getByLabel('Job description')).toHaveValue(posting);
+  // The posting arrives decoded, so the new application opens on its requirements.
+  await expect(page.getByTestId('posting-specimen')).toContainText(
+    'Experience answering phones and greeting visitors'
+  );
   // Used once: it does not follow the visitor to the next application.
   expect(await page.evaluate(() => sessionStorage.getItem('desk-posting-handoff'))).toBeNull();
 });

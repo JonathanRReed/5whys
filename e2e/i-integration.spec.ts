@@ -3,7 +3,13 @@
  */
 import { expect, type Page, test } from '@playwright/test';
 import { createDefaultData, createRole } from '../src/lib/glowup-store';
-import { readStorage, useStudentProfile, waitForHydration, watchConsoleErrors } from './helpers';
+import {
+  nameTheJob,
+  readStorage,
+  useStudentProfile,
+  waitForHydration,
+  watchConsoleErrors,
+} from './helpers';
 
 const POSTING = `Operations Intern (Summer 2027)
 Coastline Supply Co. | Ontario, CA
@@ -21,6 +27,7 @@ const desks = async (page: Page) =>
 async function startApplication(page: Page) {
   await page.goto('/application/');
   await waitForHydration(page);
+  await nameTheJob(page);
   await page.getByLabel('Role', { exact: true }).fill('Operations Intern (Summer 2027)');
   await page.getByLabel('Company or organization (optional)').fill('Coastline Supply Co.');
   await page.getByRole('button', { name: 'Start this application' }).click();

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import CareerDashboard from '../src/components/CareerDashboard';
 import { readCareerDashboard } from '../src/lib/career-bridge';
@@ -79,7 +79,7 @@ it('shows a supported legacy resume draft without migrating or overwriting it', 
   localStorage.setItem('resume-game-text', 'Legacy resume draft');
   expect(readCareerDashboard().hasData).toBe(true);
   render(<CareerDashboard />);
-  expect(screen.getByText(/a resume draft awaiting review/)).toBeVisible();
+  expect(screen.getByText('A resume draft, not reviewed yet.')).toBeVisible();
   expect(localStorage.getItem('resume-game-text')).toBe('Legacy resume draft');
   expect(localStorage.getItem('resume-game-session-v2')).toBeNull();
 });
@@ -99,10 +99,11 @@ it('shows an intro draft alongside previous practice rounds', () => {
     ])
   );
   render(<CareerDashboard />);
-  expect(screen.getByText(/one practice round.*an introduction draft/)).toBeVisible();
+  expect(screen.getByText('A newer introduction.')).toBeVisible();
+  expect(screen.getByText('Your introduction draft.')).toBeVisible();
 });
 
-it('counts saved roles and stories independently', () => {
+it('shows the latest story in the visitor’s words', () => {
   localStorage.setItem(
     'interview-glow-up-data',
     JSON.stringify({
@@ -132,7 +133,7 @@ it('counts saved roles and stories independently', () => {
     })
   );
   render(<CareerDashboard />);
-  expect(screen.getByText(/one interview story.*one saved role/)).toBeVisible();
+  expect(screen.getByText('Prior research work')).toBeVisible();
 });
 
 it('does not show an obsolete prominent resume score beside changed text', () => {
@@ -208,4 +209,62 @@ it('distinguishes a saved reflection from a newer complete unsaved one', () => {
   expect(
     screen.getByText(/Current reflection on Teaching is complete but not yet saved/)
   ).toBeVisible();
+});
+
+it('shows the highest-scoring line and the offer total, and writes nothing', () => {
+  const strong = 'Trained 6 new volunteers, cutting weekend sign-up errors from 9 to 2';
+  localStorage.setItem(
+    'resume-game-session-v2',
+    JSON.stringify({
+      ...EMPTY_SESSION,
+      needsRescan: false,
+      bullets: [createBulletRecord('Helped with tasks', 0), createBulletRecord(strong, 1)],
+      lastAnalyzedAt: '2026-09-01T00:00:00Z',
+    })
+  );
+  localStorage.setItem(
+    'career-applications',
+    JSON.stringify({
+      version: 1,
+      activeId: 'camp',
+      applications: [
+        { id: 'camp', title: 'Camp counselor', company: 'Lakeside', createdAt: 1, updatedAt: 1 },
+      ],
+    })
+  );
+  localStorage.setItem(
+    'career-application-desk',
+    JSON.stringify({
+      version: 1,
+      desks: {
+        camp: {
+          offer: { basePay: 17, payPeriod: 'hour', hoursPerWeek: 25, weeksPerYear: 10 },
+        },
+      },
+    })
+  );
+  const before = JSON.stringify({ ...localStorage });
+  render(<CareerDashboard />);
+  const index = within(screen.getByTestId('plate-index'));
+  expect(index.getByText(strong)).toBeVisible();
+  expect(index.queryByText('Helped with tasks')).toBeNull();
+  expect(index.getByText('$4,250 over 10 weeks')).toBeVisible();
+  expect(index.getByText('Camp counselor at Lakeside, before taxes.')).toBeVisible();
+  // Plates with no work say so.
+  expect(index.getAllByText(/^Nothing saved yet\./)).toHaveLength(3);
+  expect(JSON.stringify({ ...localStorage })).toBe(before);
+});
+
+it('lists all six plates in order, each empty, before anything is saved', () => {
+  render(<CareerDashboard />);
+  const index = within(screen.getByTestId('plate-index'));
+  expect(index.getAllByRole('link').map((link) => link.textContent)).toEqual([
+    'The Five Whys',
+    'The Resume Game',
+    'Networking Practice',
+    'Interview Glow Up',
+    'The Application Desk',
+    'Pay',
+  ]);
+  expect(index.getAllByText(/^Nothing saved yet\./)).toHaveLength(6);
 });

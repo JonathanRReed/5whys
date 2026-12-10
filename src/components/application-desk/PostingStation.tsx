@@ -1,15 +1,9 @@
+import { CheckIcon } from 'lucide-react';
 import * as React from 'react';
-import { abortable } from '../../lib/abortable';
 import { remapLinkedDesks } from '../../lib/application-desk';
 import { updateApplication } from '../../lib/applications';
 import { keepDeskDraft, readDeskDraft } from '../../lib/desk-drafts';
-import { detectSkillsFromText } from '../../lib/glowup-banks';
-import {
-  createRole,
-  type DecodedBullet,
-  POSTING_ENGINE_VERSION,
-  updateRole,
-} from '../../lib/glowup-store';
+import { createRole, POSTING_ENGINE_VERSION, updateRole } from '../../lib/glowup-store';
 import {
   addRequirement,
   bulletsFromRequirements,
@@ -19,7 +13,6 @@ import {
   dismissRequirement,
   findVaguePhrases,
   hiringCondition,
-  isSourceSpan,
   type ParsedPosting,
   type PostingRequirement,
   type PostingSection,
@@ -32,47 +25,18 @@ import {
 } from '../../lib/posting';
 import { POSTING_HANDOFF_KEY } from '../../lib/posting-handoff';
 import { cn } from '../../lib/utils';
+import NativeSelect from '../pay/NativeSelect';
 import Announcer, { useAnnouncer } from '../shared/Announcer';
 import WordHelp from '../shared/WordHelp';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';
+import { readPosting, roleFromPosting, withSkills } from './decode';
+import { liftIntoList, scrollBehavior } from './lift';
+import PostingSpecimen from './PostingSpecimen';
+import { inSectionOrder, SECTION_DOT, SECTION_LABEL, SECTION_ORDER } from './sections';
+import { QUIET_DISABLED } from './styles';
 import type { DeskState } from './useDesk';
-
-const SECTION_LABEL: Record<PostingSection, string> = {
-  required: 'Required',
-  preferred: 'Preferred',
-  responsibility: 'What you would do',
-  unclassified: 'Not sorted yet',
-};
-
-/**
- * One mark color per section, so the specimen and the list read as one key.
- * Each section also has its own underline style, so the key does not depend
- * on telling the colors apart.
- */
-const SECTION_MARK: Record<PostingSection, string> = {
-  required: 'bg-foam/22',
-  preferred: 'bg-gold/22',
-  responsibility: 'bg-iris/22',
-  unclassified: 'bg-foreground/10',
-};
-
-const SECTION_LINE: Record<PostingSection, string> = {
-  required: 'decoration-foam decoration-solid',
-  preferred: 'decoration-gold decoration-dashed',
-  responsibility: 'decoration-iris decoration-dotted',
-  unclassified: 'decoration-muted-foreground decoration-double',
-};
-
-const SECTION_DOT: Record<PostingSection, string> = {
-  required: 'bg-foam',
-  preferred: 'bg-gold',
-  responsibility: 'bg-iris',
-  unclassified: 'bg-muted-foreground',
-};
-
-const SECTION_ORDER: PostingSection[] = ['required', 'preferred', 'responsibility', 'unclassified'];
 
 /** A requirement, cut short enough to sit inside a button's name. */
 function shortText(text: string): string {
@@ -112,32 +76,7 @@ const SET_ASIDE_LABEL: Record<Exclude<SetAsideReason, 'heading'>, string> = {
   description: 'Reads as description',
 };
 
-/** Glow Up expects skill suggestions on each requirement; add them where missing. */
-function withSkills(bullets: DecodedBullet[]): DecodedBullet[] {
-  return bullets.map((bullet) => {
-    if (bullet.suggestion?.length || bullet.primarySkillId) return bullet;
-    const suggestions = detectSkillsFromText(bullet.text);
-    return {
-      ...bullet,
-      primarySkillId: suggestions[0]?.skillId ?? null,
-      secondarySkillIds: suggestions.slice(1).map((s) => s.skillId),
-      suggestion: suggestions,
-    };
-  });
-}
-
 export default function PostingStation({ desk }: { desk: DeskState }) {
-  const [postingScrolls, setPostingScrolls] = React.useState(false);
-  const watchPostingScroll = React.useCallback((region: HTMLElement | null) => {
-    if (!region) return;
-    const measure = () => setPostingScrolls(region.scrollHeight > region.clientHeight);
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(region);
-    if (region.firstElementChild) observer.observe(region.firstElementChild);
-    return () => observer.disconnect();
-  }, []);
   const { application, role, changeGlow, changeApplications, changeDesks } = desk;
   const [draft, setDraft] = React.useState('');
   const [editing, setEditing] = React.useState(false);
@@ -155,6 +94,14 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
   // After an action replaces the control that had focus, the id of the
   // element that takes it. Applied once that element is on the page.
   const pendingFocus = React.useRef<string | null>(null);
+  // Set by a decode the visitor pressed, so the new rows travel in once.
+  const liftNext = React.useRef(false);
+  const result = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    if (!liftNext.current || !result.current) return;
+    liftNext.current = false;
+    liftIntoList(result.current);
+  });
   React.useEffect(() => {
     if (!pendingFocus.current) return;
     const target = document.getElementById(pendingFocus.current);
@@ -263,10 +210,8 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
     setDecoding(true);
     setDecodeError(false);
     try {
-      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
-      const { parsePosting } = await abortable(import('../../lib/posting/parse'), signal);
-      signal.throwIfAborted();
-      const parsed = parsePosting(text);
+      const parsed = await readPosting(text, controller.signal);
+      liftNext.current = true;
       setParsedSource({ source: parsed.text, result: parsed });
       pendingFocus.current = 'desk-posting-heading';
       const fields = {
@@ -311,12 +256,7 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
         if (result.next) announce(`Posting decoded. ${countLine(result.next)}`);
       } else {
         const data = changeGlow((current) =>
-          createRole(current, {
-            jobTitle: application.title,
-            company: application.company,
-            ...fields,
-            bullets: withSkills(bulletsFromRequirements(parsed.requirements, [])),
-          })
+          createRole(current, roleFromPosting(application, text, parsed))
         );
         const roleId = data.currentRoleId;
         if (roleId) {
@@ -363,7 +303,7 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
             }}
             rows={14}
             placeholder="Paste the full posting here, headings and all."
-            className="text-base"
+            className="max-h-[60svh] min-h-64 text-base"
           />
         </label>
         <div className="flex flex-wrap gap-2">
@@ -373,6 +313,7 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
             onClick={() => void decode()}
             disabled={decoding || !draft.trim()}
             aria-describedby={draft.trim() ? undefined : 'desk-decode-needs'}
+            className={QUIET_DISABLED}
           >
             {decoding ? 'Decoding posting' : 'Decode the posting'}
           </Button>
@@ -431,95 +372,54 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
   const confirmed = live.filter((r) => r.status === 'confirmed').length;
   // In the order the list shows them, so a dismissed line hands focus to the
   // one below it, or the heading when it was the last.
-  const shown = SECTION_ORDER.flatMap((section) => live.filter((r) => r.section === section));
+  const shown = inSectionOrder(live);
   const nextFocusAfter = (id: string) => {
     const index = shown.findIndex((r) => r.id === id);
     const next = shown[index + 1] ?? shown[index - 1];
     return next ? `confirm-${next.id}` : 'desk-asks-heading';
   };
 
-  // The posting, cut into plain text and the sentences requirements came from.
-  const marks = live
-    .filter((r) => isSourceSpan(r.span, sourceText))
-    .sort((a, b) => (a.span?.start ?? 0) - (b.span?.start ?? 0));
-  const pieces: React.ReactNode[] = [];
-  let cursor = 0;
-  for (const requirement of marks) {
-    const span = requirement.span;
-    if (!span || span.start < cursor) continue;
-    if (span.start > cursor) pieces.push(sourceText.slice(cursor, span.start));
-    pieces.push(
-      <mark
-        key={requirement.id}
-        id={`mark-${requirement.id}`}
-        className={cn(
-          'rounded-[3px] px-0.5 text-foreground underline underline-offset-4 transition-colors',
-          SECTION_MARK[requirement.section],
-          SECTION_LINE[requirement.section],
-          requirement.status === 'confirmed' && 'decoration-2',
-          activeId === requirement.id && 'ring-2 ring-gold/70'
-        )}
-        style={{ viewTransitionName: `req-${requirement.id.replace(/[^a-zA-Z0-9_-]/g, '')}` }}
-        onMouseEnter={() => setActiveId(requirement.id)}
-        onMouseLeave={() => setActiveId(null)}
-      >
-        <span className="sr-only">{SECTION_LABEL[requirement.section]}: </span>
-        {sourceText.slice(span.start, span.end)}
-      </mark>
-    );
-    cursor = span.end;
-  }
-  if (cursor < sourceText.length) pieces.push(sourceText.slice(cursor));
+  /** A mark was pressed: bring its row to the middle of the screen. */
+  const showRow = (id: string) => {
+    const row = document.getElementById(`req-${id}`);
+    if (!row) return;
+    setActiveId(id);
+    document.getElementById(`confirm-${id}`)?.focus({ preventScroll: true });
+    row.scrollIntoView?.({ block: 'center', behavior: scrollBehavior() });
+  };
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
-      <div className="min-w-0 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2
-            id="desk-posting-heading"
-            tabIndex={-1}
-            className="text-2xl font-semibold focus-visible:outline-hidden"
-          >
-            The posting
-          </h2>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              pendingFocus.current = 'desk-posting-text';
-              setEditing(true);
-            }}
-          >
-            Edit the text
-          </Button>
+    <div ref={result} className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+      <div className="min-w-0">
+        <div className="space-y-3 lg:sticky lg:top-24">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2
+              id="desk-posting-heading"
+              tabIndex={-1}
+              className="text-2xl font-semibold focus-visible:outline-hidden"
+            >
+              The posting
+            </h2>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                pendingFocus.current = 'desk-posting-text';
+                setEditing(true);
+              }}
+            >
+              Edit the text
+            </Button>
+          </div>
+          <PostingSpecimen
+            text={sourceText}
+            requirements={requirements}
+            activeId={activeId}
+            onActive={setActiveId}
+            onPick={showRow}
+          />
         </div>
-        <ul
-          aria-label="Key to the highlights"
-          className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
-        >
-          {SECTION_ORDER.map((section) => (
-            <li key={section} className="flex items-center gap-1.5">
-              <span
-                className={cn('forced-fill h-2 w-2 rounded-full', SECTION_DOT[section])}
-                aria-hidden="true"
-              />
-              <span className={cn('underline underline-offset-4', SECTION_LINE[section])}>
-                {SECTION_LABEL[section]}
-              </span>
-            </li>
-          ))}
-        </ul>
-        {/* Give the scroll region a Tab stop in browsers that do not add one. */}
-        <section
-          ref={watchPostingScroll}
-          aria-label="The posting, highlighted"
-          tabIndex={postingScrolls ? 0 : undefined}
-          className="max-h-[36rem] overflow-y-auto rounded-xl border border-border/40 bg-card/60 p-5 text-sm leading-7 whitespace-pre-wrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:sticky lg:top-24"
-          data-testid="posting-specimen"
-        >
-          <div>{pieces}</div>
-        </section>
       </div>
 
       <div className="min-w-0 space-y-6" data-guide="posting-requirements">
@@ -539,8 +439,7 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
           {confirmable > 0 && (
             <Button
               type="button"
-              size="sm"
-              variant="outline"
+              className="h-auto min-h-10 whitespace-normal"
               onClick={() => act(confirmAllSuggested, 'Confirmed.', 'desk-asks-heading')}
             >
               Confirm the required and preferred ones ({confirmable})
@@ -560,19 +459,28 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
                 />
                 {SECTION_LABEL[section]}
               </h4>
-              <ul className="space-y-2">
+              <ul className="divide-y divide-border border-y border-border">
                 {items.map((requirement) => (
                   <li
                     key={requirement.id}
                     id={`req-${requirement.id}`}
-                    onMouseEnter={() => setActiveId(requirement.id)}
-                    onMouseLeave={() => setActiveId(null)}
+                    data-lift={requirement.id}
+                    // A moving pointer, not mouseenter: a page that scrolls
+                    // under a resting pointer must not steal the keyboard's row.
+                    onMouseMove={() => setActiveId(requirement.id)}
+                    // Leaving a row clears only that row's highlight, and not
+                    // while the keyboard is still on it.
+                    onMouseLeave={(event) => {
+                      if (event.currentTarget.contains(document.activeElement)) return;
+                      setActiveId((current) => (current === requirement.id ? null : current));
+                    }}
+                    onFocus={() => setActiveId(requirement.id)}
+                    onBlur={(event) => {
+                      if (!event.currentTarget.contains(event.relatedTarget)) setActiveId(null);
+                    }}
                     className={cn(
-                      'space-y-2 rounded-xl border p-3 transition-colors',
-                      requirement.status === 'confirmed'
-                        ? 'border-foam/45 bg-foam/6'
-                        : 'border-border/40',
-                      activeId === requirement.id && 'border-gold/70'
+                      'scroll-mt-28 space-y-2 py-3 transition-colors',
+                      activeId === requirement.id && 'bg-gold/10'
                     )}
                   >
                     <p className="text-sm leading-relaxed text-foreground">{requirement.text}</p>
@@ -582,10 +490,13 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
                       <Button
                         id={`confirm-${requirement.id}`}
                         type="button"
-                        size="xs"
-                        variant={requirement.status === 'confirmed' ? 'outline' : 'default'}
+                        size="sm"
+                        variant="outline"
                         aria-pressed={requirement.status === 'confirmed'}
-                        className="max-sm:min-h-11 max-sm:px-3"
+                        className={cn(
+                          'max-sm:min-h-11',
+                          requirement.status === 'confirmed' && 'border-foam bg-foam/12'
+                        )}
                         onClick={() =>
                           requirement.status === 'confirmed'
                             ? act(
@@ -595,14 +506,20 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
                             : act((list) => confirmRequirement(list, requirement.id), 'Confirmed.')
                         }
                       >
+                        <span
+                          aria-hidden="true"
+                          className="grid size-3.5 place-items-center rounded-[3px] border border-current"
+                        >
+                          {requirement.status === 'confirmed' && <CheckIcon className="size-3" />}
+                        </span>
                         {requirement.status === 'confirmed' ? 'Confirmed' : 'Confirm'}
                         <span className="sr-only">: {shortText(requirement.text)}</span>
                       </Button>
                       <Button
                         type="button"
-                        size="xs"
+                        size="sm"
                         variant="ghost"
-                        className="max-sm:min-h-11 max-sm:px-3"
+                        className="text-muted-foreground max-sm:min-h-11"
                         onClick={() =>
                           act(
                             (list) => dismissRequirement(list, requirement.id),
@@ -613,23 +530,22 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
                       >
                         Dismiss<span className="sr-only">: {shortText(requirement.text)}</span>
                       </Button>
-                      <label className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <span className="sr-only">Section for: {requirement.text}</span>
-                        <select
-                          value={requirement.section}
-                          onChange={(event) => {
-                            const section = event.target.value as PostingSection;
-                            act((list) => setRequirementSection(list, requirement.id, section), '');
-                          }}
-                          className="h-7 max-sm:h-11 rounded-md border border-border/50 bg-transparent px-1.5 text-xs text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          {SECTION_ORDER.map((option) => (
-                            <option key={option} value={option}>
-                              {SECTION_LABEL[option]}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                      <NativeSelect
+                        aria-label={`Section for: ${requirement.text}`}
+                        value={requirement.section}
+                        onChange={(event) => {
+                          const section = event.target.value as PostingSection;
+                          act((list) => setRequirementSection(list, requirement.id, section), '');
+                        }}
+                        wrapperClassName="ml-auto w-40"
+                        className="min-h-8 text-xs"
+                      >
+                        {SECTION_ORDER.map((option) => (
+                          <option key={option} value={option}>
+                            {SECTION_LABEL[option]}
+                          </option>
+                        ))}
+                      </NativeSelect>
                     </div>
                   </li>
                 ))}
@@ -746,7 +662,7 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
         )}
 
         {vague.length > 0 && (
-          <section className="space-y-2 border-t border-border/40 pt-5">
+          <section className="space-y-2 border-t border-border pt-5">
             <h3 className="text-lg font-semibold">Worth asking about</h3>
             <p className="text-sm leading-relaxed text-muted-foreground">
               These phrases can mean different things at different employers. A posting cannot tell

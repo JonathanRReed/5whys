@@ -26,6 +26,7 @@ import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';
 import { useDeskExamples } from './examples';
 import LetterPreview from './LetterPreview';
+import { QUIET_DISABLED } from './styles';
 import type { DeskState } from './useDesk';
 
 const PARTS: { key: LetterPart; title: string; help: string; rows: number }[] = [
@@ -218,7 +219,7 @@ export default function LetterStation({ desk }: { desk: DeskState }) {
           )}
         </div>
 
-        <details className="rounded-xl border border-border/40 p-4 text-sm">
+        <details className="rounded-xl border border-border p-4 text-sm">
           <summary className="cursor-pointer font-medium">See a finished example</summary>
           <div className="mt-3 space-y-3 leading-relaxed text-muted-foreground">
             {examples.letter.map((paragraph) => (
@@ -283,7 +284,7 @@ export default function LetterStation({ desk }: { desk: DeskState }) {
           </div>
         ))}
 
-        <div className="border-t border-border/40 pt-6">
+        <div className="border-t border-border pt-6">
           <LetterPreview
             letter={letter}
             title={application.title}
@@ -305,6 +306,7 @@ export default function LetterStation({ desk }: { desk: DeskState }) {
         <div className="flex flex-wrap items-end gap-2">
           <Button
             type="button"
+            className={QUIET_DISABLED}
             onClick={() => {
               if (busy) return;
               void runFeature(derive, () => setBusy(false));
@@ -349,7 +351,7 @@ export default function LetterStation({ desk }: { desk: DeskState }) {
             <div
               key={kind}
               data-guide={`message-${kind}`}
-              className="space-y-2 rounded-xl border border-border/40 p-4"
+              className="space-y-2 rounded-xl border border-border p-4"
             >
               <label className="block space-y-2">
                 <span className="block font-display text-base font-semibold">{title}</span>

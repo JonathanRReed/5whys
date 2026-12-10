@@ -10,6 +10,11 @@ export async function useStudentProfile(page: Page) {
   });
 }
 
+/** The Desk leads with the posting; this opens the form for a job without one. */
+export async function nameTheJob(page: Page) {
+  await page.getByRole('button', { name: 'No posting yet? Name the job' }).click();
+}
+
 /** Collect console errors so a test can assert the page stayed clean. */
 export function watchConsoleErrors(page: Page): string[] {
   const errors: string[] = [];

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { useStudentProfile, waitForHydration } from './helpers';
+import { nameTheJob, useStudentProfile, waitForHydration } from './helpers';
 
 const RESUME = `Marcus Bell
 Riverside, CA | marcus.bell.student@example.com
@@ -43,6 +43,7 @@ async function saveResume(page: Page) {
 async function startApplication(page: Page, deadline?: string) {
   await page.goto('/application/');
   await waitForHydration(page);
+  await nameTheJob(page);
   await page.getByLabel('Role', { exact: true }).fill('Operations Intern (Summer 2027)');
   await page.getByLabel('Company or organization (optional)').fill('Coastline Supply Co.');
   if (deadline) await page.getByLabel('Deadline (optional)').fill(deadline);
@@ -61,6 +62,7 @@ test('an intern works through the desk: honest evidence, kept focus, and a gated
   await page.goto('/application/');
   await waitForHydration(page);
   // A day-first date read month-first shows at once, in words.
+  await nameTheJob(page);
   await page.getByLabel('Deadline (optional)').fill('2027-12-01');
   await expect(page.getByTestId('deadline-words')).toHaveText(
     'Deadline read as Wednesday, December 1, 2027.'
@@ -151,7 +153,7 @@ test('a posting brought from the homepage is not lost behind an open application
   await waiting.getByRole('button', { name: 'Start a new application with it' }).click();
   await expect(page.locator('#desk-new-title')).toHaveValue('Marketing Intern');
   await page.getByRole('button', { name: 'Start this application' }).click();
-  await expect(page.getByLabel('Job description')).toHaveValue(/Experience with Canva/);
+  await expect(page.getByTestId('posting-specimen')).toContainText('Experience with Canva');
 });
 
 test('the start form stacks at large text instead of squeezing', async ({ page }, info) => {
@@ -163,6 +165,7 @@ test('the start form stacks at large text instead of squeezing', async ({ page }
   // Chrome's own text size setting at 200 percent, as a visitor would set it.
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 32 } });
+  await nameTheJob(page);
   const role = page.getByLabel('Role', { exact: true });
   await expect.poll(async () => (await role.boundingBox())?.width ?? 0).toBeGreaterThan(300);
   const roleBox = await role.boundingBox();

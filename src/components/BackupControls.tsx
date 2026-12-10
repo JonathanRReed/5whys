@@ -15,7 +15,6 @@ import {
   type StudioBackup,
   summarizeBackup,
 } from '../lib/studio-backup';
-import { cn } from '../lib/utils';
 import ConfirmButton from './shared/ConfirmButton';
 
 type Props = {
@@ -233,10 +232,10 @@ export default function BackupControls({ onRestored, className }: Props) {
   const tools = pending ? affectedTools(pending.backup) : [];
 
   return (
-    <div className={cn('rounded-2xl border border-border/35 bg-overlay/15 p-5', className)}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Your work</p>
+    <div className={className}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 max-w-[68ch] flex-1 basis-64">
+          <p className="eyebrow text-muted-foreground">Your work</p>
           <p className="mt-1 text-sm text-foreground">
             Everything stays in this browser. To keep a copy, or move it to another device, export
             it as one file and import it there.
@@ -251,19 +250,18 @@ export default function BackupControls({ onRestored, className }: Props) {
             type="button"
             aria-disabled={exporting || importing}
             onClick={handleExport}
-            className="inline-flex items-center gap-2 rounded-lg border border-border/50 bg-overlay/30 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+            className="relative inline-flex min-h-11 items-center justify-center rounded-lg border border-border bg-overlay/30 px-8 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
           >
-            <Check
-              aria-hidden="true"
-              className={cn('size-4 shrink-0 text-foam', !exported && 'invisible')}
-            />
+            {exported && (
+              <Check aria-hidden="true" className="absolute left-2.5 size-4 text-foam" />
+            )}
             Export my work
           </button>
           <button
             type="button"
             disabled={importing}
             onClick={() => fileRef.current?.click()}
-            className="rounded-lg border border-border/50 bg-overlay/30 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+            className="min-h-11 rounded-lg border border-border bg-overlay/30 px-4 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
           >
             Import a file (up to {MAX_BACKUP_MB} MB)
           </button>

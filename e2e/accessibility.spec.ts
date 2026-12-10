@@ -1,9 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
-import { useStudentProfile, waitForHydration } from './helpers';
+import { nameTheJob, useStudentProfile, waitForHydration } from './helpers';
 
 async function openSamplePosting(page: Page) {
   await page.goto('/application/');
   await waitForHydration(page);
+  await nameTheJob(page);
   await page.getByLabel('Role').fill('Programs intern');
   await page.getByRole('button', { name: 'Start this application' }).click();
   await page.getByRole('button', { name: 'Use a sample posting' }).click();

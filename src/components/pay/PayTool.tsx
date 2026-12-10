@@ -48,13 +48,26 @@ import {
 } from '../../lib/pay';
 import { type PostingPay, readPostingPay } from '../../lib/pay/posting-pay';
 import { type ParsedRate, parseAmount, parsePayRate } from '../../lib/pay-input';
-import { AS_WRITTEN, rangeWorkingText, roundedDigits } from '../../lib/pay-working';
+import { hasCents, money, moneyRange, NEEDS_MORE } from '../../lib/pay-money';
+import { AS_WRITTEN, rangeWorkingText } from '../../lib/pay-working';
 import { cn, focusWhenReady } from '../../lib/utils';
 import Announcer, { useSettledAnnouncement } from '../shared/Announcer';
 import WordHelp from '../shared/WordHelp';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';
+import NativeSelect from './NativeSelect';
+import {
+  type FigureRow,
+  OVERTIME_AFTER_HOURS,
+  ScheduleStrip,
+  Tally,
+  TallyBar,
+  TOTAL_TERM,
+} from './Tally';
+
+export type { FigureRow };
+export { money, moneyRange };
 
 const PERIOD_LABEL: Record<PayPeriod, string> = {
   hour: 'per hour',
@@ -62,55 +75,6 @@ const PERIOD_LABEL: Record<PayPeriod, string> = {
   month: 'per month',
   year: 'per year',
 };
-
-const NEEDS_MORE = 'Needs more detail';
-
-/**
- * An amount in the currency typed with the base pay, followed by what it is
- * for: "an hour", "a week", "a year", or "over 10 weeks".
- */
-export const money = (value: number | null, per: string, symbol = '$', cents = false) =>
-  value === null ? NEEDS_MORE : `${symbol}${amountText(value, cents)} ${per}`;
-
-/**
- * An amount rounded once, half up, from its exact value: $15.045 is $15.05.
- * Intl reads the rounded digits as a decimal string, so it rounds nothing.
- */
-const amountText = (value: number, cents = false) => {
-  const places = cents ? 2 : 0;
-  return new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: places,
-    maximumFractionDigits: places,
-  }).format(roundedDigits(value, places) as `${number}`);
-};
-
-/**
- * True when an amount, rounded to the cent, is not a whole number of
- * dollars. Base pay and overtime are then printed to the cent, because the
- * lines below are worked from them.
- */
-const hasCents = (...values: Array<number | null | undefined>) =>
-  values.some((value) => typeof value === 'number' && !roundedDigits(value, 2).endsWith('.00'));
-
-/**
- * An amount, or both ends of a range when the posting gave one: "$21.15 to
- * $23.08 an hour". The top is shown only when it is known and higher.
- */
-export const moneyRange = (
-  low: number | null,
-  high: number | null | undefined,
-  per: string,
-  symbol = '$',
-  cents = false
-) =>
-  low === null
-    ? NEEDS_MORE
-    : typeof high === 'number' && high > low
-      ? `${symbol}${amountText(low, cents)} to ${symbol}${amountText(high, cents)} ${per}`
-      : money(low, per, symbol, cents);
-
-/** Hours a week past which hourly work is usually paid as overtime in the United States. */
-const OVERTIME_AFTER_HOURS = 40;
 
 type Search = (query: string, limit?: number) => TitleCandidate[];
 
@@ -139,21 +103,6 @@ const listInputs = (inputs: readonly PayInput[]) => {
     ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
     : (names[0] ?? '');
 };
-
-/** One line of the worked-out figures: its name, the figure, and how it was reached. */
-export interface FigureRow {
-  term: string;
-  value: string;
-  /**
-   * The arithmetic with the visitor's own numbers ("$800 × 52 ÷ 12"), "as
-   * written" for a figure that is the number typed, or the inputs a blank
-   * figure is waiting on ("needs weeks a year"). Empty when there is nothing
-   * to say, such as before any pay is typed.
-   */
-  working: string;
-  /** True when `working` is arithmetic, so a screen reader hears "worked out as" first. */
-  arithmetic: boolean;
-}
 
 /**
  * The figures the worksheet shows, in order, with the working under each.
@@ -213,7 +162,7 @@ export function offerFigureRows(offer: OfferWorksheet): FigureRow[] {
     // On a job shorter than a year, a month's pay is what a working month
     // pays, not what arrives every month of the year.
     row(fullYear ? 'A month' : 'A month of work', 'monthly', 'a month'),
-    row('Total base pay', 'annualBase', period, hasCents(low.annualBase, top?.annualBase)),
+    row(TOTAL_TERM, 'annualBase', period, hasCents(low.annualBase, top?.annualBase)),
     ...(hasOvertime
       ? [
           row(
@@ -731,16 +680,17 @@ export default function PayTool() {
           )}
           <div className="flex flex-wrap items-center gap-2">
             {applications.length > 0 ? (
-              <label className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <span>Save with</span>
-                <select
+              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                <label htmlFor="offer-save-with">Save with</label>
+                <NativeSelect
+                  id="offer-save-with"
                   value={appId}
                   disabled={pendingOfferId !== null}
                   onChange={(event) => {
                     setGone(false);
                     showApp(event.target.value);
                   }}
-                  className="h-10 w-full min-w-0 max-w-[18rem] rounded-md border border-border/50 bg-transparent px-2 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  wrapperClassName="w-full max-w-[18rem]"
                 >
                   <option value="">No application (not saved)</option>
                   {applications.map((application) => (
@@ -749,8 +699,8 @@ export default function PayTool() {
                       {application.company ? `, ${application.company}` : ''}
                     </option>
                   ))}
-                </select>
-              </label>
+                </NativeSelect>
+              </div>
             ) : (
               <p className="text-sm text-muted-foreground">
                 This worksheet is not saved until it belongs to an offer.
@@ -850,20 +800,24 @@ export default function PayTool() {
         )}
 
         <div className="grid gap-8 lg:grid-cols-2">
-          <div className="grid content-start gap-4 sm:grid-cols-2">
+          <div id="pay-inputs" className="grid content-start gap-4 sm:grid-cols-2">
             {field('Base pay', 'basePay', {
               range: true,
               hint: 'Enter a number, a rate like $20/hour, or a range like 44k to 48k.',
             })}
-            <label className="space-y-1">
-              <span className="block text-sm text-muted-foreground">Paid</span>
-              <select
+            <div className="space-y-1">
+              <label htmlFor="offer-paid" className="block text-sm text-muted-foreground">
+                Paid
+              </label>
+              <NativeSelect
+                id="offer-paid"
                 value={offer.payPeriod ?? ''}
                 data-guide="offer-period"
                 onChange={(event) =>
                   changeOffer({ payPeriod: (event.target.value || null) as PayPeriod | null })
                 }
-                className="h-9 w-full rounded-md border border-border/50 bg-transparent px-2 text-base text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                wrapperClassName="w-full"
+                className="text-base"
               >
                 <option value="">Choose</option>
                 {PAY_PERIODS.map((period) => (
@@ -871,8 +825,8 @@ export default function PayTool() {
                     {PERIOD_LABEL[period]}
                   </option>
                 ))}
-              </select>
-            </label>
+              </NativeSelect>
+            </div>
             {field('Hours a week', 'hoursPerWeek', {
               min: 1,
               max: 100,
@@ -948,41 +902,27 @@ export default function PayTool() {
           </div>
 
           <Announcer message={offerMessage} />
-          <div className="content-start space-y-3">
+          {shown.hourly !== NEEDS_MORE && shown.base !== NEEDS_MORE && (
+            <TallyBar hourly={shown.hourly} total={shown.base} />
+          )}
+          {/* On a wide screen the figures stay in view while the fields are typed in. */}
+          <div
+            id="pay-figures"
+            className="min-w-0 scroll-mt-24 content-start space-y-3 lg:sticky lg:top-24 lg:self-start"
+          >
             <div
-              className="space-y-3 rounded-xl border border-border/40 p-5"
+              className="space-y-3 rounded-md border border-border bg-card p-4 sm:p-5"
               data-guide="offer-results"
             >
               {/* The figures are the list; the notes about them follow it. */}
-              <dl className="space-y-3">
-                {offerFigureRows(offer).map(({ term, value, working, arithmetic }) => (
-                  <div key={term} className="flex flex-wrap items-baseline justify-between gap-x-4">
-                    <dt className="text-sm text-muted-foreground">{term}</dt>
-                    <dd
-                      className={cn(
-                        // A long figure wraps inside the panel instead of widening the page,
-                        // between words where it can ("a month", not "a m onth").
-                        'ml-auto min-w-0 max-w-full text-right font-mono text-base tabular-nums wrap-anywhere',
-                        value === NEEDS_MORE ? 'text-muted-foreground' : 'text-foreground'
-                      )}
-                    >
-                      {value}
-                    </dd>
-                    {working && (
-                      // The working belongs to the same term: a screen reader hears it
-                      // after the figure, as part of what the figure is.
-                      <dd
-                        className="basis-full text-right font-mono text-xs leading-relaxed tabular-nums text-muted-foreground wrap-anywhere"
-                        data-testid="pay-working"
-                      >
-                        {arithmetic && <span className="sr-only">Worked out as </span>}
-                        {/* An operator stays with the number after it when the line wraps. */}
-                        {working.replace(/ ([×÷+]) /g, ' $1\u00a0')}
-                      </dd>
-                    )}
-                  </div>
-                ))}
-              </dl>
+              <Tally rows={offerFigureRows(offer)} animate={offerEdited} />
+              {offer.weeksPerYear !== null && offer.hoursPerWeek !== null && (
+                <ScheduleStrip
+                  weeks={offer.weeksPerYear}
+                  hours={offer.hoursPerWeek}
+                  overtime={hasOvertime ? (offer.overtimeHoursPerWeek ?? 0) : 0}
+                />
+              )}
               <p className="pt-1 text-xs text-muted-foreground">
                 All figures are before taxes and deductions. A month counts 52 weeks over 12 months.
               </p>
@@ -1018,11 +958,16 @@ export default function PayTool() {
                   means less an hour.
                 </p>
               )}
-              {equivalents.missing.length > 0 && offer.basePay !== null && (
-                <p className="text-xs text-foreground" data-testid="pay-missing-hint">
-                  {missingHint(equivalents.missing)}
-                </p>
-              )}
+              {equivalents.missing.length > 0 &&
+                (offer.basePay !== null ? (
+                  <p className="text-xs text-foreground" data-testid="pay-missing-hint">
+                    {missingHint(equivalents.missing)}
+                  </p>
+                ) : (
+                  <p className="text-xs text-foreground">
+                    The lines fill in once you type the base pay.
+                  </p>
+                ))}
             </div>
             {chosen && (
               <p className="text-sm text-muted-foreground">
@@ -1075,7 +1020,7 @@ export default function PayTool() {
                   ],
                 ];
                 return (
-                  <li key={application.id} className="rounded-xl border border-border/40 p-4">
+                  <li key={application.id} className="rounded-xl border border-border p-4">
                     <p className="font-medium text-foreground wrap-anywhere">
                       {application.title}
                       {application.company && (
@@ -1103,7 +1048,7 @@ export default function PayTool() {
             <div className="hidden overflow-x-auto sm:block">
               <table className="w-full min-w-[32rem] text-sm" data-testid="offer-compare">
                 <thead>
-                  <tr className="border-b border-border/40 text-left text-muted-foreground">
+                  <tr className="border-b border-border text-left text-muted-foreground">
                     <th scope="col" className="py-2 pr-4 font-medium">
                       Offer
                     </th>
@@ -1134,7 +1079,7 @@ export default function PayTool() {
                     const sign = row.currency ?? '$';
                     const per = periodPhrase(row);
                     return (
-                      <tr key={application.id} className="border-b border-border/25 align-top">
+                      <tr key={application.id} className="border-b border-border align-top">
                         <th scope="row" className="py-2 pr-4 text-left font-normal text-foreground">
                           {application.title}
                           {application.company && (
@@ -1190,7 +1135,7 @@ export default function PayTool() {
         {offersInHand.length > 0 && (
           <section
             aria-labelledby="deciding-title"
-            className="max-w-3xl space-y-3 rounded-xl border border-border/40 p-5"
+            className="max-w-3xl space-y-3 border-t border-border pt-6"
             data-testid="offer-deciding"
           >
             <h3 id="deciding-title" className="text-lg font-semibold">
@@ -1250,10 +1195,7 @@ export default function PayTool() {
       {/* Only with wage figures built in: a title search that ends without
           pay would promise what the page cannot give. */}
       {hasWages && (
-        <section
-          aria-labelledby="wages-title"
-          className="space-y-5 border-t border-border/40 pt-10"
-        >
+        <section aria-labelledby="wages-title" className="space-y-5 border-t border-border pt-10">
           <div className="space-y-2">
             <h2 id="wages-title" className="text-2xl font-semibold">
               What the job tends to pay
@@ -1293,7 +1235,7 @@ export default function PayTool() {
                   ' Intern pay is not measured separately: these are figures for the occupation as a whole, and interns usually earn less.'}
               </p>
               <ul
-                className="divide-y divide-border/30 rounded-xl border border-border/40"
+                className="divide-y divide-border/30 rounded-xl border border-border"
                 data-guide="pay-candidates"
               >
                 {candidates.map((candidate) => (
@@ -1346,12 +1288,13 @@ export default function PayTool() {
               ) : (
                 <>
                   {geographies.length > 0 && (
-                    <label className="flex max-w-xl flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                      <span>Place</span>
-                      <select
+                    <div className="flex max-w-xl flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                      <label htmlFor="pay-place">Place</label>
+                      <NativeSelect
+                        id="pay-place"
                         value={placeId}
                         onChange={(event) => setPlaceId(event.target.value)}
-                        className="h-9 min-w-0 flex-1 rounded-md border border-border/50 bg-transparent px-2 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                        wrapperClassName="min-w-0 flex-1"
                       >
                         <option value="">United States</option>
                         {geographies.map((geography) => (
@@ -1359,8 +1302,8 @@ export default function PayTool() {
                             {geography.name}
                           </option>
                         ))}
-                      </select>
-                    </label>
+                      </NativeSelect>
+                    </div>
                   )}
                   <div className="overflow-x-auto">
                     <table className="w-full max-w-2xl text-sm">
@@ -1369,7 +1312,7 @@ export default function PayTool() {
                         {lookup.figures[0]?.referencePeriod}.
                       </caption>
                       <thead>
-                        <tr className="border-b border-border/40 text-left text-muted-foreground">
+                        <tr className="border-b border-border text-left text-muted-foreground">
                           <th scope="col" className="py-2 pr-4 font-medium">
                             Where in the range
                           </th>
@@ -1392,7 +1335,7 @@ export default function PayTool() {
                           const any = annual ?? hourly;
                           if (!any) return null;
                           return (
-                            <tr key={percentile} className="border-b border-border/25 align-top">
+                            <tr key={percentile} className="border-b border-border align-top">
                               <th scope="row" className="py-2 pr-4 text-left font-normal">
                                 <span className="text-foreground">{any.label}</span>
                                 <span className="block text-xs text-muted-foreground">

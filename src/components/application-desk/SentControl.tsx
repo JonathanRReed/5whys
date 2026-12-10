@@ -22,7 +22,7 @@ export default function SentControl({
   showDate?: boolean;
 }) {
   const button =
-    'inline-flex min-h-10 items-center rounded-lg border border-border/50 px-3 text-sm text-foreground transition-colors hover:bg-overlay/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam';
+    'inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm text-foreground transition-colors hover:bg-overlay/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam';
   if (!sentOn) {
     return (
       <div className={cn('flex flex-wrap items-center gap-2', className)}>
@@ -46,7 +46,7 @@ export default function SentControl({
           value={sentOn}
           max={localDate()}
           onChange={(event) => event.target.value && onChange(event.target.value)}
-          className="h-10 rounded-lg border border-border/50 bg-transparent px-2 text-sm text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
+          className="h-10 rounded-lg border border-border bg-transparent px-2 text-sm text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
         />
       </label>
       <button type="button" className={button} onClick={() => onChange(null)}>

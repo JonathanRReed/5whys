@@ -22,6 +22,7 @@ import {
 } from '../../lib/resume-doc/tailor';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
+import { QUIET_DISABLED } from './styles';
 import type { DeskState } from './useDesk';
 
 /** A bullet with the rest of its wrapped lines joined on. */
@@ -559,7 +560,7 @@ export default function ResumeStation({ desk }: { desk: DeskState }) {
                     key={bullet.id}
                     className={cn(
                       'rounded-xl border p-3 transition-colors',
-                      on ? 'border-lichen/50 bg-lichen/6' : 'border-border/40'
+                      on ? 'border-lichen/50 bg-lichen/6' : 'border-border'
                     )}
                   >
                     <label className="flex cursor-pointer items-start gap-3">
@@ -619,7 +620,7 @@ export default function ResumeStation({ desk }: { desk: DeskState }) {
                   key={slot.index}
                   className={cn(
                     'space-y-2 rounded-xl border transition-colors',
-                    on ? 'border-lichen/50 bg-lichen/6' : 'border-border/40'
+                    on ? 'border-lichen/50 bg-lichen/6' : 'border-border'
                   )}
                 >
                   <label className="flex min-h-12 cursor-pointer items-start gap-3 p-3">
@@ -663,7 +664,7 @@ export default function ResumeStation({ desk }: { desk: DeskState }) {
                               event.target.value &&
                               place(slot.index, { bulletId: event.target.value })
                             }
-                            className="h-auto min-h-10 w-full max-w-full min-w-0 rounded-md border border-border/50 bg-transparent px-1.5 py-1 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                            className="h-auto min-h-10 w-full max-w-full min-w-0 rounded-md border border-border bg-transparent px-1.5 py-1 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             {selectValue === '' && <option value="">Choose a place</option>}
                             {roles.map((r) => (
@@ -743,7 +744,7 @@ export default function ResumeStation({ desk }: { desk: DeskState }) {
 
       <section
         aria-labelledby="resume-copy-heading"
-        className="space-y-3 border-t border-border/40 pt-5"
+        className="space-y-3 border-t border-border pt-5"
         data-testid="resume-copy-summary"
       >
         <h3 id="resume-copy-heading" className="text-lg font-semibold">
@@ -808,7 +809,7 @@ export default function ResumeStation({ desk }: { desk: DeskState }) {
           <li>The rest of your resume (name, contact, education, skills) is in it as written.</li>
         </ul>
         <details
-          className="max-w-[68ch] rounded-lg border border-border/40 px-3 py-2"
+          className="max-w-[68ch] rounded-lg border border-border px-3 py-2"
           onToggle={(event) => setReading(event.currentTarget.open)}
         >
           <summary className="cursor-pointer text-sm font-medium text-foreground">
@@ -842,7 +843,10 @@ export default function ResumeStation({ desk }: { desk: DeskState }) {
           type="button"
           onClick={download}
           disabled={selected.size === 0 && addedBullets.length === 0}
-          className="h-auto min-h-9 max-w-full whitespace-normal py-2 text-left"
+          className={cn(
+            'h-auto min-h-9 max-w-full whitespace-normal py-2 text-left',
+            QUIET_DISABLED
+          )}
         >
           Download the resume for this role (.docx)
         </Button>
