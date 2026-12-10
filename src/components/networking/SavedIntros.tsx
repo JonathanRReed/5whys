@@ -33,10 +33,7 @@ export default function SavedIntros({
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <div className="grid gap-2">
-        <Label
-          htmlFor="version"
-          className="text-xs uppercase tracking-[0.3em] text-muted-foreground"
-        >
+        <Label htmlFor="version" className="text-sm font-semibold text-foreground">
           Saved intros
         </Label>
         <Select value={currentVersionId} onValueChange={onVersionSelect}>
@@ -74,10 +71,7 @@ export default function SavedIntros({
       </div>
       <div className="grid gap-3">
         <div className="grid gap-1">
-          <Label
-            htmlFor="version-title"
-            className="text-xs uppercase tracking-[0.3em] text-muted-foreground"
-          >
+          <Label htmlFor="version-title" className="text-sm font-semibold text-foreground">
             Name this intro
           </Label>
           <Input
@@ -89,10 +83,7 @@ export default function SavedIntros({
           />
         </div>
         <div className="grid gap-1">
-          <Label
-            htmlFor="version-notes"
-            className="text-xs uppercase tracking-[0.3em] text-muted-foreground"
-          >
+          <Label htmlFor="version-notes" className="text-sm font-semibold text-foreground">
             Notes for this intro
           </Label>
           <Textarea

@@ -77,7 +77,7 @@ export default function RatingsPanel({
               {SCALE.map((option) => (
                 <label
                   key={option}
-                  className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-border/60 bg-background/50 text-sm text-foreground transition-colors hover:bg-overlay/50 has-[:checked]:border-foam has-[:checked]:bg-foam/15 has-[:checked]:font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foam has-[:focus-visible]:ring-offset-2"
+                  className="relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-border/60 text-sm text-foreground transition-colors hover:bg-overlay/50 has-[:checked]:border-foam has-[:checked]:bg-foam/15 has-[:checked]:font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foam has-[:focus-visible]:ring-offset-2"
                 >
                   <input
                     type="radio"
@@ -95,21 +95,19 @@ export default function RatingsPanel({
         );
       })}
 
-      <div className="rounded-xl bg-overlay/30 p-4 text-sm text-muted-foreground">
+      <div className="border-t border-border/40 pt-4 text-sm text-muted-foreground">
         {complete ? (
           <>
-            <div className="mb-1 text-xs uppercase tracking-[0.3em] text-iris">Average</div>
-            <div
-              className={`text-2xl font-semibold ${computeFeedbackColor(averageRating(complete))}`}
+            <p className="eyebrow">Average</p>
+            <p
+              className={`tnum mt-1 text-2xl font-semibold ${computeFeedbackColor(averageRating(complete))}`}
             >
               {averageRating(complete).toFixed(1)}/5
-            </div>
-            <div className="mt-3 rounded-lg border border-border/40 bg-background/50 p-3">
-              <p className="text-xs uppercase tracking-[0.3em] text-foam">Next step</p>
-              <p className="mt-1.5 text-sm text-foreground">
-                {computeNextStep(complete, { written, draft })}
-              </p>
-            </div>
+            </p>
+            <p className="eyebrow mt-4">Next step</p>
+            <p className="mt-1.5 text-sm text-foreground">
+              {computeNextStep(complete, { written, draft })}
+            </p>
           </>
         ) : (
           <p data-guide="ratings-incomplete">

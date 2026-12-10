@@ -139,11 +139,11 @@ export default function RepRecorder({ label, onStart, onStop }: Props) {
   return (
     <section
       aria-labelledby="rep-recorder-title"
-      className="space-y-3 rounded-2xl border border-border/40 p-5"
+      className="space-y-3 border-t border-border/40 pt-6"
       data-guide="rep-recorder"
     >
       <div className="space-y-1">
-        <h3 id="rep-recorder-title" className="text-lg font-semibold">
+        <h3 id="rep-recorder-title" className="font-display text-xl font-semibold">
           Hear how it sounds
         </h3>
         <p className="text-sm leading-relaxed text-muted-foreground">
@@ -153,11 +153,11 @@ export default function RepRecorder({ label, onStart, onStop }: Props) {
       </div>
       <div className="flex flex-wrap items-center gap-3">
         {recording ? (
-          <Button type="button" onClick={stop}>
+          <Button type="button" onClick={stop} className="min-h-11">
             Stop
           </Button>
         ) : (
-          <Button type="button" variant="outline" onClick={start}>
+          <Button type="button" variant="outline" onClick={start} className="min-h-11">
             {take ? 'Record again' : 'Record this rep'}
           </Button>
         )}

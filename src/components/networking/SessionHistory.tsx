@@ -2,7 +2,6 @@ import { completeRatings, computeNextStep } from '../../lib/networking-advice';
 import type { NetworkingPracticeSession } from '../../utils/storage';
 import ConfirmButton from '../shared/ConfirmButton';
 import { Button } from '../ui/button';
-import { Card, CardContent } from '../ui/card';
 
 type Props = {
   sessions: NetworkingPracticeSession[];
@@ -13,7 +12,16 @@ type Props = {
   isWrittenScenario?: (scenarioId: string) => boolean;
 };
 
-function formatDuration(seconds: number | undefined) {
+export function repDate(createdAt: string | number) {
+  return new Date(createdAt).toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+export function formatDuration(seconds: number | undefined) {
   if (!seconds || seconds <= 0) return '0:00';
   const mins = Math.floor(seconds / 60);
   const secs = Math.floor(seconds % 60)
@@ -34,35 +42,6 @@ const REFLECTION_LABELS = [
   { key: 'humanNote' as const, label: 'Notes' },
 ];
 
-function EmptyState() {
-  return (
-    <div className="flex flex-col items-center justify-center py-10 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-overlay/40">
-        <svg
-          className="h-6 w-6 text-gold"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={1.5}
-          aria-hidden="true"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"
-          />
-        </svg>
-      </div>
-      <p className="mt-3 text-sm font-medium text-foreground">No saved sessions yet</p>
-      <p className="mt-1 max-w-md text-sm text-muted-foreground">
-        Draft your intro, run a rep, and press{' '}
-        <strong className="font-semibold text-foreground">Save this rep</strong>. Each entry stores
-        the exact words you practiced, so you can watch the intro evolve.
-      </p>
-    </div>
-  );
-}
-
 export default function SessionHistory({
   sessions,
   onExport,
@@ -71,15 +50,15 @@ export default function SessionHistory({
   isWrittenScenario = () => false,
 }: Props) {
   return (
-    <section className="w-full space-y-6">
+    <section className="w-full space-y-4 border-t border-border/40 pt-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-semibold text-gold">Recent sessions</h2>
+        <h2 className="font-display text-2xl font-semibold text-foreground">Recent sessions</h2>
         <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
           <span>Stored locally in your browser</span>
           <Button
             type="button"
             variant="outline"
-            className="border-border/60 text-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+            className="min-h-11 border-border/60 text-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2 sm:min-h-9"
             onClick={onExport}
           >
             Export sessions JSON
@@ -98,13 +77,13 @@ export default function SessionHistory({
       </div>
 
       {sessions.length === 0 ? (
-        <Card className="border-border/60 bg-overlay/30">
-          <CardContent>
-            <EmptyState />
-          </CardContent>
-        </Card>
+        <p className="max-w-prose text-sm text-muted-foreground">
+          No saved sessions yet. Draft your intro, run a rep, and press{' '}
+          <strong className="font-semibold text-foreground">Save this rep</strong>. Each entry
+          stores the exact words you practiced, so you can watch the intro evolve.
+        </p>
       ) : (
-        <div className="grid gap-4">
+        <ul className="divide-y divide-border/40 border-y border-border/40">
           {sessions.map((session) => {
             const draft = session.attempts?.[0]?.script ?? '';
             const reflectionEntries = REFLECTION_LABELS.map(({ key, label }) => ({
@@ -121,95 +100,62 @@ export default function SessionHistory({
                   draft,
                 })
               : '';
+            const date = repDate(session.createdAt);
 
             return (
-              <Card
+              <li
                 key={session.id}
-                className="border-border/60 bg-overlay/30"
+                className="grid gap-x-8 gap-y-3 py-6 md:grid-cols-[11rem_minmax(0,1fr)]"
                 data-guide="saved-rep"
               >
-                <CardContent className="flex flex-col gap-4 py-4 md:flex-row md:items-start md:justify-between">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm uppercase tracking-[0.3em] text-muted-foreground">
-                      {new Date(session.createdAt).toLocaleString(undefined, {
-                        month: 'short',
-                        day: 'numeric',
-                        hour: 'numeric',
-                        minute: '2-digit',
-                      })}
-                    </div>
-                    <div className="mt-1 text-lg font-semibold text-foreground">
-                      {session.scenarioTitle}
-                    </div>
-                    {draft ? (
-                      <div className="mt-3 rounded-xl border border-border/35 bg-background/50 p-3">
-                        <p className="text-xs uppercase tracking-[0.3em] text-gold">Intro draft</p>
-                        <p className="mt-2 whitespace-pre-line text-sm text-foreground">{draft}</p>
-                      </div>
-                    ) : (
-                      <p className="mt-3 text-sm text-muted-foreground">
-                        No draft captured for this rep.
-                      </p>
-                    )}
-                    {reflectionEntries.length > 0 ? (
-                      <dl className="mt-3 grid gap-2 sm:grid-cols-2">
-                        {reflectionEntries.map((entry) => (
-                          <div key={entry.key} className="min-w-0">
-                            <dt className="text-xs uppercase tracking-[0.2em] text-iris">
-                              {entry.label}
-                            </dt>
-                            <dd className="mt-0.5 text-sm text-muted-foreground">{entry.value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    ) : null}
-                    {nextStep && (
-                      <p className="mt-3 text-sm text-muted-foreground">
-                        <span className="text-xs uppercase tracking-[0.2em] text-foam">
-                          Next step
-                        </span>{' '}
-                        {nextStep}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-4 sm:gap-6 md:shrink-0">
-                    <div className="flex-1 text-center sm:min-w-[100px]">
-                      <div className="text-3xl font-bold text-foam">
-                        {formatDuration(session.attempts?.[0]?.durationSeconds)}
-                      </div>
-                      <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                        Practiced
-                      </div>
-                    </div>
-                    <div className="flex-1 text-center sm:min-w-[100px]">
-                      <div className="text-3xl font-bold text-gold">{averageRating(session)}</div>
-                      <div className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                        Avg
-                      </div>
-                    </div>
-                    <ConfirmButton
-                      tone="destructive"
-                      aria-label={`Delete rep: ${session.scenarioTitle}, ${new Date(
-                        session.createdAt
-                      ).toLocaleString(undefined, {
-                        month: 'short',
-                        day: 'numeric',
-                        hour: 'numeric',
-                        minute: '2-digit',
-                      })}`}
-                      confirmLabel="Delete rep?"
-                      onConfirm={() => onRemoveSession(session.id)}
-                      className="w-full border-border text-foreground sm:w-auto hover:bg-destructive/10 hover:text-destructive hover:border-destructive/40"
-                    >
-                      Delete
-                    </ConfirmButton>
-                  </div>
-                </CardContent>
-              </Card>
+                <div className="min-w-0 text-sm">
+                  <p className="text-muted-foreground">{date}</p>
+                  <p className="font-semibold text-foreground">{session.scenarioTitle}</p>
+                  <p className="tnum mt-2 text-muted-foreground">
+                    {formatDuration(session.attempts?.[0]?.durationSeconds)} practiced
+                    <br />
+                    {averageRating(session)} average of 5
+                  </p>
+                </div>
+                <div className="min-w-0 space-y-3">
+                  {draft ? (
+                    <p className="font-display text-lg leading-relaxed wrap-anywhere whitespace-pre-line text-foreground">
+                      {draft}
+                    </p>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No draft captured for this rep.</p>
+                  )}
+                  {reflectionEntries.length > 0 ? (
+                    <dl className="grid gap-2 sm:grid-cols-2">
+                      {reflectionEntries.map((entry) => (
+                        <div key={entry.key} className="min-w-0">
+                          <dt className="text-xs font-medium text-muted-foreground">
+                            {entry.label}
+                          </dt>
+                          <dd className="text-sm wrap-anywhere text-foreground">{entry.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : null}
+                  {nextStep && (
+                    <p className="text-sm text-muted-foreground">
+                      <span className="font-medium text-foreground">Next step:</span> {nextStep}
+                    </p>
+                  )}
+                  <ConfirmButton
+                    tone="destructive"
+                    aria-label={`Delete rep: ${session.scenarioTitle}, ${date}`}
+                    confirmLabel="Delete rep?"
+                    onConfirm={() => onRemoveSession(session.id)}
+                    className="border-border text-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+                  >
+                    Delete
+                  </ConfirmButton>
+                </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </section>
   );

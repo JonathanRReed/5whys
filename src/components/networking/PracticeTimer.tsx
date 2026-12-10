@@ -1,8 +1,6 @@
-import type * as React from 'react';
 import { cn } from '../../lib/utils';
 import WordHelp from '../shared/WordHelp';
 import { Button } from '../ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 import { TIMER_LENGTHS, type TimerState } from './useTimer';
 
@@ -12,6 +10,10 @@ type Props = {
   onPause: () => void;
   onReset: () => void;
   onLengthChange: (seconds: number) => void;
+  /** How long the draft takes to say. 0 for no draft or a written message. */
+  draftSeconds?: number;
+  /** False once the rep is ready to save: then saving is the filled button. */
+  primary?: boolean;
 };
 
 function formatTime(seconds: number) {
@@ -24,7 +26,19 @@ function formatTime(seconds: number) {
   return `${mins}:${secs}`;
 }
 
-export default function PracticeTimer({ timer, onStart, onPause, onReset, onLengthChange }: Props) {
+/** The ring's radius in its 100 by 100 box. */
+const RADIUS = 45;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
+export default function PracticeTimer({
+  timer,
+  onStart,
+  onPause,
+  onReset,
+  onLengthChange,
+  draftSeconds = 0,
+  primary = true,
+}: Props) {
   const progress = timer.total > 0 ? (timer.total - timer.remaining) / timer.total : 0;
   const isComplete = timer.remaining === 0 && !timer.isRunning && timer.startedAt !== null;
   const statusAnnouncement = isComplete
@@ -34,22 +48,24 @@ export default function PracticeTimer({ timer, onStart, onPause, onReset, onLeng
       : timer.startedAt !== null
         ? 'Timer paused'
         : '';
-  const ringStyle: React.CSSProperties = {
-    background: `conic-gradient(hsl(var(--primary)) ${progress * 360}deg, hsl(var(--border)/0.3) 0deg)`,
-  };
+  // Where the draft ends on this clock. A draft longer than the rep gets words
+  // instead of a tick, because a tick past the end would point at a wrong time.
+  const fits = draftSeconds > 0 && draftSeconds <= timer.total;
 
   return (
-    <Card className="border-primary/60 bg-overlay/30" data-guide="rep-timer">
-      <CardHeader className="text-center">
-        <CardTitle className="text-primary">Rep timer</CardTitle>
-        <WordHelp words={['rep']} className="flex flex-col items-center" />
-      </CardHeader>
-      <CardContent className="flex flex-col items-center gap-4">
+    <section aria-labelledby="rep-timer-title" className="min-w-0" data-guide="rep-timer">
+      <div className="flex flex-col items-center gap-4">
+        <div className="text-center">
+          <h2 id="rep-timer-title" className="font-display text-xl font-semibold text-foreground">
+            Rep timer
+          </h2>
+          <WordHelp words={['rep']} className="flex flex-col items-center" />
+        </div>
         <div role="status" aria-live="polite" className="sr-only">
           {statusAnnouncement}
         </div>
         <div
-          className="relative flex items-center justify-center w-48 h-48 rounded-full border border-border/60"
+          className="relative flex size-52 items-center justify-center"
           role="progressbar"
           aria-label="Practice timer progress"
           aria-valuenow={Math.round(progress * 100)}
@@ -57,23 +73,55 @@ export default function PracticeTimer({ timer, onStart, onPause, onReset, onLeng
           aria-valuemax={100}
           aria-valuetext={`${formatTime(timer.remaining)} remaining of ${formatTime(timer.total)}`}
         >
+          <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" aria-hidden="true">
+            <g transform="rotate(-90 50 50)" fill="none">
+              <circle cx="50" cy="50" r={RADIUS} strokeWidth="4" className="stroke-border/50" />
+              <circle
+                cx="50"
+                cy="50"
+                r={RADIUS}
+                strokeWidth="4"
+                strokeDasharray={CIRCUMFERENCE}
+                strokeDashoffset={CIRCUMFERENCE * (1 - progress)}
+                className="stroke-iris"
+              />
+            </g>
+            {fits && (
+              <line
+                x1="50"
+                y1="0"
+                x2="50"
+                y2="11"
+                strokeWidth="2"
+                strokeLinecap="round"
+                className="stroke-gold"
+                transform={`rotate(${(draftSeconds / timer.total) * 360} 50 50)`}
+                data-testid="draft-tick"
+              />
+            )}
+          </svg>
           <div
-            className={`absolute inset-1 rounded-full transition-all ${isComplete ? 'animate-pulse' : ''}`}
-            style={ringStyle}
-            aria-hidden="true"
-          />
-          <div
-            className="relative flex flex-col items-center justify-center w-40 h-40 rounded-full bg-overlay/30 text-3xl font-semibold"
+            className="tnum relative flex flex-col items-center font-display text-4xl font-semibold"
             role="timer"
             aria-live="off"
             aria-label="Time remaining"
           >
             {formatTime(timer.remaining)}
-            <span className="mt-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-              {isComplete ? 'Time is up' : 'seconds left'}
+            <span className="mt-1 font-sans text-xs font-normal text-muted-foreground">
+              {isComplete ? 'Time is up' : 'left'}
             </span>
           </div>
         </div>
+        {draftSeconds > 0 && (
+          <p
+            className="max-w-64 text-center text-xs text-muted-foreground"
+            data-testid="draft-pace"
+          >
+            {fits
+              ? `The brass tick is where your draft ends, about ${draftSeconds}s aloud.`
+              : `Your draft takes about ${draftSeconds}s aloud, longer than this rep.`}
+          </p>
+        )}
         {/* Native radios: the arrow keys move the choice as well as the focus. */}
         <fieldset className="m-0 min-w-0 border-0 p-0" disabled={timer.isRunning}>
           <legend className="sr-only">Rep length</legend>
@@ -92,7 +140,7 @@ export default function PracticeTimer({ timer, onStart, onPause, onReset, onLeng
                     />
                     <span
                       className={cn(
-                        'inline-flex min-h-9 items-center rounded-full border border-border/50 px-3 text-xs text-muted-foreground transition-colors',
+                        'inline-flex min-h-11 min-w-12 items-center justify-center rounded-lg border border-border/60 px-3 text-sm text-muted-foreground transition-colors',
                         'peer-hover:border-border peer-hover:text-foreground',
                         'peer-checked:border-primary/70 peer-checked:bg-primary/15 peer-checked:text-foreground',
                         'peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:opacity-70'
@@ -116,7 +164,8 @@ export default function PracticeTimer({ timer, onStart, onPause, onReset, onLeng
             }}
             aria-disabled={timer.isRunning || undefined}
             aria-pressed={timer.isRunning}
-            className="bg-primary hover:bg-primary/90 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-primary focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+            variant={primary && !timer.isRunning ? 'default' : 'outline'}
+            className="min-h-11 min-w-24 aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
           >
             {timer.isRunning ? 'Running' : isComplete ? 'Restart' : 'Start'}
           </Button>
@@ -126,28 +175,28 @@ export default function PracticeTimer({ timer, onStart, onPause, onReset, onLeng
             }}
             aria-disabled={!timer.isRunning || undefined}
             variant="outline"
-            className="border-border/60 text-foreground aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+            className="min-h-11 border-border/60 text-foreground aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
           >
             Pause
           </Button>
           <Button
             onClick={onReset}
             variant="outline"
-            className="border-border/60 text-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+            className="min-h-11 border-border/60 text-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
           >
             Reset <span className="sr-only">timer</span>
           </Button>
         </div>
         {timer.elapsed > 0 ? (
-          <p className="text-sm font-medium text-foam" data-guide="timer-elapsed">
+          <p className="tnum text-sm font-medium text-foreground" data-guide="timer-elapsed">
             {formatTime(timer.elapsed)} practiced this rep
           </p>
         ) : null}
-        <p className="text-sm text-center text-muted-foreground">
+        <p className="max-w-64 text-center text-xs text-muted-foreground">
           Practice aloud, or time your written message as you read it back. The length follows the
           scenario, and your practice time is saved with the rep.
         </p>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

@@ -42,8 +42,8 @@ export default function RepFlow({ activeStep, written, lastRep, lastRepWritten }
     : '';
 
   return (
-    <section aria-label="This rep" className="space-y-3" data-guide="rep-flow">
-      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <section aria-label="This rep" className="space-y-4" data-guide="rep-flow">
+      <ol className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
         {REP_STEPS.map((label, index) => {
           const isActive = index === activeStep;
           const isPast = index < activeStep;
@@ -51,41 +51,33 @@ export default function RepFlow({ activeStep, written, lastRep, lastRepWritten }
             <li
               key={label}
               aria-current={isActive ? 'step' : undefined}
-              className={`flex min-w-0 items-start gap-2 rounded-xl border px-3 py-2 text-sm ${
-                isActive ? 'border-foam/60 bg-foam/10' : 'border-border/40 bg-overlay/20'
+              className={`min-w-0 border-t-2 pt-2 text-sm transition-colors duration-200 ${
+                isActive ? 'border-iris' : isPast ? 'border-iris/40' : 'border-border/40'
               }`}
             >
-              <span
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-                  isActive
-                    ? 'bg-foam text-background'
-                    : isPast
-                      ? 'bg-foam/25 text-foreground'
-                      : 'bg-border/40 text-muted-foreground'
-                }`}
-              >
-                {index + 1}
-                {isPast && <span className="sr-only">, done</span>}
+              <span className="flex items-baseline gap-2">
+                <span className={`num-index ${isActive ? 'text-iris' : 'text-muted-foreground'}`}>
+                  {index + 1}
+                  {isPast && <span className="sr-only">, done</span>}
+                </span>
+                <span
+                  className={`font-medium ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}
+                >
+                  {label}
+                </span>
               </span>
-              <span className="min-w-0">
-                <span className="block font-medium text-foreground">{label}</span>
-                <span className="block text-xs text-muted-foreground">{hints[index]}</span>
-              </span>
+              <span className="block text-xs text-muted-foreground">{hints[index]}</span>
             </li>
           );
         })}
       </ol>
       {lastRep && (lastFix || lastStep) && (
-        <div
-          className="rounded-xl border border-gold/40 bg-gold/8 px-4 py-3 text-sm"
-          data-guide="last-rep"
-        >
-          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-            Last rep: {lastRep.scenarioTitle}
-          </p>
+        <div className="border-y border-border/40 py-3 text-sm" data-guide="last-rep">
+          <p className="eyebrow">Last rep: {lastRep.scenarioTitle}</p>
           {lastFix && (
-            <p className="mt-1 text-foreground">
-              <span className="font-medium">Your fix:</span> {lastFix}
+            <p className="mt-2 text-foreground">
+              <span className="font-medium">Your fix:</span>{' '}
+              <span className="font-display text-base">{lastFix}</span>
             </p>
           )}
           {lastStep && (

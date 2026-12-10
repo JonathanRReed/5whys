@@ -15,6 +15,8 @@ type Props = {
   draftEmpty: boolean;
   /** Labels of the ratings not set yet. Empty when all four are rated. */
   missingRatings: string[];
+  /** True while the clock or the recorder is running. */
+  practicing?: boolean;
 };
 
 /**
@@ -60,7 +62,10 @@ export default function ReflectionPanel({
   repSaveFailed,
   draftEmpty,
   missingRatings,
+  practicing = false,
 }: Props) {
+  // The filled button once there is something to save, and not before.
+  const ready = !draftEmpty && missingRatings.length === 0 && !practicing;
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -76,7 +81,7 @@ export default function ReflectionPanel({
               aria-describedby={
                 reflection[key].length >= SHOW_COUNT_FROM ? `reflection-${key}-count` : undefined
               }
-              className="min-h-[72px] bg-overlay/30 border-border/60 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-foam"
+              className="min-h-[72px] rounded-lg border-border/60 bg-card/40 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-foam"
             />
             {reflection[key].length >= SHOW_COUNT_FROM && (
               <p id={`reflection-${key}-count`} className="text-xs text-foreground">
@@ -95,13 +100,14 @@ export default function ReflectionPanel({
           onClick={onSaveSession}
           data-guide="rep-save"
           disabled={draftEmpty}
-          className="bg-gold text-background hover:bg-gold/80 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+          variant={ready ? 'default' : 'outline'}
+          className="min-h-11 disabled:cursor-not-allowed disabled:text-muted-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
         >
           {repSaveFailed ? 'Retry saving rep' : 'Save this rep'}
         </Button>
         <Button
           variant="outline"
-          className="border-border/60 text-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+          className="min-h-11 border-border/60 text-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
           onClick={onResetReview}
         >
           Reset <span className="sr-only">this review</span>
@@ -123,11 +129,9 @@ export default function ReflectionPanel({
           </p>
         )}
         {sessionsAtCapacity ? (
-          <div className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2">
-            <p className="text-xs text-gold">
-              You have saved {SESSION_LIMIT} sessions. New ones will replace the oldest.
-            </p>
-          </div>
+          <p className="w-full text-xs text-foreground">
+            You have saved {SESSION_LIMIT} sessions. New ones will replace the oldest.
+          </p>
         ) : null}
       </div>
     </div>
