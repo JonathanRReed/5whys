@@ -34,7 +34,7 @@ import {
 import { cn } from '../../lib/utils';
 import Announcer, { useAnnouncer } from '../shared/Announcer';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { PartyIcon, SearchIcon } from './icons';
+import { PartyIcon } from './icons';
 import SkillSelect from './SkillSelect';
 
 type Props = {
@@ -406,7 +406,7 @@ export default function DecodeSection({
             onClick={parsePosting}
             data-guide="decode-parse"
             disabled={!fields.rawJdText.trim()}
-            className="rounded-lg bg-foam px-4 py-2 text-sm font-semibold text-background transition-colors hover:bg-foam/90 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+            className="min-h-11 rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2 disabled:border-border disabled:bg-transparent disabled:text-muted-foreground"
           >
             {bullets.length > 0 ? 'Parse again' : 'Parse the requirements'}
           </button>
@@ -433,30 +433,28 @@ export default function DecodeSection({
       </div>
 
       {bullets.length === 0 && fields.rawJdText.trim() === '' && (
-        <div className="rounded-xl border border-dashed border-border/40 p-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-foam/10">
-            <SearchIcon className="h-6 w-6 text-foam" />
-          </div>
-          <p className="text-sm font-medium text-foreground">No posting decoded yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Paste a job posting above and press "Parse the requirements". The skills it asks for
-            become the list your stories need to cover.
+        <div className="border-t border-border/40 pt-4">
+          <p className="max-w-prose text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">No posting decoded yet.</span> Paste a job
+            posting above and press "Parse the requirements". The skills it asks for become the list
+            your stories need to cover.
           </p>
         </div>
       )}
 
       {repeatedTerms.length > 0 && (
-        <div className="rounded-xl border border-border/30 bg-overlay/15 p-4">
-          <h3 className="mb-1 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            Repeated phrases
-          </h3>
+        <div className="border-t border-border/40 pt-4">
+          <h3 className="eyebrow mb-2">Repeated phrases</h3>
           <p className="mb-3 text-xs text-muted-foreground">
             Phrases the posting keeps using, leaving out the employer's name and the job title. If a
             phrase repeats, expect a question about it and have a story ready.
           </p>
           <div className="flex flex-wrap gap-2">
             {repeatedTerms.map(({ term, count }) => (
-              <span key={term} className="rounded-full bg-foam/12 px-2.5 py-1 text-xs text-foam">
+              <span
+                key={term}
+                className="rounded-md bg-overlay/50 px-2.5 py-1 text-xs text-foreground"
+              >
                 {term} <span className="font-semibold">&times;{count}</span>
               </span>
             ))}
@@ -542,17 +540,17 @@ export default function DecodeSection({
               </div>
             )}
           </div>
-          <div className="max-h-96 space-y-2 overflow-y-auto rounded-lg border border-border/30 bg-overlay/15 p-3">
+          <div className="max-h-96 divide-y divide-border/40 overflow-y-auto border-y border-border/40">
             {bullets.map((bullet) => (
               <div
                 key={bullet.id}
                 className={cn(
-                  'flex items-start gap-3 rounded-lg border p-3 transition-colors',
+                  'flex items-start gap-3 py-3 pr-1 transition-colors',
                   bullet.status === 'ignored'
-                    ? 'border-border/20 bg-overlay/10 opacity-50'
+                    ? 'opacity-50'
                     : isFillerLine(bullet.text)
-                      ? 'border-gold/30 bg-gold/5'
-                      : 'border-border/30 bg-overlay/20'
+                      ? 'bg-gold/5'
+                      : ''
                 )}
               >
                 <input
@@ -565,7 +563,7 @@ export default function DecodeSection({
                     else newSet.delete(bullet.id);
                     setSelectedBullets(newSet);
                   }}
-                  className="mt-1 h-4 w-4 rounded border-border accent-foam"
+                  className="mt-1 h-4 w-4 shrink-0 rounded border-border accent-foam"
                 />
                 <div className="min-w-0 flex-1 space-y-2">
                   {bullet.section && (
@@ -613,7 +611,7 @@ export default function DecodeSection({
                       first={postingSkillIds}
                     />
                     {bullet.suggestion && bullet.suggestion.length > 0 && (
-                      <div className="flex items-center gap-1">
+                      <div className="flex min-w-0 flex-wrap items-center gap-1">
                         <span className="text-xs text-muted-foreground">Suggested:</span>
                         {bullet.suggestion.slice(0, 2).map((s) => (
                           <button
@@ -631,7 +629,7 @@ export default function DecodeSection({
                                 ? `Matched on ${s.matchedKeywords.join(', ')}`
                                 : undefined
                             }
-                            className="inline-flex min-h-6 items-center rounded-full bg-foam/15 px-2 py-0.5 text-xs text-foam underline-offset-2 transition-colors hover:underline focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                            className="inline-flex min-h-6 max-w-full items-center rounded-md bg-foam/15 px-2 py-0.5 text-left text-xs wrap-anywhere text-foam underline-offset-2 transition-colors hover:underline focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
                           >
                             {/* The name starts with the visible words, so voice control can say them. */}
                             <span className="sr-only">Tag as </span>
@@ -674,10 +672,8 @@ export default function DecodeSection({
 
       {bullets.length > 0 && (
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-xl border border-border/30 bg-overlay/15 p-4">
-            <h3 className="mb-1 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              What this job tests
-            </h3>
+          <div className="min-w-0 border-t border-border/40 pt-4">
+            <h3 className="eyebrow mb-2">What this job tests</h3>
             <p className="mb-3 text-xs text-muted-foreground" data-testid="tests-denominator">
               {requirementTotal > 0
                 ? `Counted over the ${requirementTotal} ${requirementTotal === 1 ? 'line' : 'lines'} sorted as required, nice to have, or a duty. One line can test several skills, so the counts do not add up to ${requirementTotal}.`
@@ -686,9 +682,9 @@ export default function DecodeSection({
             <ul className="space-y-2">
               {tested.slice(0, 8).map(({ skillId, count }) => (
                 <li key={skillId} className="space-y-1">
-                  <p className="flex justify-between gap-2 text-sm text-foreground">
+                  <p className="flex flex-wrap justify-between gap-x-2 text-sm wrap-anywhere text-foreground">
                     <span className="min-w-0">{getSkillName(skillId)}</span>
-                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                    <span className="text-xs tabular-nums text-muted-foreground">
                       {count} of {requirementTotal}{' '}
                       {requirementTotal === 1 ? 'requirement' : 'requirements'}
                     </span>
@@ -703,10 +699,8 @@ export default function DecodeSection({
               ))}
             </ul>
           </div>
-          <div className="rounded-xl border border-destructive/25 bg-destructive/5 p-4">
-            <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-destructive">
-              Skills with no story yet
-            </h3>
+          <div className="min-w-0 border-t border-border/40 pt-4">
+            <h3 className="eyebrow mb-3">Skills with no story yet</h3>
             {topGaps.length === 0 ? (
               <p className="flex items-center gap-1 text-sm text-muted-foreground">
                 Every tagged skill has a story. <PartyIcon className="h-4 w-4" />
@@ -715,7 +709,7 @@ export default function DecodeSection({
               <ul className="space-y-1" data-testid="decode-gaps">
                 {(showAllGaps ? topGaps : topGaps.slice(0, GAPS_SHOWN)).map((skillId) => (
                   <li key={skillId} className="flex items-center gap-2 text-sm text-foreground">
-                    <span className="h-2 w-2 rounded-full bg-destructive" />
+                    <span className="h-2 w-2 shrink-0 rounded-full border border-love" />
                     {getSkillName(skillId)}
                   </li>
                 ))}

@@ -245,7 +245,7 @@ describe('stories', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ New story' }));
     fireEvent.change(screen.getByLabelText(/What you did/), { target: { value: 'idk' } });
     expect(screen.getByText(/That is an honest answer/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save and add to packet' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save story' })).toBeDisabled();
   });
 
   it('opens an older story whose proof lived only in the short line', () => {

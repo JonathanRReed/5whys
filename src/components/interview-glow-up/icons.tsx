@@ -213,25 +213,6 @@ export function CheckIcon({ className = 'h-4 w-4' }: IconProps) {
   );
 }
 
-export function ClockIcon({ className = 'h-4 w-4' }: IconProps) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      aria-hidden="true"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"
-      />
-    </svg>
-  );
-}
-
 export function ChartIcon({ className = 'h-4 w-4' }: IconProps) {
   return (
     <svg

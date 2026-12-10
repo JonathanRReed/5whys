@@ -74,7 +74,7 @@ describe('the coach follows the page', () => {
   });
 
   it('sends the rehearsal guide back to the start when a reload lost the answer', () => {
-    addToPage('<div data-guide="rehearsal-setup"></div>');
+    addToPage('<div data-guide="rehearsal-start"></div>');
     saveProgress('rehearsal', { mode: 'guided', done: ['start', 'answer'], finished: false });
     render(<GuideCoach tool="rehearsal" />);
     const coach = screen.getByRole('complementary', { name: 'Guide' });

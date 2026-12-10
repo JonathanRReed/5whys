@@ -249,6 +249,19 @@ export function repStep(state: { hasDraft: boolean; practiced: boolean; rated: b
   return 3;
 }
 
+const WORDS_PER_MINUTE = 140;
+
+export function countWords(value: string): number {
+  const trimmed = value.trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}
+
+/** How long a draft takes to say, to the nearest five seconds, at 140 words a minute. */
+export function estimateSpokenSeconds(words: number): number {
+  if (words === 0) return 0;
+  return Math.max(5, Math.round(((words / WORDS_PER_MINUTE) * 60) / 5) * 5);
+}
+
 /** The seconds a rep took: the timer or the recording, whichever ran longer. */
 export function repSeconds(timerSeconds: number, recordedSeconds: number): number {
   return Math.min(Math.max(timerSeconds, Math.round(recordedSeconds), 0), 600);

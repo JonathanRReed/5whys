@@ -52,10 +52,7 @@ export default function ScenarioPicker({
   return (
     <div className="grid gap-4 md:grid-cols-[minmax(0,320px)_1fr] md:items-start">
       <div className="grid min-w-0 gap-2">
-        <Label
-          htmlFor="scenario"
-          className="text-xs uppercase tracking-[0.3em] text-muted-foreground"
-        >
+        <Label htmlFor="scenario" className="eyebrow">
           Scenario
         </Label>
         <Select
@@ -72,7 +69,7 @@ export default function ScenarioPicker({
           <SelectTrigger
             id="scenario"
             data-guide-scenario={picked ? 'picked' : undefined}
-            className="h-auto min-h-12 w-full min-w-0 max-w-full rounded-xl border-border/60 bg-overlay/30 py-3 text-left text-base whitespace-normal [&>span]:line-clamp-none [&>span]:whitespace-normal"
+            className="h-auto min-h-12 w-full min-w-0 max-w-full rounded-lg border-border/60 bg-card/40 py-3 text-left text-base whitespace-normal [&>span]:line-clamp-none [&>span]:whitespace-normal"
           >
             <SelectValue placeholder="Pick a scenario" />
           </SelectTrigger>
@@ -105,19 +102,19 @@ export default function ScenarioPicker({
       </div>
 
       {currentScenario && (
-        <dl className="grid gap-3 rounded-2xl border border-border/40 bg-overlay/20 p-4 text-sm sm:grid-cols-3">
-          <div>
-            <dt className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Focus</dt>
-            <dd className="mt-1 font-medium text-foreground">{currentScenario.focus}</dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Who</dt>
-            <dd className="mt-1 text-foreground">{currentScenario.who}</dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Where</dt>
-            <dd className="mt-1 text-foreground">{currentScenario.where}</dd>
-          </div>
+        <dl className="grid min-w-0 gap-x-4 text-sm md:pt-6">
+          {(
+            [
+              ['Focus', currentScenario.focus],
+              ['Who', currentScenario.who],
+              ['Where', currentScenario.where],
+            ] as const
+          ).map(([term, value]) => (
+            <div key={term} className="grid grid-cols-[4rem_minmax(0,1fr)] gap-3 py-1">
+              <dt className="text-muted-foreground">{term}</dt>
+              <dd className="wrap-anywhere text-foreground">{value}</dd>
+            </div>
+          ))}
         </dl>
       )}
     </div>

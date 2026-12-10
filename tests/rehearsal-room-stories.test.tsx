@@ -77,9 +77,6 @@ it('offers the visitor their own story under a question it fits, and writes noth
   render(<RehearsalRoom />);
   expect(await screen.findByText(/You said you are changing careers/)).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('radio', { name: /In writing/ }));
-  fireEvent.click(screen.getByRole('button', { name: 'Start with the first question' }));
-
   // Opener, the change, leaving, the gap: then the posting's questions.
   expect(screen.getByTestId('rehearsal-question')).toHaveTextContent('Tell me about yourself.');
   expect(screen.queryByTestId('rehearsal-story')).toBeNull();
@@ -108,8 +105,8 @@ it('offers the visitor their own story under a question it fits, and writes noth
 
 it('shows what a strong answer shows and a common mistake after an answer', async () => {
   render(<RehearsalRoom />);
-  fireEvent.click(await screen.findByRole('radio', { name: /In writing/ }));
-  fireEvent.click(screen.getByRole('button', { name: 'Start with the first question' }));
+  // jsdom cannot record, so the room opens with the answer box.
+  await screen.findByLabelText('Your answer');
   fireEvent.change(screen.getByLabelText('Your answer'), {
     target: { value: 'I ran a store for eight years.' },
   });

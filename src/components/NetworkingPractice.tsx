@@ -5,20 +5,25 @@ import ConversationIngredients from './networking/ConversationIngredients';
 import IntroDraft from './networking/IntroDraft';
 import NetworkingHeader from './networking/NetworkingHeader';
 import PracticeTimer from './networking/PracticeTimer';
-import { isWritten } from './networking/practice-model';
+import {
+  countWords,
+  estimateSpokenSeconds,
+  isWritten,
+  repSeconds,
+} from './networking/practice-model';
 import QuestionPrompts from './networking/QuestionPrompts';
 import RapportWarmups from './networking/RapportWarmups';
 import RatingsPanel from './networking/RatingsPanel';
 import ReflectionPanel from './networking/ReflectionPanel';
 import RepFlow from './networking/RepFlow';
 import RepRecorder from './networking/RepRecorder';
+import RepSlips from './networking/RepSlips';
 import SavedIntros from './networking/SavedIntros';
 import ScenarioBlueprint from './networking/ScenarioBlueprint';
 import ScenarioEditor from './networking/ScenarioEditor';
 import ScenarioPicker from './networking/ScenarioPicker';
 import SessionHistory from './networking/SessionHistory';
 import { useNetworkingPractice } from './networking/useNetworkingPractice';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 
 type NetworkingPracticeProps = {
   showHeader?: boolean;
@@ -41,16 +46,16 @@ function Disclosure({
   const [open, setOpen] = React.useState(defaultOpen);
   React.useEffect(() => setOpen(defaultOpen), [defaultOpen]);
   return (
-    <section className="rounded-3xl border border-border/40 bg-overlay/20">
+    <section className="border-t border-border/40">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls={id}
-        className="flex w-full items-center justify-between gap-4 rounded-3xl px-5 py-4 text-left transition hover:bg-overlay/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
+        className="flex w-full items-center justify-between gap-4 rounded-lg py-4 text-left transition-colors hover:bg-overlay/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
       >
         <span>
-          <span className="block text-base font-semibold text-foreground">{title}</span>
+          <span className="block font-display text-xl font-semibold text-foreground">{title}</span>
           <span className="block text-sm text-muted-foreground">{hint}</span>
         </span>
         <svg
@@ -67,7 +72,7 @@ function Disclosure({
           <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
         </svg>
       </button>
-      <div id={id} hidden={!open} className="space-y-6 px-5 pb-6">
+      <div id={id} hidden={!open} className="space-y-8 pt-2 pb-8">
         {children}
       </div>
     </section>
@@ -85,6 +90,11 @@ export default function NetworkingPractice({
     [state.scenarios]
   );
   const lastRep = state.sessions[0];
+  const [recording, setRecording] = React.useState(false);
+  const practicing = state.timer.isRunning || recording;
+  const readyToSave =
+    state.draft.trim().length > 0 && state.missingRatings.length === 0 && !practicing;
+  const practicedSeconds = repSeconds(state.timer.elapsed, state.recordedSeconds);
   // A finished Five Whys reflection, offered beside the draft. Read only.
   const [reflection, setReflection] = React.useState<ReflectionForReuse | null>(null);
   React.useEffect(() => {
@@ -103,8 +113,9 @@ export default function NetworkingPractice({
 
   const containerClasses = cn('text-foreground', showHeader && 'min-h-screen', className);
   const innerClasses = cn(
-    'mx-auto w-full max-w-6xl px-4 pb-20',
-    showHeader ? 'pt-12 space-y-8' : 'pt-6 space-y-6'
+    'mx-auto w-full max-w-6xl space-y-10 pb-20',
+    // Inside a page, the page's own gutter lines the tool up with the header.
+    showHeader ? 'px-4 pt-12' : 'pt-6'
   );
 
   return (
@@ -114,13 +125,13 @@ export default function NetworkingPractice({
 
         <div aria-live="polite" aria-atomic="true">
           {state.storageNotice ? (
-            <div className="rounded-2xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm text-foreground">
+            <div className="rounded-xl border border-border bg-overlay/40 px-4 py-3 text-sm text-foreground">
               {state.storageNotice}
             </div>
           ) : null}
         </div>
 
-        <section className="rounded-3xl bg-overlay/30 p-4 sm:p-6">
+        <section>
           <ScenarioPicker
             scenarios={state.scenarios}
             currentScenario={state.currentScenario}
@@ -136,7 +147,7 @@ export default function NetworkingPractice({
           lastRep={lastRep}
           lastRepWritten={lastRep ? writtenIds.has(lastRep.scenarioId) : false}
         />
-        <section className="grid gap-6 md:grid-cols-[1fr_minmax(0,320px)]">
+        <div className="grid gap-x-10 gap-y-10 md:grid-cols-[1fr_minmax(0,18rem)]">
           <IntroDraft
             draft={state.draft}
             onDraftChange={state.setDraft}
@@ -149,13 +160,30 @@ export default function NetworkingPractice({
             onPause={state.pauseTimer}
             onReset={state.resetTimer}
             onLengthChange={state.setTimerLength}
+            draftSeconds={written ? 0 : estimateSpokenSeconds(countWords(state.draft))}
+            primary={!readyToSave && !recording}
           />
-        </section>
+        </div>
+
+        <RepSlips
+          sessions={state.sessions}
+          current={
+            !practicing && practicedSeconds > 0
+              ? { seconds: practicedSeconds, title: state.currentScenario?.title ?? '' }
+              : null
+          }
+        />
 
         <RepRecorder
           label={state.draft.trim().slice(0, 120) || 'Networking intro'}
-          onStart={state.handleRecordingStart}
-          onStop={state.handleRecordingStop}
+          onStart={() => {
+            setRecording(true);
+            state.handleRecordingStart();
+          }}
+          onStop={(durationMs) => {
+            setRecording(false);
+            state.handleRecordingStop(durationMs);
+          }}
         />
 
         {/* 3. Reference material, folded on phones */}
@@ -165,7 +193,7 @@ export default function NetworkingPractice({
           hint="The scenario's shape, honest lines that work with zero experience, warm-ups, and questions to ask."
           defaultOpen={wide}
         >
-          <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+          <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
             <ScenarioBlueprint
               currentScenario={state.currentScenario}
               scenarioSteps={state.scenarioSteps}
@@ -178,7 +206,7 @@ export default function NetworkingPractice({
               applicationLine={state.fromApplication?.line ?? null}
             />
           </div>
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
             <RapportWarmups
               rapportSamples={state.rapportSamples}
               scenarioId={state.currentScenario?.id}
@@ -216,35 +244,34 @@ export default function NetworkingPractice({
           />
         </Disclosure>
 
-        <section>
-          <Card className="border-border/60 bg-overlay/30">
-            <CardHeader>
-              <CardTitle className="text-iris">Rate this rep</CardTitle>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Rate it honestly after you say it out loud, 1 to 5 on each. Green means 4 or higher,
-                and that is the target. The next step tracks your lowest rating, and it stays on the
-                saved rep.
-              </p>
-            </CardHeader>
-            <CardContent className="grid gap-6 lg:grid-cols-2">
-              <RatingsPanel
-                ratings={state.ratings}
-                onRatingChange={state.handleRatingChange}
-                written={written}
-                draft={state.draft}
-              />
-              <ReflectionPanel
-                reflection={state.reflection}
-                onReflectionField={state.handleReflectionField}
-                onSaveSession={state.saveCurrentSession}
-                onResetReview={state.handleResetReview}
-                sessionsAtCapacity={state.sessionsAtCapacity}
-                repSaveFailed={state.repSaveFailed}
-                draftEmpty={state.draft.trim().length === 0}
-                missingRatings={state.missingRatings}
-              />
-            </CardContent>
-          </Card>
+        <section aria-labelledby="rate-rep-title" className="border-t border-border/40 pt-6">
+          <h2 id="rate-rep-title" className="font-display text-2xl font-semibold text-foreground">
+            Rate this rep
+          </h2>
+          <p className="mt-2 max-w-prose text-sm text-muted-foreground">
+            Rate it honestly after you say it out loud, 1 to 5 on each. Green means 4 or higher, and
+            that is the target. The next step tracks your lowest rating, and it stays on the saved
+            rep.
+          </p>
+          <div className="mt-6 grid gap-x-10 gap-y-6 lg:grid-cols-2">
+            <RatingsPanel
+              ratings={state.ratings}
+              onRatingChange={state.handleRatingChange}
+              written={written}
+              draft={state.draft}
+            />
+            <ReflectionPanel
+              reflection={state.reflection}
+              onReflectionField={state.handleReflectionField}
+              onSaveSession={state.saveCurrentSession}
+              onResetReview={state.handleResetReview}
+              sessionsAtCapacity={state.sessionsAtCapacity}
+              repSaveFailed={state.repSaveFailed}
+              draftEmpty={state.draft.trim().length === 0}
+              missingRatings={state.missingRatings}
+              practicing={practicing}
+            />
+          </div>
         </section>
 
         <SessionHistory

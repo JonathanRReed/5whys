@@ -45,16 +45,16 @@ function readRoleFromUrl(data: GlowUpData): string | null {
 }
 
 /**
- * Take the role back out of the address once it is current, so a reload
- * after switching to another role opens on that one.
+ * Take a request back out of the address once it is done, so a reload does not
+ * repeat it: switching to another role, or opening an empty story.
  */
-function forgetRoleInUrl(): void {
+function forgetInUrl(param: 'role' | 'new'): void {
   try {
     const url = new URL(window.location.href);
-    url.searchParams.delete('role');
+    url.searchParams.delete(param);
     window.history.replaceState(window.history.state, '', url);
   } catch {
-    // The address keeps the role; it still names a saved role.
+    // The address keeps it; asking again is harmless.
   }
 }
 
@@ -137,7 +137,7 @@ export default function InterviewGlowUpWorkspace() {
     // makes, so it is saved like one. With no role named, nothing is written.
     const asked = readRoleFromUrl(stored);
     const loaded = asked && asked !== opened.currentRoleId ? switchRole(opened, asked) : opened;
-    if (asked) forgetRoleInUrl();
+    if (asked) forgetInUrl('role');
     setData(loaded);
     setAudience(audienceForProfile(readProfile()));
     setHydrated(true);
@@ -150,8 +150,11 @@ export default function InterviewGlowUpWorkspace() {
     // a kept answer. Nothing is saved until the visitor presses Save.
     const draftId = new URLSearchParams(window.location.search).get('draft');
     const answer = draftId ? (loaded.answers ?? []).find((a) => a.id === draftId) : undefined;
-    if (answer) {
-      setStoryEditor(storyEditorFromAnswer(answer));
+    // "Write an interview story" on the landing page opens an empty one.
+    const writeNew = new URLSearchParams(window.location.search).get('new') === '1';
+    if (writeNew) forgetInUrl('new');
+    if (answer || writeNew) {
+      setStoryEditor(answer ? storyEditorFromAnswer(answer) : newStoryEditor());
       setActiveTab('stories');
     } else if (fromUrl) setActiveTab(fromUrl);
     else if (decoded && loaded.stories.length === 0) setActiveTab('stories');
@@ -281,8 +284,6 @@ export default function InterviewGlowUpWorkspace() {
       data-guide-posting={postingState}
       data-guide-packet={packetStoryCount > 0 ? 'stories' : 'empty'}
     >
-      <WorkspaceHeader onClearData={handleClearData} data={data} />
-
       {saveState === 'failed' && (
         <div
           role="alert"
@@ -299,29 +300,8 @@ export default function InterviewGlowUpWorkspace() {
         </div>
       )}
 
-      <div className="flex items-center gap-2 rounded-lg border border-foam/25 bg-foam/5 px-4 py-2 text-sm text-muted-foreground print:hidden">
-        <svg
-          aria-hidden="true"
-          className="h-4 w-4 shrink-0 text-foam"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-          />
-        </svg>
-        <span>
-          <strong>Nothing you write leaves this browser.</strong> The posting and packet save here
-          as you type; a story saves when you press Save.
-        </span>
-      </div>
-
       {staleRequirements && (
-        <div role="status" className="space-y-3 rounded-xl border border-gold/40 bg-gold/8 p-4">
+        <div role="status" className="space-y-3 border-y border-border/40 py-4">
           <p className="text-sm text-foreground">
             Saved requirements may not match this job posting. Parse the posting again to refresh
             skill tags and story gaps. Your saved stories and packet are kept.
@@ -333,7 +313,7 @@ export default function InterviewGlowUpWorkspace() {
       )}
 
       {currentRole && (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border/30 bg-overlay/15 px-4 py-2 text-sm print:hidden">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm print:hidden">
           <span className="text-muted-foreground">Prepping for</span>
           <span className="min-w-0 max-w-full font-medium wrap-anywhere text-foreground">
             {currentRole.jobTitle || 'Untitled role'}
@@ -342,7 +322,7 @@ export default function InterviewGlowUpWorkspace() {
           <span className="ml-auto flex flex-wrap items-center">
             <a
               href={`/interview-glow-up/rehearse/?role=${encodeURIComponent(currentRole.id)}`}
-              className="mr-3 inline-flex min-h-6 items-center underline underline-offset-4 hover:text-foam focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
+              className="mr-3 inline-flex min-h-11 items-center underline underline-offset-4 hover:text-foam focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
             >
               Rehearse out loud
             </a>
@@ -366,7 +346,7 @@ export default function InterviewGlowUpWorkspace() {
           }}
         />
 
-        <div className="rounded-2xl border border-border/35 bg-overlay/20 p-4 sm:p-6">
+        <div className="pt-4">
           <TabsContent value="decode">
             <DecodeSection
               data={data}
@@ -415,6 +395,15 @@ export default function InterviewGlowUpWorkspace() {
           </TabsContent>
         </div>
       </Tabs>
+
+      {/* Housekeeping sits under the work, not in front of it. */}
+      <div className="flex flex-wrap items-start justify-between gap-4 border-t border-border/40 pt-4 print:hidden">
+        <p className="max-w-prose text-sm text-muted-foreground">
+          <strong className="text-foreground">Nothing you write leaves this browser.</strong> The
+          posting and packet save here as you type; a story saves when you press Save.
+        </p>
+        <WorkspaceHeader onClearData={handleClearData} data={data} />
+      </div>
 
       {/* While the cheat sheet prints, the dialog steps aside: an open dialog
           hides everything else on paper, including the sheet. */}

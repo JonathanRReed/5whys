@@ -544,8 +544,8 @@ describe('kept answers', () => {
   it('counts the answers given, keeps one, and lists it on the next visit', async () => {
     saveData(data());
     render(<RehearsalRoom />);
-    fireEvent.click(await screen.findByRole('radio', { name: /In writing/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Start with the first question' }));
+    // jsdom cannot record, so the room opens with the answer box.
+    await screen.findByLabelText('Your answer');
     fireEvent.change(screen.getByLabelText('Your answer'), {
       target: { value: 'I am a senior and I like robotics.' },
     });
@@ -595,8 +595,6 @@ describe('kept answers', () => {
     const box = within(list).getByRole('checkbox', { name: 'Why this lab?' });
     expect(box).not.toBeChecked();
     fireEvent.click(box);
-    fireEvent.click(screen.getByRole('radio', { name: /In writing/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Start with the first question' }));
     expect(screen.getByTestId('rehearsal-question')).toHaveTextContent('Tell me about yourself.');
     fireEvent.click(screen.getByRole('button', { name: 'Skip to the next question' }));
     expect(screen.getByTestId('rehearsal-question')).toHaveTextContent('Why this lab?');

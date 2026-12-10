@@ -103,134 +103,57 @@ const glowUpSchemas = [
     </section>
 
     <section
-      class="relative mx-auto mt-12 w-full max-w-6xl"
+      class="mx-auto mt-10 grid w-full max-w-6xl gap-x-14 gap-y-6 border-t border-border/40 pt-10 lg:grid-cols-[0.8fr_1.2fr]"
       aria-labelledby="interview-guide-heading"
     >
-      <div class="mb-8 border-t border-border/40 pt-8">
+      <div class="lg:sticky lg:top-24 lg:self-start">
         <span class="eyebrow" style="color: hsl(var(--love))">How it works</span>
         <h2
           id="interview-guide-heading"
-          class="mt-3 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
+          class="mt-3 font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
         >
           Prep around real examples
         </h2>
       </div>
 
-      <div class="grid gap-6 md:grid-cols-3">
-        <article
-          class="rounded-xl border border-border/50 bg-card/50 p-6 transition-colors duration-200 hover:border-love/40 hover:bg-card/70"
-        >
-          <div
-            class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-love/15"
-          >
-            <svg
-              aria-hidden="true"
-              class="h-5 w-5 text-love"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="1.8"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
-              ></path>
-            </svg>
-          </div>
-          <h3 class="text-xl font-semibold text-foreground">Decode the job posting</h3>
-          <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
+      <ol class="divide-y divide-border/40">
+        <li class="pb-6">
+          <h3 class="text-lg font-semibold text-foreground">Decode the job posting</h3>
+          <p class="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">
             Paste a job posting and the tool sorts each line into required, nice to have, or
             duties, then tags the skill behind it. That makes it easy to see which skills you
             already have a story for and which ones you don't.
           </p>
-          <div
-            class="mt-4 rounded-lg border border-love/20 bg-love/6 p-3"
-          >
-            <p class="eyebrow" style="color: hsl(var(--love))">Tip</p>
-            <p class="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-              Pay attention to phrases that show up more than once. If "schedule" keeps popping up,
-              bring a story about a schedule you actually managed.
-            </p>
-          </div>
-        </article>
-
-        <article
-          class="rounded-xl border border-border/50 bg-card/50 p-6 transition-colors duration-200 hover:border-love/40 hover:bg-card/70"
-        >
-          <div
-            class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-love/15"
-          >
-            <svg
-              aria-hidden="true"
-              class="h-5 w-5 text-love"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="1.8"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"
-              ></path>
-            </svg>
-          </div>
-          <h3 class="text-xl font-semibold text-foreground">Write stories you can back up</h3>
-          <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
+          <p class="mt-2 max-w-prose text-sm leading-relaxed text-foreground">
+            Pay attention to phrases that show up more than once. If "schedule" keeps popping up,
+            bring a story about a schedule you actually managed.
+          </p>
+        </li>
+        <li class="py-6">
+          <h3 class="text-lg font-semibold text-foreground">Write stories you can back up</h3>
+          <p class="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">
             For each skill, write a short true story in four parts: a Trigger to jog your memory,
             a Hook for the setup, the Play for what you did, and the Proof for what happened
             afterward. Real stories hold up when interviewers ask follow-ups, while memorized scripts
             fall apart fast.
           </p>
-          <div
-            class="mt-4 rounded-lg border border-love/20 bg-love/6 p-3"
-          >
-            <p class="eyebrow" style="color: hsl(var(--love))">Tip</p>
-            <p class="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-              Write the Proof part first. If nothing changed, pick a different example.
-            </p>
-          </div>
-        </article>
-
-        <article
-          class="rounded-xl border border-border/50 bg-card/50 p-6 transition-colors duration-200 hover:border-love/40 hover:bg-card/70"
-        >
-          <div
-            class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-love/15"
-          >
-            <svg
-              aria-hidden="true"
-              class="h-5 w-5 text-love"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="1.8"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25zM6.75 12h.008v.008H6.75V12zm0 3h.008v.008H6.75V15zm0 3h.008v.008H6.75V18z"
-              ></path>
-            </svg>
-          </div>
-          <h3 class="text-xl font-semibold text-foreground">Put together your packet</h3>
-          <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
+          <p class="mt-2 max-w-prose text-sm leading-relaxed text-foreground">
+            Write the Proof part first. If nothing changed, pick a different example.
+          </p>
+        </li>
+        <li class="pt-6">
+          <h3 class="text-lg font-semibold text-foreground">Put together your packet</h3>
+          <p class="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">
             Pull your best stories into one packet for that specific job. The HUD gives you a
             one-screen cheat sheet for the call so you can glance at your prompts without digging
             through notes.
           </p>
-          <div
-            class="mt-4 rounded-lg border border-love/20 bg-love/6 p-3"
-          >
-            <p class="eyebrow" style="color: hsl(var(--love))">Tip</p>
-            <p class="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-              Print the packet or save a screenshot before the call so you aren't fumbling with
-              browser windows if your screen freezes.
-            </p>
-          </div>
-        </article>
-      </div>
+          <p class="mt-2 max-w-prose text-sm leading-relaxed text-foreground">
+            Print the packet or save a screenshot before the call so you aren't fumbling with
+            browser windows if your screen freezes.
+          </p>
+        </li>
+      </ol>
     </section>
   </div>
 </Base>

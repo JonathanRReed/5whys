@@ -5,16 +5,15 @@ export const rehearsalGuide: Guide = {
   steps: [
     {
       id: 'start',
-      title: 'Choose how to answer, then start',
-      body: 'Pick "Out loud" or "In writing".',
-      why: 'Out loud records on this device so you can listen back. Nothing is sent anywhere.',
-      target: '[data-guide="rehearsal-setup"]',
-      done: { kind: 'exists', selector: '[data-testid="rehearsal-question"]' },
-      // A quick visitor can be past the question before the coach next looks:
-      // being anywhere beyond the setup screen means this step is done.
+      title: 'Choose how to answer',
+      body: 'Press "Write answer" or "Record my answer".',
+      why: 'Recording stays on this device so you can listen back. Nothing is sent anywhere.',
+      target: '[data-guide="rehearsal-start"]',
+      done: { kind: 'exists', selector: '[data-guide-path]' },
+      // A quick visitor can be past the question before the coach next looks.
       passed: {
         kind: 'exists',
-        selector: '[data-testid="rehearsal-question"], #facts-title, #rehearsal-done-heading',
+        selector: '[data-guide-path], #facts-title, #rehearsal-done-heading',
       },
     },
     {
@@ -27,7 +26,7 @@ export const rehearsalGuide: Guide = {
       // After a reload the room is back at the start: so is the guide.
       needs: {
         kind: 'exists',
-        selector: '[data-testid="rehearsal-question"], #facts-title, #rehearsal-done-heading',
+        selector: '[data-guide-path], #facts-title, #rehearsal-done-heading',
       },
       // Skipping every question still reaches the end of the run.
       passed: {

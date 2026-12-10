@@ -2,13 +2,12 @@ import * as React from 'react';
 import type { ReflectionForReuse } from '../../lib/career-bridge';
 import { describeShape, draftShape } from '../../lib/networking-advice';
 import { Button } from '../ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
+import { countWords, estimateSpokenSeconds } from './practice-model';
 import { useClipboard } from './useClipboard';
 
 const DRAFT_MAX_LENGTH = 1500;
-const WORDS_PER_MINUTE = 140;
 
 type Props = {
   draft: string;
@@ -18,17 +17,6 @@ type Props = {
   /** A finished Five Whys reflection the visitor can add to the draft. */
   reflection?: ReflectionForReuse | null;
 };
-
-function countWords(value: string) {
-  const trimmed = value.trim();
-  if (!trimmed) return 0;
-  return trimmed.split(/\s+/).length;
-}
-
-function estimateSpokenSeconds(words: number) {
-  if (words === 0) return 0;
-  return Math.max(5, Math.round(((words / WORDS_PER_MINUTE) * 60) / 5) * 5);
-}
 
 export default function IntroDraft({ draft, onDraftChange, written = false, reflection }: Props) {
   const words = countWords(draft);
@@ -72,105 +60,101 @@ export default function IntroDraft({ draft, onDraftChange, written = false, refl
   const copyFeedback = copyStatus?.key === copyKey ? copyStatus : null;
 
   return (
-    <Card className="border-gold/50 bg-overlay/30">
-      <CardHeader className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle className="text-gold">Your intro, your words</CardTitle>
-          {draft.trim().length > 0 && (
+    <section aria-labelledby="intro-draft-title" className="min-w-0 space-y-3">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <h2 id="intro-draft-title" className="font-display text-2xl font-semibold text-foreground">
+          Your intro, your words
+        </h2>
+        {draft.trim().length > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => handleCopy(draft, copyKey)}
+            className="min-h-11 text-xs focus-visible:ring-2 focus-visible:ring-foam sm:min-h-9"
+          >
+            {isCopied ? 'Copied' : 'Copy draft'}
+          </Button>
+        )}
+      </div>
+      <p className="max-w-prose text-sm text-muted-foreground">
+        The sample lines are scaffolding. This box is the practice. Write the intro you would
+        actually say, then run the timer and say it out loud.
+      </p>
+      <div className="grid gap-2">
+        <Label htmlFor="intro-draft" className="sr-only">
+          Draft
+        </Label>
+        <Textarea
+          id="intro-draft"
+          value={draft}
+          maxLength={DRAFT_MAX_LENGTH}
+          onChange={(event) => onDraftChange(event.target.value)}
+          onPaste={onPaste}
+          aria-describedby={showPasteCut ? 'intro-draft-cut' : undefined}
+          placeholder="Opener, who you are, one honest value line, one question. Your words, not the samples."
+          className="min-h-56 rounded-lg border-border/60 bg-card/40 p-4 font-display text-lg leading-relaxed text-foreground placeholder:font-sans placeholder:text-sm focus-visible:ring-2 focus-visible:ring-foam md:text-xl"
+        />
+        <p className="tnum text-xs text-muted-foreground">
+          {words === 0
+            ? 'Nothing yet'
+            : written
+              ? `${describeShape(shape)}, ${words} ${words === 1 ? 'word' : 'words'} (${draft.length}/${DRAFT_MAX_LENGTH})`
+              : `${words} ${words === 1 ? 'word' : 'words'}, about ${spokenSeconds}s aloud (${draft.length}/${DRAFT_MAX_LENGTH})`}
+        </p>
+        {showPasteCut && (
+          <p id="intro-draft-cut" role="status" className="text-xs text-foreground">
+            {pasteCut === 'full'
+              ? `Your draft is at its ${limit} character limit. Your paste did not fit.`
+              : pasteCut === 'draft'
+                ? `Your draft is at its ${limit} character limit. The rest of your paste did not fit.`
+                : `Kept the first ${limit} characters of your paste. The rest did not fit.`}
+          </p>
+        )}
+      </div>
+      {reflection && reflectionOpen && (
+        <div
+          className="space-y-2 border-y border-border/40 py-3 text-sm"
+          data-guide="intro-reflection"
+        >
+          <p className="eyebrow">From your Five Whys</p>
+          <p className="font-display text-base text-foreground">{reflection.statement}</p>
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
-              variant="outline"
               size="sm"
-              onClick={() => handleCopy(draft, copyKey)}
-              className="h-8 border-gold/40 text-xs text-gold hover:bg-gold/15 hover:text-gold focus-visible:ring-2 focus-visible:ring-foam"
+              variant="outline"
+              onClick={addReflection}
+              disabled={reflectionAdded}
+              className="min-h-11 sm:min-h-8"
             >
-              {isCopied ? 'Copied' : 'Copy draft'}
+              {reflectionAdded ? 'In your draft' : 'Add to the end of my draft'}
             </Button>
-          )}
-        </div>
-        <p className="text-sm text-muted-foreground">
-          The sample lines are scaffolding. This box is the practice. Write the intro you would
-          actually say, then run the timer and say it out loud.
-        </p>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="grid gap-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="intro-draft">Draft</Label>
-            <span className="text-xs text-muted-foreground">
-              {words === 0
-                ? 'Nothing yet'
-                : written
-                  ? `${describeShape(shape)}, ${words} ${words === 1 ? 'word' : 'words'} (${draft.length}/${DRAFT_MAX_LENGTH})`
-                  : `${words} ${words === 1 ? 'word' : 'words'}, about ${spokenSeconds}s aloud (${draft.length}/${DRAFT_MAX_LENGTH})`}
-            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setReflectionOpen(false)}
+              className="min-h-11 sm:min-h-8"
+            >
+              Hide
+            </Button>
           </div>
-          <Textarea
-            id="intro-draft"
-            value={draft}
-            maxLength={DRAFT_MAX_LENGTH}
-            onChange={(event) => onDraftChange(event.target.value)}
-            onPaste={onPaste}
-            aria-describedby={showPasteCut ? 'intro-draft-cut' : undefined}
-            placeholder="Opener, who you are, one honest value line, one question. Your words, not the samples."
-            className="min-h-[180px] bg-overlay/30 border-border/60 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-foam"
-          />
-          {showPasteCut && (
-            <p id="intro-draft-cut" role="status" className="text-xs text-foreground">
-              {pasteCut === 'full'
-                ? `Your draft is at its ${limit} character limit. Your paste did not fit.`
-                : pasteCut === 'draft'
-                  ? `Your draft is at its ${limit} character limit. The rest of your paste did not fit.`
-                  : `Kept the first ${limit} characters of your paste. The rest did not fit.`}
-            </p>
-          )}
         </div>
-        {reflection && reflectionOpen && (
-          <div
-            className="space-y-2 rounded-xl border border-foam/40 bg-foam/5 p-3 text-sm"
-            data-guide="intro-reflection"
-          >
-            <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-              From your Five Whys
-            </p>
-            <p className="text-foreground">{reflection.statement}</p>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={addReflection}
-                disabled={reflectionAdded}
-                className="border-foam/50"
-              >
-                {reflectionAdded ? 'In your draft' : 'Add to the end of my draft'}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => setReflectionOpen(false)}
-              >
-                Hide
-              </Button>
-            </div>
-          </div>
-        )}
-        <p className="text-xs text-muted-foreground">
-          Your draft saves as you type, and every rep you save keeps a copy, so the history shows
-          how the intro changes. If a line only works with someone else's achievements in it, cut
-          it.
-        </p>
-        <div aria-live="polite" className="sr-only" role="status">
-          {copyFeedback ? (
-            <span key={copyFeedback.attempt}>
-              {copyFeedback.succeeded
-                ? 'Copied intro draft to clipboard.'
-                : 'Could not copy intro draft. Select the draft and copy it manually.'}
-            </span>
-          ) : null}
-        </div>
-      </CardContent>
-    </Card>
+      )}
+      <p className="max-w-prose text-xs text-muted-foreground">
+        Your draft saves as you type, and every rep you save keeps a copy, so the history shows how
+        the intro changes. If a line only works with someone else's achievements in it, cut it.
+      </p>
+      <div aria-live="polite" className="sr-only" role="status">
+        {copyFeedback ? (
+          <span key={copyFeedback.attempt}>
+            {copyFeedback.succeeded
+              ? 'Copied intro draft to clipboard.'
+              : 'Could not copy intro draft. Select the draft and copy it manually.'}
+          </span>
+        ) : null}
+      </div>
+    </section>
   );
 }

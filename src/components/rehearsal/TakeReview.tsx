@@ -7,7 +7,8 @@ import type { DeliveryFacts, RecordedAudio, Transcript } from '../../lib/speech'
 import { deliveryFacts } from '../../lib/speech/facts';
 import { sourceLabel } from '../shared/AiText';
 import { Button } from '../ui/button';
-import { Textarea } from '../ui/textarea';
+import { marginMarks } from './margin';
+import RuledAnswer from './RuledAnswer';
 
 export type Take = {
   question: string;
@@ -250,6 +251,10 @@ export default function TakeReview({
         : [],
     [take.text, noteContext]
   );
+  const marks = React.useMemo(
+    () => marginMarks(take.text, facts, notesForAnswer, delivery),
+    [take.text, facts, notesForAnswer, delivery]
+  );
   const copyText = async () => {
     if (copyRun.current) return;
     const controller = new AbortController();
@@ -296,26 +301,20 @@ export default function TakeReview({
               data-guide="take-audio"
             />
           )}
-          <label className="block space-y-1">
-            <span className="block text-sm text-muted-foreground">
-              {spoken ? 'What you said' : 'Your answer'}
-            </span>
-            <Textarea
-              rows={8}
-              value={take.text}
-              onChange={(event) => onTextChange(event.target.value)}
-              placeholder={
-                transcribing
-                  ? 'Writing the transcript on this device.'
-                  : spoken
-                    ? canTranscribe
-                      ? ''
-                      : 'No transcript on this device. Listen back, or type what you said to count words and pace.'
-                    : ''
-              }
-              className="text-base"
-            />
-          </label>
+          <RuledAnswer
+            id="take-text"
+            label={spoken ? 'What you said' : 'Your answer'}
+            value={take.text}
+            onChange={onTextChange}
+            marks={marks}
+            placeholder={
+              transcribing
+                ? 'Writing the transcript on this device.'
+                : spoken && !canTranscribe
+                  ? 'No transcript on this device. Listen back, or type what you said to count words and pace.'
+                  : ''
+            }
+          />
           {transcribing && (
             <div className="flex flex-wrap items-center gap-2">
               <p role="status" className="text-xs text-muted-foreground">
@@ -338,16 +337,16 @@ export default function TakeReview({
             <h3 id="facts-title" className="text-lg font-semibold">
               What can be counted
             </h3>
-            <dl className="divide-y divide-border/30 rounded-xl border border-border/40 text-sm">
+            <dl className="divide-y divide-border/30 border-y border-border/40 text-sm">
               {spoken && (
-                <div className="flex justify-between gap-4 px-4 py-2.5">
+                <div className="flex justify-between gap-4 py-2.5">
                   <dt className="text-muted-foreground">Length</dt>
                   <dd className="font-mono tabular-nums" data-testid="take-length">
                     {clock(take.durationSeconds)}
                   </dd>
                 </div>
               )}
-              <div className="flex justify-between gap-4 px-4 py-2.5">
+              <div className="flex justify-between gap-4 py-2.5">
                 <dt className="text-muted-foreground">Words</dt>
                 <dd className="font-mono tabular-nums" data-testid="take-words">
                   {/* A recording with nothing written yet has not been counted, not silent. */}
@@ -355,7 +354,7 @@ export default function TakeReview({
                 </dd>
               </div>
               {delivery && (
-                <div className="flex justify-between gap-4 px-4 py-2.5">
+                <div className="flex justify-between gap-4 py-2.5">
                   <dt className="text-muted-foreground">Pace</dt>
                   <dd className="text-right font-mono tabular-nums" data-testid="take-pace">
                     {paceText}
@@ -368,7 +367,7 @@ export default function TakeReview({
                 </div>
               )}
               {delivery && facts && facts.pauses.length > 0 && (
-                <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-4 py-2.5">
+                <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2.5">
                   <dt className="text-muted-foreground">Pauses over two seconds</dt>
                   <dd className="font-mono tabular-nums">
                     {facts.pauses.length}
@@ -390,7 +389,7 @@ export default function TakeReview({
                 </div>
               )}
               {fillers.map((filler) => (
-                <div key={filler.phrase} className="flex justify-between gap-4 px-4 py-2.5">
+                <div key={filler.phrase} className="flex justify-between gap-4 py-2.5">
                   <dt className="text-muted-foreground">
                     Said "{filler.phrase}"
                     {filler.contextDependent && (
@@ -432,7 +431,7 @@ export default function TakeReview({
                   type="checkbox"
                   checked={countDelivery}
                   onChange={(event) => onCountDeliveryChange(event.target.checked)}
-                  className="h-4 w-4 accent-[hsl(var(--love))]"
+                  className="h-4 w-4 shrink-0 accent-[hsl(var(--love))]"
                 />
                 Count pace, pauses and repeated words
               </label>
@@ -500,7 +499,7 @@ export default function TakeReview({
                   onChange={(event) =>
                     setTicks((current) => ({ ...current, [item.id]: event.target.checked }))
                   }
-                  className="mt-0.5 h-4 w-4 accent-[hsl(var(--love))]"
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--love))]"
                 />
                 <span>{item.label}</span>
               </label>
@@ -627,7 +626,7 @@ function ReplayButton({
       type="button"
       onClick={() => onPlay(seconds)}
       aria-label={`Play ${what} at ${clock(seconds)}`}
-      className="inline-flex min-h-6 items-center rounded border border-border/50 px-1.5 font-mono text-xs tabular-nums text-foreground hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      className="inline-flex min-h-6 items-center rounded-lg border border-border/50 px-1.5 font-mono text-xs tabular-nums text-foreground hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
     >
       {clock(seconds)}
     </button>

@@ -294,8 +294,7 @@ test('the rehearsal guide follows one written answer from start to review', asyn
   const coach = page.getByRole('complementary', { name: 'Guide' });
   await expect(coach).toContainText('Step 1 of 5');
 
-  await page.getByRole('radio', { name: /In writing/ }).check();
-  await page.getByRole('button', { name: 'Start with the first question' }).click();
+  await page.getByRole('button', { name: 'Write answer' }).click();
   await expect(coach).toContainText('Step 2 of 5');
 
   await page.getByLabel('Your answer').fill('I ran the volunteer schedule for my campus pantry.');

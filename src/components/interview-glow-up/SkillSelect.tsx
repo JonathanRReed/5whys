@@ -18,10 +18,6 @@ type Props = {
   placeholder: string;
   id?: string;
   'aria-label'?: string;
-  /** A field the form cannot be saved without. */
-  required?: boolean;
-  /** Id of a sentence that explains what is missing. */
-  'aria-describedby'?: string;
   className?: string;
   /** Skill ids to leave out, e.g. ones already tagged on this story. */
   exclude?: string[];
@@ -57,8 +53,6 @@ export default function SkillSelect({
   placeholder,
   id,
   'aria-label': ariaLabel,
-  required = false,
-  'aria-describedby': describedBy,
   className,
   exclude = [],
   resetAfterSelect = false,
@@ -91,9 +85,11 @@ export default function SkillSelect({
       <SelectTrigger
         id={id}
         aria-label={ariaLabel}
-        aria-required={required || undefined}
-        aria-describedby={describedBy}
-        className={cn('border-border/50 bg-overlay/30', className)}
+        className={cn(
+          // A long skill name wraps instead of pushing the page wider than the screen.
+          'max-w-full min-w-0 rounded-lg border-border/50 bg-overlay/30 text-left whitespace-normal data-[size=default]:h-auto data-[size=default]:min-h-9 *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:min-w-0 wrap-anywhere',
+          className
+        )}
       >
         <SelectValue placeholder={placeholder}>
           {!resetAfterSelect && value ? getSkillName(value) : placeholder}

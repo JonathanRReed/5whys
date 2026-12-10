@@ -1,10 +1,9 @@
 import * as React from 'react';
-import { getSkillName } from '../../lib/glowup-banks';
 import {
   deleteStory,
   type GlowUpData,
   type InterviewPacket,
-  readinessLabel,
+  packStoryWithSkill,
   toggleStoryInPacket,
   updatePacket,
 } from '../../lib/glowup-store';
@@ -12,6 +11,7 @@ import { cn } from '../../lib/utils';
 import ConfirmButton from '../shared/ConfirmButton';
 import { ArchiveIcon, CheckIcon } from './icons';
 import SkillSelect from './SkillSelect';
+import { PickSkillForPacket, ReadinessPips, storySkillName } from './StoryMarks';
 
 type Props = {
   data: GlowUpData;
@@ -49,11 +49,16 @@ export default function VaultSection({ data, setData, currentPacket, onGoToStori
     stories = stories.filter((s) => !usedIds.has(s.id));
   }
 
+  // The packet lines stories up by skill, so these wait for one.
+  const unskilled = data.stories.filter((s) => selectedIds.has(s.id) && !s.primarySkillId);
+
   const handleBatchAddToPacket = () => {
     if (!currentPacket || selectedIds.size === 0) return;
 
     const topStoryIdsSet = new Set(currentPacket.topStoryIds);
-    const newIds = Array.from(selectedIds).filter((id) => !topStoryIdsSet.has(id));
+    const newIds = Array.from(selectedIds).filter(
+      (id) => !topStoryIdsSet.has(id) && !unskilled.some((story) => story.id === id)
+    );
     const newIdsSet = new Set(newIds);
     const updatedData = updatePacket(data, currentPacket.id, {
       topStoryIds: [...currentPacket.topStoryIds, ...newIds],
@@ -103,12 +108,12 @@ export default function VaultSection({ data, setData, currentPacket, onGoToStori
       </div>
 
       {selectedIds.size > 0 && currentPacket && (
-        <div className="flex items-center gap-3 rounded-lg bg-foam/10 p-3">
+        <div className="flex flex-wrap items-center gap-3 border-y border-border/40 py-3">
           <span className="text-sm text-foreground">{selectedIds.size} selected</span>
           <button
             type="button"
             onClick={handleBatchAddToPacket}
-            className="rounded-lg bg-foam px-4 py-2 text-sm font-semibold text-background transition-colors hover:bg-foam/90 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
           >
             Add to Packet
           </button>
@@ -119,6 +124,14 @@ export default function VaultSection({ data, setData, currentPacket, onGoToStori
           >
             Clear
           </button>
+          {unskilled.length > 0 && (
+            <p className="w-full text-xs text-muted-foreground">
+              {unskilled.length === 1
+                ? '1 selected story has no skill yet and stays out.'
+                : `${unskilled.length} selected stories have no skill yet and stay out.`}{' '}
+              Pick the skill on its card to add it.
+            </p>
+          )}
         </div>
       )}
 
@@ -129,8 +142,8 @@ export default function VaultSection({ data, setData, currentPacket, onGoToStori
             <div
               key={story.id}
               className={cn(
-                'rounded-xl border p-4 transition-colors',
-                inPacket ? 'border-foam/50 bg-foam/8' : 'border-border/30 bg-overlay/15'
+                'min-w-0 rounded-xl border bg-card/40 p-4 wrap-anywhere transition-colors',
+                inPacket ? 'border-love/60' : 'border-border/60'
               )}
             >
               <div className="flex items-start gap-2">
@@ -144,15 +157,15 @@ export default function VaultSection({ data, setData, currentPacket, onGoToStori
                     else newSet.delete(story.id);
                     setSelectedIds(newSet);
                   }}
-                  className="mt-1 h-4 w-4 rounded accent-foam"
+                  className="mt-1 h-4 w-4 shrink-0 rounded accent-foam"
                 />
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-foam/15 px-2 py-0.5 text-xs font-medium text-foam">
-                      {getSkillName(story.primarySkillId)}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {storySkillName(story.primarySkillId)}
                     </span>
                     {inPacket && (
-                      <span className="flex items-center gap-1 text-xs text-foam">
+                      <span className="flex items-center gap-1 text-xs text-foreground">
                         <CheckIcon className="h-3 w-3" />
                         in packet
                       </span>
@@ -165,23 +178,29 @@ export default function VaultSection({ data, setData, currentPacket, onGoToStori
                     {story.hook || story.play}
                   </p>
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs text-muted-foreground">{readinessLabel(story)}</span>
-                    {currentPacket && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setData(toggleStoryInPacket(data, currentPacket.id, story.id))
-                        }
-                        className={cn(
-                          'rounded-lg border px-3 py-1 text-xs transition-colors focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2',
-                          inPacket
-                            ? 'border-foam/50 bg-foam/15 text-foam hover:border-foam'
-                            : 'border-border/50 bg-overlay/30 text-foreground hover:bg-overlay/50'
-                        )}
-                      >
-                        {inPacket ? 'Remove from packet' : 'Add to packet'}
-                      </button>
-                    )}
+                    <ReadinessPips story={story} />
+                    {currentPacket &&
+                      (inPacket || story.primarySkillId ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setData(toggleStoryInPacket(data, currentPacket.id, story.id))
+                          }
+                          className={cn(
+                            'rounded-lg border px-3 py-1 text-xs text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2',
+                            inPacket ? 'border-love/60' : 'border-border/60'
+                          )}
+                        >
+                          {inPacket ? 'Remove from packet' : 'Add to packet'}
+                        </button>
+                      ) : (
+                        <PickSkillForPacket
+                          story={story}
+                          onPick={(skillId) =>
+                            setData(packStoryWithSkill(data, currentPacket.id, story.id, skillId))
+                          }
+                        />
+                      ))}
                     <ConfirmButton
                       confirmLabel="Delete for good?"
                       onConfirm={() => setData(deleteStory(data, story.id))}
