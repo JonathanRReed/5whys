@@ -71,6 +71,7 @@ export default function WordingHelp({ line, postingTerms, onRewrite }: Props) {
         variant="outline"
         onClick={() => void runFeature(find, () => setBusy(false))}
         aria-disabled={busy || undefined}
+        className="aria-disabled:opacity-60"
       >
         {busy ? 'Looking' : result ? 'Look again' : 'Show other words for this work'}
       </Button>
@@ -87,7 +88,7 @@ export default function WordingHelp({ line, postingTerms, onRewrite }: Props) {
                 {terms.map((suggestion) => (
                   <li
                     key={suggestion.term}
-                    className="rounded-full border border-border/50 px-2.5 py-0.5 text-xs text-foreground"
+                    className="rounded-md border border-border px-2.5 py-0.5 text-xs text-foreground"
                   >
                     {suggestion.term}
                     {suggestion.fromPosting && (

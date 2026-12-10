@@ -19,11 +19,11 @@ export default function Scoreboard({ bullets, onExportMarkdown, onExportDocx }: 
   const strong = bullets.filter((bullet) => bullet.improvedScore >= STRONG_SCORE).length;
 
   return (
-    <section className="space-y-3 border-t border-border/40 pt-6">
-      <h2 className="text-xl font-semibold">Download this review</h2>
-      <p className="text-sm text-foreground">
-        {strong} of {total} {total === 1 ? 'line is' : 'lines are'} strong now, {STRONG_SCORE} or
-        more.
+    <section className="space-y-3 border-t border-border pt-8">
+      <h2 className="text-2xl font-semibold">Download this review</h2>
+      <p className="text-sm tabular-nums text-foreground">
+        {strong} of {total} {total === 1 ? 'line' : 'lines'}{' '}
+        {total === 1 || strong === 1 ? 'is' : 'are'} strong now, {STRONG_SCORE} or more.
       </p>
       <p className="max-w-[68ch] text-sm text-muted-foreground">
         The file lists each line, its score and parts, and any rewrite you made. It is a review of

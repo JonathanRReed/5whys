@@ -16,6 +16,7 @@ import {
   requirementsFromBullets,
   summarizeCoverage,
 } from '../../lib/posting';
+import { LEADING_GLYPHS } from '../../lib/resume-game/verbs';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
 import WordingHelp, { type WordingHint } from './WordingHelp';
@@ -29,6 +30,9 @@ const STATE_LABEL: Record<CoverageState, { text: string; tone: string }> = {
 };
 
 type Target = { application: TrackedApplication; role: DecodedRole };
+
+/** The line as the visitor wrote it, without the bullet dot inside the quotes. */
+const quoted = (line: string) => line.replace(LEADING_GLYPHS, '').trim();
 
 type Props = {
   /** The resume as it currently reads in the editor. */
@@ -138,7 +142,7 @@ export default function PostingMatch({ resumeText, onRewriteLine }: Props) {
               <select
                 value={appId}
                 onChange={(event) => setSelected(event.target.value)}
-                className="h-9 max-w-[18rem] rounded-md border border-border/50 bg-transparent px-2 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-10 max-w-[18rem] rounded-lg border border-border bg-card px-2 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {targets.map(({ application }) => (
                   <option key={application.id} value={application.id}>
@@ -191,7 +195,7 @@ export default function PostingMatch({ resumeText, onRewriteLine }: Props) {
               key={row.requirement.id}
               className={cn(
                 'grid gap-3 rounded-xl border p-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-6',
-                row.state === 'evidence' ? 'border-foam/45' : 'border-border/40'
+                row.state === 'evidence' ? 'border-foam/60' : 'border-border'
               )}
             >
               <div className="min-w-0 space-y-1.5">
@@ -201,9 +205,9 @@ export default function PostingMatch({ resumeText, onRewriteLine }: Props) {
               <div className="min-w-0 space-y-3 text-sm">
                 {row.state === 'evidence' && excerpt && (
                   <p className="leading-relaxed text-muted-foreground">
-                    <span className="text-foreground">Your line: </span>"{excerpt.text.trim()}"
+                    <span className="text-foreground">Your line: </span>"{quoted(excerpt.text)}"
                     {excerpt.listedOnly && (
-                      <span className="mt-1 block text-xs">
+                      <span className="mt-1 block text-[0.8125rem]">
                         This is in a skills list. A bullet showing you using it is stronger.
                       </span>
                     )}
@@ -219,7 +223,7 @@ export default function PostingMatch({ resumeText, onRewriteLine }: Props) {
                     {excerpt && (
                       <div>
                         <dt className="inline text-foreground">Your line: </dt>
-                        <dd className="inline text-muted-foreground">"{excerpt.text.trim()}"</dd>
+                        <dd className="inline text-muted-foreground">"{quoted(excerpt.text)}"</dd>
                       </div>
                     )}
                     <div>
@@ -241,7 +245,9 @@ export default function PostingMatch({ resumeText, onRewriteLine }: Props) {
                 )}
 
                 {row.state !== 'not-checkable' && row.note && (
-                  <p className="text-xs leading-relaxed text-muted-foreground">{row.note}</p>
+                  <p className="text-[0.8125rem] leading-relaxed text-muted-foreground">
+                    {row.note}
+                  </p>
                 )}
 
                 {(row.state === 'none' || row.state === 'partial') &&
@@ -327,7 +333,7 @@ export default function PostingMatch({ resumeText, onRewriteLine }: Props) {
               return (
                 <li
                   key={requirement.id}
-                  className="grid gap-3 rounded-xl border border-border/40 p-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-6"
+                  className="grid gap-3 rounded-xl border border-border p-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-6"
                 >
                   <div className="min-w-0 space-y-1.5">
                     {condition && (

@@ -93,7 +93,7 @@ export default function RewriteHelp({ line, noneFollowUp = DEFAULT_NONE_FOLLOW_U
     !brokenWording(result.value.rewrite);
 
   return (
-    <div className="space-y-3 border-t border-border/40 pt-4">
+    <div className="space-y-3 border-t border-border pt-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           Want a second wording? It uses only what you wrote and runs on this device.
@@ -106,6 +106,7 @@ export default function RewriteHelp({ line, noneFollowUp = DEFAULT_NONE_FOLLOW_U
           // Busy, not disabled, while it writes: a disabled button drops the
           // keyboard focus to the top of the page.
           aria-disabled={busy || undefined}
+          className="aria-disabled:opacity-60"
         >
           {busy ? 'Writing' : result ? 'Suggest another' : 'Suggest a rewrite'}
         </Button>
@@ -115,11 +116,14 @@ export default function RewriteHelp({ line, noneFollowUp = DEFAULT_NONE_FOLLOW_U
         {result &&
           (changed ? (
             <div className="space-y-2">
-              <p className="text-sm leading-relaxed text-foreground" data-testid="rewrite-text">
+              <p
+                className="break-words font-display text-lg leading-snug text-foreground"
+                data-testid="rewrite-text"
+              >
                 <AiText text={result.value.rewrite} claims={invented} />
               </p>
               {invented.length > 0 && (
-                <p className="text-xs text-love">
+                <p className="text-[0.8125rem] text-love">
                   Struck words were not in your line. Keep them only if they are true.
                 </p>
               )}

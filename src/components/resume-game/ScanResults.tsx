@@ -25,7 +25,7 @@ type Props = {
 const VERB_MARK =
   'rounded bg-love/30 px-1 text-foreground underline decoration-love decoration-dotted decoration-2 underline-offset-2';
 
-const SECTION_HEADING = 'text-sm font-semibold text-foreground';
+const SECTION_HEADING = 'text-lg font-semibold text-foreground';
 
 /** Something the rules found, as a plain list in a sentence. */
 function FoundList({ term, items }: { term: string; items: string[] }) {
@@ -105,13 +105,13 @@ export default function ScanResults({
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
       <section className="min-w-0 space-y-3">
-        <h2 className="text-xl font-semibold">
+        <h2 className="text-2xl font-semibold">
           <span key={scanNumber} className={scanNumber ? 'motion-safe:animate-fade-in' : undefined}>
             Your text, marked
           </span>
         </h2>
         {resumeOutOfDate && (
-          <p className="text-xs text-gold">
+          <p className="text-[0.8125rem] text-gold">
             Resume updated. Rerun the analysis to refresh metrics.
           </p>
         )}
@@ -135,23 +135,23 @@ export default function ScanResults({
       </section>
 
       <section className="min-w-0 space-y-4">
-        <h2 className="text-xl font-semibold">Resume review</h2>
+        <h2 className="text-2xl font-semibold">Resume review</h2>
         <p className="text-sm text-muted-foreground">
           Each line is scored for what you did, what the work was, what happened because of it, and
           a number that says what it counts. A writing checklist, not a hiring prediction or a grade
           on your experience.
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[0.8125rem] text-muted-foreground">
           These rules may miss skills, context, and valid ways of describing your work. Check the
           extracted lines before acting on a suggestion.
         </p>
         {signalReport.structureNote && (
-          <p className="border-l-2 border-gold pl-3 text-sm leading-relaxed text-foreground">
+          <p className="rounded-md bg-gold/10 px-3 py-2 text-sm leading-relaxed text-foreground">
             {signalReport.structureNote}
           </p>
         )}
 
-        <div className="divide-y divide-border/40 border-y border-border/40 [&>*]:py-4">
+        <div className="divide-y divide-border border-y border-border [&>*]:py-4">
           {standing.length > 0 && (
             <section aria-label="Where your lines stand" className="space-y-2">
               <h3 className={SECTION_HEADING}>Where your lines stand</h3>
@@ -186,7 +186,7 @@ export default function ScanResults({
                   : 'Review the detected achievement lines before relying on the checklist.'}
               </p>
             )}
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[0.8125rem] text-muted-foreground">
               Suggestions come from limited writing rules. Keep the words your field uses, and never
               invent a number to satisfy the tool.
             </p>
@@ -207,7 +207,7 @@ export default function ScanResults({
               >
                 {signalReport.lengthRecommendation}
               </p>
-              <p className="text-xs text-muted-foreground" data-testid="pages-estimate">
+              <p className="text-[0.8125rem] text-muted-foreground" data-testid="pages-estimate">
                 Pages are estimated from the word count, at about {WORDS_PER_PAGE} words a page.
                 Your layout, font, and spacing can change it.
               </p>
@@ -242,7 +242,7 @@ export default function ScanResults({
                   <li key={sentence}>{sentence}</li>
                 ))}
               </ul>
-              <p className="mt-2 text-xs text-muted-foreground">
+              <p className="mt-2 text-[0.8125rem] text-muted-foreground">
                 For your information only. It does not change any score.
               </p>
             </section>
@@ -272,7 +272,7 @@ export default function ScanResults({
                   <li key={sentence}>{sentence}</li>
                 ))}
               </ul>
-              <p className="mt-2 text-xs text-muted-foreground">
+              <p className="mt-2 text-[0.8125rem] text-muted-foreground">
                 For your information only. It does not change any score.
               </p>
             </section>
@@ -300,12 +300,16 @@ export default function ScanResults({
               <button
                 type="button"
                 onClick={() => setDeepOpen((prev) => !prev)}
-                className="flex min-h-11 w-full items-center justify-between rounded-lg text-left"
+                className="group/more flex min-h-11 w-full items-center justify-between rounded-lg text-left active:bg-overlay/40"
+                data-press="off"
                 aria-expanded={deepOpen}
                 aria-controls={deepAnalysisId}
               >
                 <span className={SECTION_HEADING}>More detail</span>
-                <span aria-hidden="true" className="text-lg text-muted-foreground">
+                <span
+                  aria-hidden="true"
+                  className="text-lg text-muted-foreground group-hover/more:text-gold"
+                >
                   {deepOpen ? '−' : '+'}
                 </span>
               </button>
