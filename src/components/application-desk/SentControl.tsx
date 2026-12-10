@@ -1,5 +1,17 @@
+import type * as React from 'react';
 import { localDate, shortDate } from '../../lib/applications';
 import { cn } from '../../lib/utils';
+
+/** The outline button the sent controls share. */
+export function SentButton(props: Omit<React.ComponentProps<'button'>, 'type' | 'className'>) {
+  return (
+    <button
+      {...props}
+      type="button"
+      className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm text-foreground transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foam max-sm:min-h-11"
+    />
+  );
+}
 
 /**
  * Whether an application has gone out, as the visitor says. "Mark as sent"
@@ -21,14 +33,12 @@ export default function SentControl({
   /** False where the date is already shown beside it. */
   showDate?: boolean;
 }) {
-  const button =
-    'inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm text-foreground transition-colors hover:bg-overlay/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam';
   if (!sentOn) {
     return (
       <div className={cn('flex flex-wrap items-center gap-2', className)}>
-        <button type="button" className={button} onClick={() => onChange(localDate())}>
+        <SentButton onClick={() => onChange(localDate())}>
           Mark as sent<span className="sr-only">: {title}</span>
-        </button>
+        </SentButton>
       </div>
     );
   }
@@ -49,9 +59,9 @@ export default function SentControl({
           className="h-10 rounded-lg border border-border bg-transparent px-2 text-sm text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
         />
       </label>
-      <button type="button" className={button} onClick={() => onChange(null)}>
+      <SentButton onClick={() => onChange(null)}>
         Not sent yet<span className="sr-only">: {title}</span>
-      </button>
+      </SentButton>
     </div>
   );
 }

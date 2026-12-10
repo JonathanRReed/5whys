@@ -3,11 +3,11 @@
  * crossed into files they did not own. Each block names its item.
  */
 import { File as NodeFile } from 'node:buffer';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import ApplicationsPanel from '../src/components/ApplicationsPanel';
 import { matchSelection } from '../src/components/application-desk/ResumeStation';
-import { sendState } from '../src/components/application-desk/SendStation';
+import { sendState } from '../src/components/application-desk/send-state';
 import { roomTarget } from '../src/components/rehearsal/RehearsalRoom';
 import {
   getDesk,
@@ -211,7 +211,7 @@ describe('item 5: the dashboard arms "Mark as sent" when the letter is not ready
     expect(readSendInputs('missing')).toBeNull();
   });
 
-  it('asks in place first, and marks only on the second press', () => {
+  it('asks in place first, and marks only on the second press', async () => {
     seed('I shelved books for two years. [your proof]');
     const { applications } = readCareerDashboard();
     render(
@@ -220,6 +220,10 @@ describe('item 5: the dashboard arms "Mark as sent" when the letter is not ready
         readiness={{ resumeScored: false, practiceRounds: 0, storyCount: 0 }}
         onChanged={() => {}}
       />
+    );
+    // The checks load after the list is drawn; until then the button waits.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Mark as sent: Library aide' })).toBeEnabled()
     );
     fireEvent.click(screen.getByRole('button', { name: 'Mark as sent: Library aide' }));
     expect(loadApplications().applications[0].sentOn ?? null).toBeNull();

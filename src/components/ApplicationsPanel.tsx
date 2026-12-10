@@ -19,8 +19,9 @@ import {
   withRole,
 } from '../lib/career-bridge';
 import { loadData, openRole, saveData, updateRole } from '../lib/glowup-store';
+import { loadFeature } from '../lib/lazy-feature';
 import { cn } from '../lib/utils';
-import { MarkSent, sendState } from './application-desk/SendStation';
+import MarkSent from './application-desk/MarkSent';
 import SentControl from './application-desk/SentControl';
 import { QUIET_DISABLED } from './application-desk/styles';
 import Announcer, { useAnnouncer } from './shared/Announcer';
@@ -227,6 +228,62 @@ export function NewApplicationForm({
 }
 
 /**
+ * What still stands between each application and sending it, by the same
+ * rule the desk's "Mark as sent" uses ("The letter still has [your proof]").
+ * Only an application with a letter or a marked qualification has anything
+ * to check, so the posting rules load for those and nobody else. An id is
+ * missing from the result while its check is still loading.
+ */
+function useBlockers(applications: ApplicationSummary[]): Record<string, string | null> {
+  const [rules, setRules] = React.useState<typeof import('./application-desk/send-state') | null>(
+    null
+  );
+  // The rules could not load: marking still works, and "Not sent yet" undoes it.
+  const [failed, setFailed] = React.useState(false);
+  // The list is read from storage after mount, so this reads no earlier.
+  const inputs = React.useMemo(
+    () =>
+      applications.map((app) => {
+        const read = app.sentOn || app.offer ? null : readSendInputs(app.id);
+        const written =
+          read &&
+          (read.rows.length > 0 ||
+            Object.values(read.letter).some((part) => typeof part === 'string' && part.trim()));
+        return { id: app.id, read: written ? read : null };
+      }),
+    [applications]
+  );
+  const needed = inputs.some((entry) => entry.read);
+  React.useEffect(() => {
+    if (!needed) return;
+    let cancelled = false;
+    loadFeature(import('./application-desk/send-state')).then(
+      (module) => !cancelled && setRules(module),
+      () => !cancelled && setFailed(true)
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [needed]);
+  return React.useMemo(() => {
+    const out: Record<string, string | null> = {};
+    for (const { id, read } of inputs) {
+      if (!read || failed) out[id] = null;
+      else if (rules) {
+        out[id] = rules.sendState(
+          read.letter,
+          read.title,
+          read.company,
+          read.requirements,
+          read.rows
+        ).blocker;
+      }
+    }
+    return out;
+  }, [inputs, rules, failed]);
+}
+
+/**
  * The spine of the dashboard: what you are applying to and when it is due.
  * Status chips are derived, never stored — a linked role supplies the
  * decode/packet facts, resume and practice readiness stay global.
@@ -234,20 +291,7 @@ export function NewApplicationForm({
 export default function ApplicationsPanel({ applications, readiness, onChanged }: Props) {
   const [formOpen, setFormOpen] = React.useState(false);
   const [message, announce] = useAnnouncer();
-  // What still stands between each application and sending it, by the same
-  // rule the desk's "Mark as sent" uses ("The letter still has [your proof]").
-  // The list is read from storage after mount, so this reads no earlier.
-  const blockers = React.useMemo(() => {
-    const out: Record<string, string | null> = {};
-    for (const app of applications) {
-      const inputs = app.sentOn || app.offer ? null : readSendInputs(app.id);
-      out[app.id] = inputs
-        ? sendState(inputs.letter, inputs.title, inputs.company, inputs.requirements, inputs.rows)
-            .blocker
-        : null;
-    }
-    return out;
-  }, [applications]);
+  const blockers = useBlockers(applications);
   const showForm = formOpen || applications.length === 0;
   // The row whose role and company are being edited, with the text so far.
   const [editing, setEditing] = React.useState<{
@@ -609,6 +653,7 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
                             sentOn={app.sentOn}
                             title={app.title}
                             blocker={blockers[app.id] ?? null}
+                            pending={!(app.id in blockers)}
                             onChange={(sentOn) => sent(app, sentOn)}
                           />
                         ))}

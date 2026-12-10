@@ -1,114 +1,15 @@
 import * as React from 'react';
-import {
-  type LetterDraft,
-  type QualificationRow,
-  setChecklistTick,
-} from '../../lib/application-desk';
-import { localDate, markSent } from '../../lib/applications';
+import { setChecklistTick } from '../../lib/application-desk';
+import { markSent } from '../../lib/applications';
 import { readReflectionReason } from '../../lib/career-bridge';
-import {
-  conditionWarnings,
-  countWord,
-  endSentence,
-  findPlaceholders,
-  fullLetter,
-  letterText,
-  runSendChecks,
-  type SendCheck,
-  wornPhrases,
-} from '../../lib/desk-checks';
-import {
-  type PostingRequirement,
-  requirementsFromBullets,
-  splitConditions,
-} from '../../lib/posting';
+import { countWord, endSentence, fullLetter, letterText, wornPhrases } from '../../lib/desk-checks';
+import { requirementsFromBullets } from '../../lib/posting';
 import { cn } from '../../lib/utils';
-import ConfirmButton from '../shared/ConfirmButton';
 import { Button } from '../ui/button';
 import LetterPreview from './LetterPreview';
-import SentControl from './SentControl';
+import MarkSent from './MarkSent';
+import { sendState } from './send-state';
 import type { DeskState } from './useDesk';
-
-/**
- * What still stands between this application and sending it, as the words
- * "Mark as sent" arms with, or null when nothing does. Only checks that
- * failed count: a letter not written at all is the visitor's choice.
- */
-export function sendBlocker(
-  letter: LetterDraft,
-  checks: readonly SendCheck[],
-  warnings: readonly string[]
-): string | null {
-  const placeholders = findPlaceholders(
-    [letter.recipient, letterText(letter), letter.sender].join('\n')
-  );
-  if (placeholders.length > 0) return `The letter still has ${placeholders[0]}.`;
-  if (warnings.length > 0) return warnings[0];
-  const failed = checks.filter((check) => check.passed === false);
-  if (failed.length === 1) return `"${failed[0].label}" is not done yet.`;
-  if (failed.length > 1) return `${countWord(failed.length)} checks are not done yet.`;
-  return null;
-}
-
-/** The checks and condition warnings for one application, as Before you send shows them. */
-export function sendState(
-  letter: LetterDraft,
-  title: string,
-  company: string,
-  requirements: PostingRequirement[],
-  rows: readonly QualificationRow[]
-) {
-  const checks = runSendChecks({ letter, title, company, requirements });
-  const { conditions } = splitConditions(requirements.filter((r) => r.status === 'confirmed'));
-  const warnings = conditionWarnings(conditions, rows);
-  return { checks, warnings, blocker: sendBlocker(letter, checks, warnings) };
-}
-
-/**
- * "Mark as sent", which asks in place first when something is still open:
- * the first press names it ("The letter still has [your proof]"), the second
- * marks it. Once sent, or with nothing open, it is the plain control.
- */
-export function MarkSent({
-  sentOn,
-  title,
-  blocker,
-  onChange,
-  className,
-  showDate,
-}: {
-  sentOn: string | null | undefined;
-  title: string;
-  blocker: string | null;
-  onChange: (sentOn: string | null) => void;
-  className?: string;
-  /** False where the date is already shown beside it. */
-  showDate?: boolean;
-}) {
-  if (sentOn || !blocker) {
-    return (
-      <SentControl
-        className={className}
-        sentOn={sentOn}
-        title={title}
-        onChange={onChange}
-        showDate={showDate}
-      />
-    );
-  }
-  return (
-    <div className={cn('flex flex-wrap items-center gap-2', className)}>
-      <ConfirmButton
-        tone="neutral"
-        confirmLabel={`${blocker} Mark as sent anyway`}
-        onConfirm={() => onChange(localDate())}
-        className="min-h-10 font-normal"
-      >
-        Mark as sent<span className="sr-only">: {title}</span>
-      </ConfirmButton>
-    </div>
-  );
-}
 
 const MANUAL = [
   { id: 'sounds-like-me', label: 'It sounds like me when I read it out loud' },

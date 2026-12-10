@@ -34,8 +34,10 @@ import PostingIntake, { type NewApplication } from './PostingIntake';
 import PostingStation from './PostingStation';
 import QualificationsStation from './QualificationsStation';
 import ResumeStation from './ResumeStation';
-import SendStation, { MarkSent, sendState } from './SendStation';
+import MarkSent from './MarkSent';
+import SendStation from './SendStation';
 import { inSectionOrder } from './sections';
+import { sendState } from './send-state';
 import { QUIET_DISABLED } from './styles';
 import { type DeskLoss, useDesk } from './useDesk';
 
