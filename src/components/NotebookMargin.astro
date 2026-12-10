@@ -1,0 +1,41 @@
+---
+import { type PlateId, plateById } from '../lib/plates';
+
+/**
+ * The left margin of a bound field notebook, on wide screens: which plate this
+ * is, in its own ink, and what is on it. The page beside it is where the work
+ * happens. Put it first inside a wrapper carrying `plate-spread`.
+ */
+interface Props {
+  plate: PlateId;
+  /** Anything a build adds to the plate, after its usual stations. */
+  also?: string[];
+}
+
+const { plate: id, also = [] } = Astro.props as Props;
+const plate = plateById(id);
+const stations = [...plate.stations, ...also];
+---
+
+<div class="plate-margin" style={`--plate-accent: var(--${plate.accent});`} data-plate-margin>
+  <div class="rule-brass" aria-hidden="true"></div>
+  <p
+    class="plate-numeral select-none pt-5 text-[4.5rem] text-[hsl(var(--plate-accent))]"
+    aria-hidden="true"
+  >
+    {plate.numeral}
+  </p>
+  <p class="mt-3 font-display text-lg leading-snug text-foreground" aria-hidden="true">
+    {plate.name}
+  </p>
+  <p class="eyebrow mt-8">On this plate</p>
+  <ul class="mt-3 border-t border-border">
+    {
+      stations.map((station) => (
+        <li class="border-b border-border py-2 text-[0.8125rem] leading-snug text-muted-foreground">
+          {station}
+        </li>
+      ))
+    }
+  </ul>
+</div>

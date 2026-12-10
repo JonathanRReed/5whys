@@ -7,9 +7,8 @@
  * - `LanguageModel.availability(options)` resolves to 'unavailable',
  *   'downloadable', 'downloading', or 'available'.
  * - `LanguageModel.create(options)` starts a browser-managed download when
- *   the model is not on the device, and needs user activation to do so.
- *   `monitor(m)` receives `downloadprogress` events whose `loaded` is a
- *   fraction from 0 to 1. `signal` aborts creation.
+ *   the model is not on the device, so this layer only calls it after
+ *   `availability` has said 'available'. `signal` aborts creation.
  * - `session.promptStreaming(input, { signal, responseConstraint })` returns
  *   a ReadableStream of text chunks; `session.destroy()` frees it.
  *
@@ -27,10 +26,6 @@ type Availability = 'unavailable' | 'downloadable' | 'downloading' | 'available'
 
 type LanguageModelMessage = { role: 'system' | 'user' | 'assistant'; content: string };
 
-type DownloadMonitor = {
-  addEventListener(type: 'downloadprogress', listener: (event: { loaded: number }) => void): void;
-};
-
 /** Options that decide whether the model can serve us. Shared by availability and create. */
 type CapabilityOptions = {
   expectedInputs: { type: 'text'; languages: string[] }[];
@@ -40,7 +35,6 @@ type CapabilityOptions = {
 type CreateOptions = CapabilityOptions & {
   initialPrompts?: LanguageModelMessage[];
   signal?: AbortSignal;
-  monitor?: (monitor: DownloadMonitor) => void;
 };
 
 type LanguageModelSession = {
@@ -96,7 +90,8 @@ function lookupApi(): ApiLookup {
 
 /**
  * What the browser's model can do right now. Never downloads, never throws.
- * 'downloadable' means a click on an explicit download button can fetch it.
+ * Anything but 'available' means the rules answer; the site never asks the
+ * browser to fetch a model.
  */
 export async function getBrowserModelCapability(
   signal = AbortSignal.timeout(4_000)
@@ -116,74 +111,6 @@ export async function getBrowserModelCapability(
     }
   } catch {
     return { state: 'unsupported', reason: 'error' };
-  }
-}
-
-export type DownloadBrowserModelOptions = {
-  /** Called with the fraction downloaded, from 0 to 1. */
-  onProgress?: (fraction: number) => void;
-  signal?: AbortSignal;
-};
-
-let downloading = false;
-
-/** Starts only on an explicit press. The browser owns the download and its cache. */
-export async function downloadBrowserModel(
-  options: DownloadBrowserModelOptions = {}
-): Promise<BrowserModelCapability> {
-  if (downloading) throw new Error('The browser model is already downloading.');
-  const lookup = lookupApi();
-  if (!lookup.api) return { state: 'unsupported', reason: lookup.reason };
-  const stall = new AbortController();
-  const signal = options.signal ? AbortSignal.any([options.signal, stall.signal]) : stall.signal;
-  signal.throwIfAborted();
-  downloading = true;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let progress = 0;
-  const resetStall = () => {
-    clearTimeout(timer);
-    timer = setTimeout(
-      () => stall.abort(new DOMException('Browser model download stalled.', 'TimeoutError')),
-      30_000
-    );
-  };
-  resetStall();
-  try {
-    const before = await getBrowserModelCapability(
-      AbortSignal.any([signal, AbortSignal.timeout(4_000)])
-    );
-    signal.throwIfAborted();
-    if (before.state === 'unsupported' || before.state === 'available') return before;
-    const created = lookup.api.create({
-      ...capabilityOptions(),
-      signal,
-      monitor(monitor) {
-        monitor.addEventListener('downloadprogress', (event) => {
-          const loaded = Number(event?.loaded);
-          if (signal.aborted || !Number.isFinite(loaded)) return;
-          const fraction = Math.min(1, Math.max(0, loaded));
-          if (fraction > progress) {
-            progress = fraction;
-            resetStall();
-          }
-          try {
-            options.onProgress?.(fraction);
-          } catch {
-            // A progress callback must not interrupt the download.
-          }
-        });
-      },
-    });
-    await abortable(created.then(destroyQuietly), signal);
-    const after = await getBrowserModelCapability(
-      AbortSignal.any([signal, AbortSignal.timeout(4_000)])
-    );
-    signal.throwIfAborted();
-    return after;
-  } finally {
-    clearTimeout(timer);
-    downloading = false;
-    stall.abort();
   }
 }
 

@@ -16,16 +16,16 @@ import GuideCoach from '../../components/shared/GuideCoach';
   ]}
   structuredData={[]}
 >
-  <div class="relative space-y-10 overflow-hidden px-4 pb-16 pt-4 sm:pt-6">
+  <div class="shell relative space-y-10 pb-16 pt-4 sm:pt-6">
     <PlateHeader
-      tag="Plate IV · Prepare"
-      roman="IV"
+      plate="interview"
+      guideTool="interview-glow-up"
       title="Interview Workspace"
       description="Paste the job posting, write stories for the skills it asks for, and pull your best ones into a packet for the call."
-      accent="love"
-    />
-    <GuideCoach client:load tool="interview-glow-up" />
-    <section class="mx-auto min-h-[70svh] w-full max-w-7xl">
+    >
+      <GuideCoach client:load tool="interview-glow-up" slot="guide" />
+    </PlateHeader>
+    <section class="mx-auto min-h-[70svh] w-full max-w-6xl">
       <ErrorBoundary client:load>
         <InterviewGlowUpWorkspace client:load />
       </ErrorBoundary>

@@ -19,7 +19,6 @@ afterEach(() => {
 
 const guide: Guide = {
   tool: 'resume-game',
-  invitation: 'Try it.',
   steps: [
     { id: 'a', title: 'A', body: 'Do a.', done: { kind: 'exists', selector: '#a' } },
     { id: 'b', title: 'B', body: 'Do b.', done: { kind: 'manual' } },
@@ -104,7 +103,7 @@ describe('every guide is well formed', () => {
         const copy = `${step.title} ${step.body} ${step.why ?? ''}`;
         expect(copy).not.toMatch(/—|!/);
       }
-      expect(`${entry.invitation} ${entry.finish.title} ${entry.finish.body}`).not.toMatch(/—|!/);
+      expect(`${entry.finish.title} ${entry.finish.body}`).not.toMatch(/—|!/);
     });
   }
 });

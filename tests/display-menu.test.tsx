@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import DisplayMenu from '../src/components/DisplayMenu';
 import { TYPEFACE_STORAGE_KEY } from '../src/lib/typeface';
 
@@ -7,6 +7,7 @@ afterEach(() => {
   window.localStorage.clear();
   delete document.documentElement.dataset.font;
   delete document.documentElement.dataset.theme;
+  vi.unstubAllGlobals();
 });
 
 const openMenu = () =>
@@ -46,4 +47,21 @@ it('closes on Escape and returns focus to the button', () => {
   fireEvent.keyDown(document, { key: 'Escape' });
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(button).toHaveFocus();
+});
+
+it('offers no model download: asks only when opened, and never creates a session', async () => {
+  const api = { availability: vi.fn(async () => 'downloadable'), create: vi.fn() };
+  vi.stubGlobal('isSecureContext', true);
+  vi.stubGlobal('LanguageModel', api);
+  render(<DisplayMenu />);
+  openMenu();
+  expect(api.availability).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByText('On-device AI'));
+  // The wait covers the lazy import on a busy machine.
+  expect(
+    await screen.findByText(/This site never downloads one\./, {}, { timeout: 10_000 })
+  ).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /download/i })).toBeNull();
+  expect(api.create).not.toHaveBeenCalled();
 });

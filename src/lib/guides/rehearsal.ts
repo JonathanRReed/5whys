@@ -2,7 +2,6 @@ import type { Guide } from '../guide';
 
 export const rehearsalGuide: Guide = {
   tool: 'rehearsal',
-  invitation: 'New to this? The guide walks you through answering one question and reviewing it.',
   steps: [
     {
       id: 'start',

@@ -124,15 +124,18 @@ export default function HistoryPanel({
               </Button>
             )}
             {history.length > 0 && (
-              <ConfirmButton
-                key={history.length}
-                confirmLabel={`Delete ${history.length === 1 ? 'the snapshot' : `all ${history.length} snapshots`}?`}
-                onConfirm={onClearHistory}
-                // Its own line on a phone, so arming cannot move it out from under a thumb.
-                className="h-10 max-sm:w-full"
-              >
-                Clear history
-              </ConfirmButton>
+              // On its own line: arming makes the label longer, and a button that
+              // wraps away from the pointer loses the second press.
+              <div className="basis-full">
+                <ConfirmButton
+                  key={history.length}
+                  confirmLabel={`Delete ${history.length === 1 ? 'the snapshot' : `all ${history.length} snapshots`}?`}
+                  onConfirm={onClearHistory}
+                  className="h-10"
+                >
+                  Clear history
+                </ConfirmButton>
+              </div>
             )}
           </div>
         </div>

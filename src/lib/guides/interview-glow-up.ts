@@ -2,8 +2,6 @@ import type { Guide } from '../guide';
 
 export const interviewGlowUpGuide: Guide = {
   tool: 'interview-glow-up',
-  invitation:
-    'New to this? The guide walks you through one posting, to a story ready for the call.',
   steps: [
     {
       id: 'paste',

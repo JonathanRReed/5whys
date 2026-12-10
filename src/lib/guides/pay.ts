@@ -58,9 +58,6 @@ const WORKSHEET_STEPS: GuideStep[] = [
 
 export const payGuide: Guide = {
   tool: 'pay',
-  invitation: hasWages
-    ? 'New to this? The guide walks you through finding an occupation and putting an offer into plain terms.'
-    : 'New to this? The guide walks you through putting an offer into plain terms.',
   steps: hasWages ? [...TITLE_STEPS, ...WORKSHEET_STEPS] : WORKSHEET_STEPS,
   challenge: {
     title: 'Add a second offer and compare them',

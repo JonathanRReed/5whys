@@ -18,7 +18,6 @@ const depth = (
 
 export const careerGuide: Guide = {
   tool: 'career',
-  invitation: 'New to this? The guide walks you through one chain of five whys.',
   steps: [
     {
       id: 'topic',

@@ -666,7 +666,7 @@ describe('8. the career review (S F17, A C1, X tremor)', () => {
     expect(screen.getByText('High school or first job · Not much to show yet')).toBeInTheDocument();
   });
 
-  it('uses the primary button, one icon, plain words and the site’s names', () => {
+  it('uses the primary button, no stray icons, plain words and the site’s names', () => {
     render(<OnboardingWizard />);
     fireEvent.click(screen.getByRole('button', { name: 'Student' }));
     fireEvent.click(screen.getByRole('button', { name: 'Interview prep' }));
@@ -677,10 +677,7 @@ describe('8. the career review (S F17, A C1, X tremor)', () => {
     expect(page).not.toMatch(
       /JD decode|panic-proof|Panic-proof|Networking Rehearsal|Rehearse pitch/
     );
-    const icons = [...document.querySelectorAll('[data-slot="card"] svg')].filter(
-      (svg) => !svg.closest('[data-slot="button"]')
-    );
-    expect(icons).toHaveLength(1);
+    expect(document.querySelectorAll('svg')).toHaveLength(0);
     const heading = screen.getByRole('heading', { name: 'Here is your starting point' });
     expect(heading.className).toContain('focus-visible:outline-2');
     expect(heading.className).not.toMatch(/(^|\s)focus:outline-2/);

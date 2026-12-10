@@ -25,6 +25,7 @@ import {
   stopPosition,
 } from '../../lib/path';
 import { cn, scrollBehavior } from '../../lib/utils';
+import { Button } from '../ui/button';
 
 const WATCH_MS = 500;
 const TARGET_ATTR = 'data-guide-active';
@@ -62,12 +63,17 @@ function keepClearOfCoach(element: HTMLElement, coach: HTMLElement | null, smoot
 }
 
 /**
- * Guided mode for one tool. Renders a small bar where it is mounted (the
- * choice between "Guided" and "On my own") and, while guided, a coach panel
- * that stays out of the way: docked to the corner on wide screens and to the
- * bottom edge on phones. It is not a modal and never blocks the tool.
+ * Guided mode for one tool. Where it is mounted (the plate header) it offers
+ * the walk-through as a margin note, and after a choice keeps one small
+ * "Guide: on/off" switch. While guided, a coach panel stays out of the way:
+ * docked to the corner on wide screens and to the bottom edge on phones. It is
+ * not a modal and never blocks the tool.
  *
  * Steps complete by watching the page for what the visitor actually did.
+ *
+ * Before it has loaded, every form of the note is in the page and the header's
+ * inline script (PlateHeader) shows the one this visitor will get, so nothing
+ * moves when it arrives.
  */
 export default function GuideCoach({ tool }: { tool: GuideTool }) {
   const guide = GUIDES[tool];
@@ -90,6 +96,7 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
   const heldRef = React.useRef<string | null>(null);
   // "Show me where" places the target itself; its focus must not be lifted again.
   const placing = React.useRef(false);
+  const barRef = React.useRef<HTMLDivElement>(null);
 
   // On a small screen the coach is a one-line bar, so it never sits on top of the
   // control a step is asking for. It opens on demand and folds away again
@@ -123,6 +130,16 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
     // A link can also put the visitor on a path (?path=offer).
     const wanted = params.get('path');
     setPath(isPathId(wanted) ? startPath(wanted) : loadPath());
+    // The offer was pressed before this had loaded.
+    const queued = barRef.current?.closest<HTMLElement>('[data-guide-queued]')?.dataset.guideQueued;
+    if (!saved && !asked && (queued === 'guided' || queued === 'free')) {
+      const next =
+        queued === 'guided' ? restartGuide() : { ...restartGuide(), mode: 'free' as const };
+      saveGuideProgress(tool, next);
+      setChosen(true);
+      setProgress(next);
+      return;
+    }
     if (asked && saved?.mode !== 'guided') {
       const next =
         saved && !saved.finished ? { ...saved, mode: 'guided' as const } : restartGuide();
@@ -263,7 +280,11 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
   // When a step finishes while the keyboard is inside the coach, the button
   // that had focus is replaced. Put focus on the new step's title instead of
   // letting it fall back to the top of the page.
-  const freeRadioRef = React.useRef<HTMLInputElement>(null);
+  const switchRef = React.useRef<HTMLButtonElement>(null);
+  /** The switch replaces the offer, or the coach goes: the keyboard moves to it. */
+  const focusSwitch = () => {
+    window.requestAnimationFrame(() => switchRef.current?.focus({ preventScroll: true }));
+  };
   const titleRef = React.useRef<HTMLHeadingElement>(null);
   const finishTitleRef = React.useRef<HTMLHeadingElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the step changes
@@ -297,10 +318,10 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
   })();
   const challenge = guide.challenge && (
     <span
-      className="mt-2 block rounded-lg border border-border/50 px-3 py-2 text-sm leading-relaxed"
+      className="mt-2 block rounded-lg border border-border px-3 py-2 text-sm leading-relaxed"
       data-guide-challenge={view.challenge ? 'done' : 'open'}
     >
-      <span className="block text-xs text-muted-foreground">
+      <span className="block text-[0.8125rem] text-muted-foreground">
         {view.challenge ? 'Done on your own' : 'Now try one on your own'}
       </span>
       <span className="block font-medium text-foreground">
@@ -387,10 +408,10 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
 
   const choose = (mode: 'guided' | 'free') => {
     setJustDone(null);
-    // Ending the guide from the coach removes the coach: put focus on the
-    // choice in the bar, where the guide can be turned back on.
-    if (mode === 'free' && coachRef.current?.contains(document.activeElement)) {
-      window.requestAnimationFrame(() => freeRadioRef.current?.focus());
+    // Ending the guide from the coach removes the coach, and choosing from the
+    // offer removes the offer: put focus on the switch, where it can be changed.
+    if (!chosen || (mode === 'free' && coachRef.current?.contains(document.activeElement))) {
+      focusSwitch();
     }
     // The folded bar already says the task. On a small or short screen it
     // opens folded, so it never starts on top of the thing it points at.
@@ -400,91 +421,81 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
     else update({ ...view, mode: 'guided' });
   };
 
+  // Not read yet: render every form, and let the header's attributes pick one.
+  const early = progress === null;
+  const offered = !chosen;
+  const quiet =
+    'rounded-lg text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
+
   return (
     <>
       <div
-        className={cn(
-          'mx-auto mb-10 flex w-full max-w-6xl flex-col gap-3 rounded-xl border sm:flex-row sm:items-center sm:justify-between sm:gap-6',
-          // Until the visitor has chosen, the offer is the first thing on the
-          // tool: a quiet line here was read past.
-          chosen ? 'border-border/40 px-4 py-3' : 'border-foam/50 bg-foam/8 px-5 py-5'
-        )}
+        ref={barRef}
+        className="contents"
         data-guide-bar
-        data-guide-offer={chosen ? undefined : ''}
+        data-guide-offer={offered ? '' : undefined}
       >
-        {chosen ? (
-          <p className="min-w-0 text-sm text-muted-foreground sm:flex-1">
-            {path && stopNumber !== null && (
-              <span className="text-foreground">
-                Stop {stopNumber} of {path.stops.length} on your path.{' '}
-              </span>
-            )}
-            {view.finished ? (
-              <>
-                You finished this guide. On a shared or lab computer, export your work from the
-                dashboard and then clear this device.{' '}
-                <a
-                  href="/dashboard/#storage-title"
-                  className="text-foreground underline underline-offset-4 hover:text-foam focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  Open the dashboard
-                </a>
-              </>
-            ) : guided ? (
-              'Guided mode is on. The coach follows what you do on this page.'
-            ) : (
-              'You are working on your own. Turn the guide on any time.'
-            )}
+        {(early || chosen) && (
+          <button
+            ref={switchRef}
+            type="button"
+            role="switch"
+            aria-checked={guided}
+            aria-label="Guide"
+            onClick={() => choose(guided ? 'free' : 'guided')}
+            data-guide-early={early ? 'switch' : undefined}
+            className="guide-switch"
+          >
+            Guide: <span className="text-foreground">{guided ? 'on' : 'off'}</span>
+          </button>
+        )}
+        {(early || stopNumber !== null) && (
+          <p className="guide-path" data-guide-early={early ? 'path' : undefined}>
+            {path && stopNumber !== null
+              ? `Stop ${stopNumber} of ${path.stops.length} on your path.`
+              : '\u00a0'}
           </p>
-        ) : (
-          <div className="min-w-0 space-y-1 sm:flex-1">
-            <p className="font-display text-lg font-semibold text-foreground">
-              Want to be walked through it?
+        )}
+        {(early || offered) && (
+          <fieldset className="guide-note" data-guide-early={early ? 'offer' : undefined}>
+            <legend className="sr-only">How to use this tool</legend>
+            <p className="text-sm leading-relaxed text-foreground">
+              New here? Walk through it in {total} steps.
             </p>
+            <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
+              <Button
+                variant="outline"
+                className="min-h-11 sm:min-h-9"
+                data-guide-choice="guided"
+                onClick={() => choose('guided')}
+              >
+                Guide me
+              </Button>
+              <button
+                type="button"
+                data-guide-choice="free"
+                onClick={() => choose('free')}
+                className={cn(quiet, 'min-h-11 px-3 text-sm sm:min-h-9')}
+              >
+                No thanks
+              </button>
+            </div>
+          </fieldset>
+        )}
+        {(early || (chosen && view.finished)) && (
+          <div className="guide-note" data-guide-early={early ? 'finished' : undefined}>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              {path && stopNumber !== null
-                ? `Stop ${stopNumber} of ${path.stops.length} on your path. `
-                : ''}
-              {guide.invitation} It has {guide.steps.length} steps, shows you where to press, and
-              you can end it at any point.
+              You finished this guide. On a shared or lab computer, export your work from the
+              dashboard and then clear this device.{' '}
+              <a
+                href="/dashboard/#storage-title"
+                className="text-foreground underline underline-offset-4 hover:text-foam focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Open the dashboard
+              </a>
             </p>
           </div>
         )}
-        <fieldset className="m-0 min-w-0 border-0 p-0">
-          <legend className="sr-only">How to use this tool</legend>
-          <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                ['guided', chosen ? 'Guided' : 'Guide me'],
-                ['free', 'On my own'],
-              ] as const
-            ).map(([mode, label]) => (
-              <label key={mode} className="relative">
-                <input
-                  ref={mode === 'free' ? freeRadioRef : undefined}
-                  type="radio"
-                  name={`guide-mode-${tool}`}
-                  checked={chosen && view.mode === mode}
-                  onChange={() => choose(mode)}
-                  className="peer absolute inset-0 cursor-pointer opacity-0"
-                />
-                <span
-                  className={cn(
-                    'inline-flex max-w-full items-center rounded-lg border py-1 transition-colors',
-                    'peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2',
-                    chosen
-                      ? 'min-h-9 border-border/50 px-3 text-sm text-muted-foreground peer-hover:text-foreground peer-checked:border-foam peer-checked:bg-foam/12 peer-checked:text-foreground'
-                      : mode === 'guided'
-                        ? 'min-h-11 border-primary bg-primary px-4 text-sm font-semibold text-primary-foreground peer-hover:bg-primary/90'
-                        : 'min-h-11 border-border/60 px-4 text-sm text-foreground peer-hover:bg-overlay/40'
-                  )}
-                >
-                  {label}
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
       </div>
 
       {guided &&
@@ -503,7 +514,7 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
               onKeyDownCapture={noteFocus}
               aria-label="Guide"
               className={cn(
-                'fixed inset-x-3 bottom-3 z-40 rounded-xl bg-popover text-popover-foreground shadow-[0_28px_70px_-32px_hsl(var(--background))] ring-1 ring-border/50 print:hidden',
+                'fixed inset-x-3 bottom-3 z-40 rounded-xl bg-popover text-popover-foreground shadow-float print:hidden',
                 // Never taller than the screen, so Hide and End guide stay reachable at large text sizes.
                 'max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain',
                 // A fixed width in pixels: in rem it doubles with a visitor's text size
@@ -512,7 +523,7 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
               )}
             >
               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 px-4 pt-3">
-                <p className="min-w-[10rem] flex-1 text-xs text-muted-foreground">
+                <p className="min-w-[10rem] flex-1 text-[0.8125rem] text-muted-foreground">
                   <span className="font-mono tabular-nums">
                     {step ? `Step ${position} of ${total}` : 'Guide finished'}
                   </span>
@@ -527,14 +538,14 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
                     type="button"
                     aria-expanded={!collapsed}
                     onClick={() => setCollapsed((value) => !value)}
-                    className="inline-flex min-h-9 items-center rounded-md px-2.5 text-xs text-muted-foreground hover:bg-overlay/40 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-[0.8125rem] text-muted-foreground hover:bg-overlay/40 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {collapsed ? 'Show' : 'Hide'}
                   </button>
                   <button
                     type="button"
                     onClick={() => choose('free')}
-                    className="inline-flex min-h-9 items-center rounded-md px-2.5 text-xs text-muted-foreground hover:bg-overlay/40 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-[0.8125rem] text-muted-foreground hover:bg-overlay/40 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     End guide
                   </button>
@@ -545,7 +556,7 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
               {collapsed && (step ? justDone : true) && (
                 <div className="px-4 pt-1">
                   {step ? (
-                    <p className="text-xs leading-relaxed text-foam">Done. {justDone}</p>
+                    <p className="text-[0.8125rem] leading-relaxed text-foam">Done. {justDone}</p>
                   ) : (
                     <>
                       {challenge}
@@ -602,7 +613,7 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
                         <button
                           type="button"
                           onClick={useExample}
-                          className="inline-flex min-h-9 items-center rounded-lg border border-border/60 px-3 text-sm hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                          className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-sm hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {step.example.label}
                         </button>
@@ -655,7 +666,7 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
                       <button
                         type="button"
                         onClick={startAgain}
-                        className="inline-flex min-h-9 items-center rounded-lg border border-border/60 px-3 text-sm hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                        className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-sm hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         Start the guide again
                       </button>

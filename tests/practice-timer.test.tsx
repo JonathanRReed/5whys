@@ -74,7 +74,10 @@ it('keeps per-second updates outside the live region and announces completion on
     'aria-valuetext',
     '00:01 remaining of 00:30'
   );
-  expect(container.querySelectorAll('[aria-live="polite"]')).toHaveLength(1);
+  // The word help has its own region, which speaks only when a word is pressed.
+  expect(container.querySelectorAll('[aria-live="polite"]:not([data-word-help] *)')).toHaveLength(
+    1
+  );
   expect(mutations).toHaveLength(0);
 
   await act(async () => vi.advanceTimersByTime(1000));

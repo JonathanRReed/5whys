@@ -23,10 +23,10 @@ test('guided mode walks a first-timer through the Resume Game by watching what t
   await waitForHydration(page);
 
   // Offered, not forced.
-  await expect(page.getByText(/New to this\?/)).toBeVisible();
+  await expect(page.getByText(/New here\?/)).toBeVisible();
   await expect(page.getByRole('complementary', { name: 'Guide' })).toHaveCount(0);
 
-  await page.getByRole('radio', { name: /^Guide/ }).check();
+  await page.getByRole('button', { name: 'Guide me' }).click();
   const coach = page.getByRole('complementary', { name: 'Guide' });
   await expect(coach).toContainText('Step 1 of 4');
   await expect(page.getByLabel('Paste resume text')).toHaveAttribute('data-guide-active', '');
@@ -51,7 +51,7 @@ test('guided mode walks a first-timer through the Resume Game by watching what t
   await expect(page.getByRole('complementary', { name: 'Guide' })).toContainText('Step 3 of 4');
   await page.getByRole('button', { name: 'End guide' }).click();
   await expect(page.getByRole('complementary', { name: 'Guide' })).toHaveCount(0);
-  await expect(page.getByRole('radio', { name: 'On my own' })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Guide' })).not.toBeChecked();
 });
 
 // ---------------------------------------------------------------------------
@@ -98,8 +98,10 @@ async function walkGuide(
     expect(await checkHolds(page, step.done), `${step.id} holds on a fresh page`).toBe(false);
   }
 
-  await expect(page.getByText(guide.invitation)).toBeVisible();
-  await page.getByRole('radio', { name: /^Guide/ }).check();
+  await expect(
+    page.getByText(`New here? Walk through it in ${guide.steps.length} steps.`)
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Guide me' }).click();
   // Located by CSS so it still reads while a modal hides the rest of the page.
   const coach = page.locator('aside[aria-label="Guide"]');
   const total = guide.steps.length;
@@ -288,7 +290,7 @@ test('guided mode walks a first-timer through the offer worksheet', async ({ pag
 test('the rehearsal guide follows one written answer from start to review', async ({ page }) => {
   await page.goto('/interview-glow-up/rehearse/');
   await waitForHydration(page);
-  await page.getByRole('radio', { name: /^Guide/ }).check();
+  await page.getByRole('button', { name: 'Guide me' }).click();
   const coach = page.getByRole('complementary', { name: 'Guide' });
   await expect(coach).toContainText('Step 1 of 5');
 

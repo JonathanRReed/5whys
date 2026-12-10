@@ -2,7 +2,6 @@ import type { Guide } from '../guide';
 
 export const networkingPracticeGuide: Guide = {
   tool: 'networking-practice',
-  invitation: 'New to this? The guide walks you through one practice rep, start to saved.',
   steps: [
     {
       id: 'scenario',

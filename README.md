@@ -21,7 +21,7 @@ Everything you write stays on your device: `localStorage` for small data, Indexe
 
 Start at `/start/` to save a career profile for tool defaults. `/dashboard/` tracks applications, shows desk progress and dated steps, measures what is stored on the device, and provides the export. Every tool has a guided mode (`?guide=1`) that walks a first-timer through it.
 
-Suggestions come from rules that run in the page. If the browser has its own built-in model, the visitor can choose to use it; nothing is downloaded without a button that says so, and a model never produces a score. The site works offline once visited and can be installed.
+Suggestions come from rules that run in the page. If the browser already has its own built-in model installed, suggestions come from that model on the device. The site never starts that download, nothing else is downloaded without a button that says so, and a model never produces a score. The site works offline once visited and can be installed.
 
 ## Develop
 

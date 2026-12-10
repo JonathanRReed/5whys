@@ -43,7 +43,7 @@ utilities read `bg-foam/15` or `border-border/40`. Never write an arbitrary
 - **Iris**: 286 30% 42% — deep plum
 - **Lichen**: 76 56% 25% — deep olive
 - **Madder**: 346 46% 38% — deep madder
-- **Border**: 48 20% 80% — light separation
+- **Border**: 48 18% 72% — a hairline that still shows on paper in daylight
 
 ### Rules
 
@@ -51,6 +51,7 @@ utilities read `bg-foam/15` or `border-border/40`. Never write an arbitrary
 - No blue. Tint neutrals warm, toward the green/earth family
 - Reduce chroma as lightness approaches 0 or 100
 - Elevation comes from hairline borders, not heavy shadows
+- Draw borders at full `border-border`. A faded hairline disappears in Dawn.
 
 ## Typography
 
@@ -70,6 +71,20 @@ Self-hosted via `@fontsource-variable/*` (no CDN, on-brand for privacy-first).
 - **Hierarchy**: typeface + scale + weight, not color
 - **Labels/eyebrows**: the `.eyebrow` utility — mono, uppercase,
   tracking-[0.24em], 0.72rem. Use `.num-index` for the 01–05 numbering motif.
+- **Tool headings, three sizes**: the plate title 36/40 (30/36 on a phone), a
+  station 24, a group 18. An explainer under a tool uses 24, so it never
+  outranks the work. Anything that explains a result is at least 13px.
+
+## Radii
+
+| What | Radius | Class |
+| --- | --- | --- |
+| Specimens (a posting, a resume, paper) | 6px | `rounded-md` |
+| Controls (buttons, inputs, selects) | 8px | `rounded-lg` |
+| Surfaces (cards, dialogs, menus) | 12px | `rounded-xl` |
+
+Paper has tight corners. `rounded-2xl` and `rounded-3xl` resolve to 12px; do
+not write them in new code.
 
 ## Components
 
@@ -77,26 +92,27 @@ Interactive primitives come from shadcn (Radix underneath) and live in
 `src/components/ui`. They are restyled to the tokens below rather than kept at
 their defaults; see AGENTS.md for the rules that keep CLI updates usable.
 Elevation is declared once per surface: a hairline border on inline surfaces,
-a shadow on floating ones.
+a shadow (`shadow-float`) on floating ones. A border means an object you could
+pick up; everything else is separated by rules and space.
 
 ### Cards
 
-- Border: 1px, hsl(var(--border)/0.35)
-- Background: hsl(var(--overlay)/0.25)
-- Border-radius: rounded-3xl (1.5rem)
-- No heavy shadows — use subtle border-color shifts for elevation
+- Border: 1px `border-border`
+- Background: `bg-card`
+- Border-radius: `rounded-xl` (12px)
+- No heavy shadows
 - No nested cards
 
 ### Buttons
 
-- Primary: bg-[hsl(var(--primary))], rounded-lg (8px) everywhere, px-5 py-2.5. One shape for every button; only the top navigation uses pills.
-- Ghost: transparent bg, hover:bg-[hsl(var(--overlay)/0.3)]
-- Outline: border only, subtle hover
+- Primary: `bg-primary`, `rounded-lg`. One shape for every button, and one filled button per screen.
+- Ghost: transparent, `hover:bg-overlay/40`
+- Outline: full `border-border`, subtle hover
 
 ### Inputs
 
-- Border: hsl(var(--border)/0.5)
-- Focus: ring-[hsl(var(--foam)/0.3)]
+- Border: `border-input`
+- Focus: `ring-ring`
 - Font-size: 16px minimum (prevent zoom on mobile)
 
 ### The specimen
@@ -116,10 +132,26 @@ Used in the Application Desk (`PostingStation`) and the Resume Game
 
 ## Layout
 
-- Max content width: max-w-6xl (72rem)
+- One measure: the `shell` utility (72rem, 1rem gutters) wraps the header,
+  every page and the footer, so their left edges are the same line.
 - Section padding: generous vertical spacing (space-y-10, py-16)
-- Container padding: px-4 on mobile, consistent
 - No arbitrary container centers that create visual drift
+
+## Page furniture
+
+- **Plates**: numeral, name, colour, address and station list live in
+  `src/lib/plates.ts`. Pages read them from there.
+- **Plate header** (`PlateHeader`): every tool page opens with it. The guide's
+  offer sits beside it as a margin note under a brass rule, then becomes a
+  small "Guide: on/off" switch beside the designation. Its room is decided
+  before first paint, so nothing moves when it loads.
+- **Margin column** (`NotebookMargin` with `plate-spread`): on large screens,
+  the page is bound like a field notebook, with the numeral, name and stations
+  in a left margin. Opt in per page; wide tools stay full width. No coloured
+  tab or stripe on the page edge.
+- **Paper and lamp**: working pages have a faint paper grain in Dawn and one
+  soft warm pool of light in Night. Reading pages keep the blueprint grid.
+  Neither moves.
 
 ## Motion
 
@@ -127,6 +159,9 @@ Used in the Application Desk (`PostingStation`) and the Resume Game
 - Easing: ease-out with exponential curves
 - No layout property animations (no width/height/top/left)
 - Respect prefers-reduced-motion
+- A press scales a button to 0.97, from one rule in `globals.css`. Large
+  surfaces and links deepen their fill instead (`data-press="off"`). Hover
+  lifts only where a pointer can hover (`hover-lift`).
 - Motion conveys state or answers an action: hover feedback, focus rings,
   loading, and a change the visitor just caused (a posting lifting into
   requirement tags, a row filling, a rewrite replacing a line). Nothing moves

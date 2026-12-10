@@ -56,15 +56,15 @@ const resumeNoScriptContext = [
   structuredData={resumeSchemas}
   noScriptContext={resumeNoScriptContext}
 >
-  <div class="relative space-y-10 overflow-x-clip px-4 pb-16 pt-4 sm:pt-6">
+  <div class="shell relative space-y-10 overflow-x-clip pb-16 pt-4 sm:pt-6">
     <PlateHeader
-      tag="Plate II · Prove"
-      roman="II"
+      plate="resume-game"
+      guideTool="resume-game"
       title="The Resume Game"
       description="Score each resume line on what you did and what happened because of it, then rewrite the weak ones and see the score update. Don't have a resume yet? Build your first one from a few short questions."
-      accent="gold"
-    />
-    <GuideCoach client:load tool="resume-game" />
+    >
+      <GuideCoach client:load tool="resume-game" slot="guide" />
+    </PlateHeader>
     <section class="mx-auto w-full max-w-6xl">
       <ErrorBoundary client:load>
         <ResumeGameApp

@@ -3,6 +3,19 @@
 Short, dated records of choices that are not obvious from the code. Newest
 first. The May 2025 "megaplan" this file replaces is summarized at the bottom.
 
+## 2026-12-09 The visual pass: radii, notebook, leaves, browser model
+
+Four choices the owner made.
+
+- **Radii.** Controls 8px, surfaces 12px, specimens 6px. This replaces the
+  24px cards DESIGN.md used to ask for.
+- **A bound field notebook, on large screens.** Tool pages may carry a left
+  margin column with the plate numeral and what is on the plate. There is no
+  coloured tab or stripe on the page edge: the ban on side stripes stands.
+- **Pressed leaves: no.** Finishing a tool does not collect a drawing.
+- **The browser's own AI model is used only when it is already installed.**
+  The site no longer offers to download it and never starts that download.
+
 ## 2026-11-12 Relaunch: the application desk and on-device AI
 
 The full design is `docs/superpowers/specs/2026-11-12-relaunch-design.md`.
