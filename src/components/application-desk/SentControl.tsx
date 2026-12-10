@@ -8,7 +8,7 @@ export function SentButton(props: Omit<React.ComponentProps<'button'>, 'type' | 
     <button
       {...props}
       type="button"
-      className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm text-foreground transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foam max-sm:min-h-11"
+      className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-medium text-foreground transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foam disabled:opacity-50"
     />
   );
 }

@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react';
 import * as React from 'react';
-import { localDate } from '../lib/applications';
+import { localDate, shortDate } from '../lib/applications';
 import {
   BACKUP_SIZE_MESSAGE,
   type BackupSummary,
@@ -235,12 +235,12 @@ export default function BackupControls({ onRestored, className }: Props) {
     <div className={className}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 max-w-[68ch] flex-1 basis-64">
-          <p className="eyebrow text-muted-foreground">Your work</p>
-          <p className="mt-1 text-sm text-foreground">
-            Everything stays in this browser. To keep a copy, or move it to another device, export
-            it as one file and import it there.
+          <h2 className="text-lg font-semibold text-foreground">Keep a copy of your work</h2>
+          <p className="mt-1 text-sm leading-relaxed text-foreground">
+            Everything stays in this browser. To move it to another device, export it as one file
+            and import it there.
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
             The file holds everything you wrote, in plain text that anyone can open. Keep it
             somewhere private. Your theme, typeface and voice stay with this browser.
           </p>
@@ -294,7 +294,7 @@ export default function BackupControls({ onRestored, className }: Props) {
           <p className="text-foreground">
             This file holds {describe(summarizeBackup(pending.backup), pending.backup.stores)}
             {pending.backup.exportedAt && !Number.isNaN(Date.parse(pending.backup.exportedAt))
-              ? `, exported ${localDate(new Date(pending.backup.exportedAt))}`
+              ? `, exported ${shortDate(localDate(new Date(pending.backup.exportedAt)))}`
               : ''}
             .
           </p>
@@ -327,7 +327,7 @@ export default function BackupControls({ onRestored, className }: Props) {
               type="button"
               disabled={importing}
               onClick={() => setPending(null)}
-              className="rounded-lg px-4 py-2 text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+              className="rounded-lg px-4 py-2 text-sm text-muted-foreground transition-colors hover:bg-overlay/40 hover:text-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
             >
               Cancel
             </button>

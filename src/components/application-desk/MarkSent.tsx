@@ -53,7 +53,8 @@ export default function MarkSent({
         tone="neutral"
         confirmLabel={`${blocker} Mark as sent anyway`}
         onConfirm={() => onChange(localDate())}
-        className="min-h-10 font-normal"
+        // Looks like the plain control until the first press arms it.
+        className="min-h-10 not-data-armed:border-border not-data-armed:bg-transparent not-data-armed:hover:bg-overlay/40"
       >
         Mark as sent<span className="sr-only">: {title}</span>
       </ConfirmButton>

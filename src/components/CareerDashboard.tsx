@@ -156,7 +156,7 @@ function Placeholder() {
         <div className="space-y-3 rounded-xl border border-border p-5">
           <span className={cn(bar, 'h-3 w-40')} />
           <span className={cn(bar, 'h-5 w-3/4 max-w-sm')} />
-          <span className={cn(bar, 'h-9 w-24 rounded-lg')} />
+          <span className={cn(bar, 'h-10 w-24 rounded-lg max-sm:h-11')} />
         </div>
         <div className="space-y-4">
           <div className="space-y-2">
@@ -181,6 +181,10 @@ function Placeholder() {
 /** A row of a hairline-divided list that is one link. */
 const row =
   'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 text-sm transition-colors hover:bg-overlay/30 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam';
+
+/** A stacked entry that is one link: the same hover and focus as `row`. */
+const entry =
+  'block space-y-1 py-3 transition-colors hover:bg-overlay/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foam';
 
 /** Everything the dashboard summarizes from saved work. */
 function Summary({ data, onChanged }: { data: CareerDashboardData; onChanged: () => void }) {
@@ -231,7 +235,8 @@ function Summary({ data, onChanged }: { data: CareerDashboardData; onChanged: ()
           <a
             href={data.leftOff.href}
             onClick={() => openRole(data.leftOff?.roleId)}
-            className="mt-3 inline-flex items-center gap-1 rounded-lg bg-foam px-4 py-2 text-sm font-semibold text-background transition-colors hover:bg-foam/90 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+            data-press
+            className="mt-3 inline-flex min-h-10 items-center rounded-lg bg-foam px-4 text-sm font-semibold text-background transition-colors hover:bg-foam/90 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
           >
             Pick it up
           </a>
@@ -269,7 +274,7 @@ function Summary({ data, onChanged }: { data: CareerDashboardData; onChanged: ()
               <ul className="divide-y divide-border border-y border-border">
                 {data.nextActions.map((action) => (
                   <li key={`${action.tool}-${action.text}`}>
-                    <a href={action.href} className="block space-y-1 py-3 hover:bg-overlay/30">
+                    <a href={action.href} className={entry}>
                       <span className="block text-xs text-muted-foreground">{action.tool}</span>
                       <span className="block text-sm leading-relaxed text-foreground">
                         {action.text}
@@ -293,7 +298,7 @@ function Summary({ data, onChanged }: { data: CareerDashboardData; onChanged: ()
                       // The interview tools open on the current role: make the one
                       // this row names current first.
                       onClick={() => openRole(rec.roleId)}
-                      className="block space-y-1 py-3 hover:bg-overlay/30"
+                      className={entry}
                     >
                       <span className="block text-xs text-muted-foreground">{rec.tool}</span>
                       <span className="block text-sm leading-relaxed text-foreground wrap-anywhere">
@@ -395,6 +400,7 @@ function EmptyState({
         </p>
         <a
           href="/start/"
+          data-press
           className="inline-flex min-h-11 items-center rounded-lg bg-foam px-6 text-sm font-semibold text-background transition-colors hover:bg-foam/90 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
         >
           Get started

@@ -191,6 +191,8 @@ export function summarizeBackup(backup: StudioBackup): BackupSummary {
  */
 export const MAX_BACKUP_MB = 20;
 export const MAX_BACKUP_BYTES = MAX_BACKUP_MB * 1024 * 1024;
+const NOT_OURS_MESSAGE =
+  'That file was not exported by 5 Whys Career Studio. Pick the file this page exported.';
 export const BACKUP_SIZE_MESSAGE = `That file is larger than the ${MAX_BACKUP_MB} MB backup limit. Your saved work was not changed.`;
 
 const utf8Bytes = (text: string) => new TextEncoder().encode(text).byteLength;
@@ -626,7 +628,8 @@ export function parseBackup(text: string): StudioBackup {
   } catch {
     throw new Error('That file is not JSON. Pick the file this page exported.');
   }
-  if (!data || typeof data !== 'object') throw new Error('That file has no studio data in it.');
+  if (!data || typeof data !== 'object')
+    throw new Error('That file has no studio data in it. Pick the file this page exported.');
   const candidate = data as Partial<StudioBackup>;
   if (
     candidate.format !== BACKUP_FORMAT ||
@@ -634,7 +637,7 @@ export function parseBackup(text: string): StudioBackup {
     typeof candidate.stores !== 'object' ||
     Array.isArray(candidate.stores)
   ) {
-    throw new Error('That file was not exported by 5 Whys Career Studio.');
+    throw new Error(NOT_OURS_MESSAGE);
   }
   // A file with no version predates the field and reads as the current one.
   if (
@@ -732,7 +735,7 @@ async function restoreValidatedBackup(
 ): Promise<RestoredStore[]> {
   if (typeof window === 'undefined') return [];
   if (!backup.stores || typeof backup.stores !== 'object' || Array.isArray(backup.stores)) {
-    throw new Error('That file was not exported by 5 Whys Career Studio.');
+    throw new Error(NOT_OURS_MESSAGE);
   }
   for (const key of STUDIO_STORAGE_KEYS) {
     const value = backup.stores[key];

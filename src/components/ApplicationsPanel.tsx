@@ -93,6 +93,12 @@ function daysPhrase(days: number | null | undefined): string {
 
 const linkClass = 'text-foreground underline underline-offset-4 hover:text-foam';
 
+// One shape for everything a row offers, the same height as "Mark as sent".
+const rowButton =
+  'inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foam';
+const rowAction = `${rowButton} border border-border text-foreground`;
+const rowQuiet = `${rowButton} text-muted-foreground hover:text-foreground`;
+
 const SAVE_FAILED =
   'This browser would not save it. What you typed is still here. Free some space in the storage panel below, then try again.';
 
@@ -437,11 +443,7 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
           </h2>
         </div>
         {applications.length > 0 && !formOpen && (
-          <button
-            type="button"
-            onClick={() => setFormOpen(true)}
-            className="rounded-lg border border-border bg-overlay/30 px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
-          >
+          <button type="button" onClick={() => setFormOpen(true)} className={rowAction}>
             Add an application
           </button>
         )}
@@ -614,26 +616,19 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
                     <a
                       href={link.href}
                       onClick={() => openRole(app.roleId)}
-                      className="rounded-lg border border-border bg-overlay/30 px-3 py-1.5 text-sm font-medium text-foam transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                      data-press
+                      className={cn(rowAction, 'text-foam')}
                     >
                       {link.label}
                     </a>
                   )}
                   {!app.isActive && !app.setAside && (
-                    <button
-                      type="button"
-                      onClick={() => focus(app)}
-                      className="rounded-lg px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-overlay/40 hover:text-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
-                    >
+                    <button type="button" onClick={() => focus(app)} className={rowQuiet}>
                       Make active
                     </button>
                   )}
                   {app.setAside ? (
-                    <button
-                      type="button"
-                      onClick={() => setAside(app, null)}
-                      className="rounded-lg border border-border px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-overlay/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
-                    >
+                    <button type="button" onClick={() => setAside(app, null)} className={rowAction}>
                       Back in play
                       <span className="sr-only">: {app.title}</span>
                     </button>
@@ -670,27 +665,28 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
                             setAsideFor({ id: app.id, reason: '' });
                             focusFirstOf([`app-aside-reason-${app.id}`]);
                           }}
-                          className="rounded-lg px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-overlay/40 hover:text-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                          className={rowQuiet}
                         >
                           Not applying
                           <span className="sr-only">: {app.title}</span>
                         </button>
                       )}
-                      <label className="ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      <label className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm text-muted-foreground sm:ml-auto">
                         Deadline
                         <input
                           type="date"
                           aria-label={`Deadline for ${app.title}`}
                           value={app.deadline ?? ''}
                           onChange={(e) => saveDeadline(app.id, e.target.value || null)}
-                          className="rounded-lg border border-border bg-overlay/30 px-2 py-1 text-xs text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
+                          className="h-10 rounded-lg border border-border bg-overlay/30 px-2 text-sm text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
                         />
                       </label>
                     </>
                   )}
                   <a
                     href={`/application/?id=${encodeURIComponent(app.id)}`}
-                    className="rounded-lg border border-border px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-overlay/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
+                    data-press
+                    className={rowAction}
                   >
                     Open the desk
                   </a>
@@ -711,7 +707,7 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
                       });
                       focusFirstOf([`app-edit-title-${app.id}`]);
                     }}
-                    className="rounded-lg border border-border px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-overlay/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
+                    className={rowAction}
                   >
                     {editing?.id === app.id ? 'Cancel editing' : 'Edit'}
                     <span className="sr-only">: role and company of {app.title}</span>
@@ -719,7 +715,7 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
                   <ConfirmButton
                     confirmLabel="Remove it? Its desk work is deleted. The role and stories stay saved."
                     onConfirm={() => remove(app.id)}
-                    className="px-3 py-1.5 text-xs"
+                    className="min-h-10"
                   >
                     Remove
                   </ConfirmButton>
@@ -752,10 +748,7 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
                       />
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
-                      <button
-                        type="submit"
-                        className="rounded-lg bg-foam px-4 py-2 text-sm font-semibold text-background transition-colors hover:bg-foam/90 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
-                      >
+                      <button type="submit" className={rowAction}>
                         Set it aside
                       </button>
                       <p className="text-xs text-muted-foreground">
@@ -769,7 +762,7 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
                   <div className="flex flex-wrap items-center gap-2 text-sm text-destructive">
                     <p role="alert">{writeError.message}</p>
                     {writeError.retry && (
-                      <button type="button" className="underline" onClick={writeError.retry}>
+                      <button type="button" className={rowAction} onClick={writeError.retry}>
                         Retry
                       </button>
                     )}
@@ -819,7 +812,7 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
                       <button
                         type="submit"
                         disabled={!editing.title.trim()}
-                        className="rounded-lg bg-foam px-4 py-2 text-sm font-semibold text-background transition-colors hover:bg-foam/90 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                        className="min-h-10 rounded-lg bg-foam px-4 text-sm font-semibold text-background transition-colors hover:bg-foam/90 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
                       >
                         Save
                       </button>
