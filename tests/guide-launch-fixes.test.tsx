@@ -103,7 +103,7 @@ describe('the coach follows the page', () => {
     render(<GuideCoach tool="interview-glow-up" />);
     // A finished guide is not docked over the page on a later visit; the bar starts it again.
     expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
-    fireEvent.click(screen.getByRole('radio', { name: /^Guide/ }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Guide' }));
     look(2);
     expect(screen.getByRole('complementary', { name: 'Guide' })).toHaveTextContent('Step 1 of 6');
   });

@@ -2,7 +2,6 @@ import type { Guide } from '../guide';
 
 export const resumeGameGuide: Guide = {
   tool: 'resume-game',
-  invitation: 'New to this? The guide walks you through scoring a resume and rewriting one line.',
   steps: [
     {
       id: 'add-resume',

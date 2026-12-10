@@ -58,8 +58,6 @@ export interface GuideStep {
 
 export interface Guide {
   tool: GuideTool;
-  /** Shown when the guide is offered. */
-  invitation: string;
   steps: GuideStep[];
   /**
    * One task to do alone once the steps are done, checked the same way a

@@ -7,7 +7,6 @@ import { countWord, SEND_CHECK_IDS } from '../send-check-ids';
  */
 export const applicationGuide: Guide = {
   tool: 'application',
-  invitation: 'New to this? The guide walks you through one application, station by station.',
   steps: [
     {
       id: 'posting',

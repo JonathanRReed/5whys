@@ -22,15 +22,15 @@ const noScript = [
   ]}
   noScriptContext={noScript}
 >
-  <div class="relative space-y-10 px-4 pb-16 pt-4 sm:pt-6">
+  <div class="shell relative space-y-10 pb-16 pt-4 sm:pt-6">
     <PlateHeader
-      tag="Plate V · Apply"
-      roman="V"
+      plate="application"
+      guideTool="application"
       title="The Application Desk"
       description="Paste a posting once, sort out what it asks for, mark where you stand, write two bullets and a cover letter, and check it before you send."
-      accent="lichen"
-    />
-    <GuideCoach client:load tool="application" />
+    >
+      <GuideCoach client:load tool="application" slot="guide" />
+    </PlateHeader>
     {/* Room held for the tool, so the footer does not jump when it loads. */}
     <section class="mx-auto min-h-[70svh] w-full max-w-6xl">
       <ErrorBoundary client:load>

@@ -1,4 +1,5 @@
 ---
+import NotebookMargin from '../../components/NotebookMargin.astro';
 import PlateHeader from '../../components/PlateHeader.astro';
 import RehearsalRoom from '../../components/rehearsal/RehearsalRoom';
 import ErrorBoundary from '../../components/shared/ErrorBoundary';
@@ -23,15 +24,17 @@ const noScript = [
   ]}
   noScriptContext={noScript}
 >
-  <div class="relative space-y-10 px-4 pb-16 pt-4 sm:pt-6">
+  <div class="shell relative space-y-10 pb-16 pt-4 sm:pt-6 plate-spread">
+    <NotebookMargin plate="interview" />
     <PlateHeader
-      tag="Plate IV · Prepare"
-      roman="IV"
+      plate="interview"
+      guideTool="rehearsal"
+      notebook
       title="The Rehearsal Room"
       description="One question at a time, out loud or in writing. Listen back, see the counts, and try another take if you want."
-      accent="love"
-    />
-    <GuideCoach client:load tool="rehearsal" />
+    >
+      <GuideCoach client:load tool="rehearsal" slot="guide" />
+    </PlateHeader>
     {/* Room held for the tool, so the footer does not jump when it loads. */}
     <section class="mx-auto min-h-[70svh] w-full max-w-6xl">
       <ErrorBoundary client:load>

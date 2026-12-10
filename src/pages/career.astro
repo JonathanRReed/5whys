@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import NotebookMargin from '../components/NotebookMargin.astro';
 import PlateHeader from '../components/PlateHeader.astro';
 import Career5Whys from '../components/Career5Whys';
 import ErrorBoundary from '../components/shared/ErrorBoundary';
@@ -76,15 +77,17 @@ const careerNoScriptContext = [
   structuredData={careerSchemas}
   noScriptContext={careerNoScriptContext}
 >
-  <div class="relative overflow-hidden px-4 pb-16 pt-4 sm:pt-6">
+  <div class="shell relative pb-16 pt-4 sm:pt-6 plate-spread">
+    <NotebookMargin plate="five-whys" />
     <PlateHeader
-      tag="Plate I · Reflect"
-      roman="I"
+      plate="five-whys"
+      guideTool="career"
+      notebook
       title="The Five Whys"
       description="Ask why five times until your answer stops changing. You end up with the real reason behind your first answer, in your own words, plus one way to test it."
-      accent="foam"
-    />
-    <GuideCoach client:load tool="career" />
+    >
+      <GuideCoach client:load tool="career" slot="guide" />
+    </PlateHeader>
     <section id="why-flow" class="mx-auto w-full max-w-6xl">
       <ErrorBoundary client:load>
         <Career5Whys client:load showHeader={false} showFooter={false} className="pb-8" />

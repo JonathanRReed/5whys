@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import NotebookMargin from '../../components/NotebookMargin.astro';
 import PlateHeader from '../../components/PlateHeader.astro';
 import InterviewGlowUpAdvice from '../../components/interview-glow-up/InterviewGlowUpAdvice';
 import { siteConfig } from '../../config/site';
@@ -87,13 +88,13 @@ const glowUpSchemas = [
   ]}
   structuredData={glowUpSchemas}
 >
-  <div class="relative overflow-hidden px-4 pb-16 pt-4 sm:pt-6">
+  <div class="shell relative pb-16 pt-4 sm:pt-6 plate-spread">
+    <NotebookMargin plate="interview" />
     <PlateHeader
-      tag="Plate IV · Prepare"
-      roman="IV"
+      plate="interview"
+      notebook
       title="Interview Glow Up"
       description="Break down a job posting into the skills it tests, then write real stories from your own work for each one."
-      accent="love"
     />
     <section class="mx-auto w-full max-w-6xl">
       {/* Static prose: no directive, so Astro renders it at build time and the

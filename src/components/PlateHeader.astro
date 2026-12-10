@@ -1,54 +1,121 @@
 ---
+import type { GuideTool } from '../lib/guide';
+import { GUIDE_STORAGE_KEY } from '../lib/guide';
+import { PATH_STORAGE_KEY, PATHS, stopPosition } from '../lib/path';
+import { type PlateAccent, type PlateId, plateById, plateTag } from '../lib/plates';
+
 /**
- * The header on a tool page. The homepage introduces the four tools as
- * numbered plates in a field guide; this carries that designation onto the
- * plate itself, so arriving from a direct link still says which instrument
- * this is and what it is for.
+ * The header on a tool page. The homepage introduces the tools as numbered
+ * plates in a field guide; this carries that designation onto the plate itself,
+ * so arriving from a direct link still says which instrument this is and what
+ * it is for.
  *
  * Deliberately compact: these are working surfaces, so the title states the
- * plate and gets out of the way rather than taking the homepage's full
- * cover-plate scale.
+ * plate and gets out of the way. A guide passed in the `guide` slot sits as a
+ * margin note beside the description, and as a small switch in the eyebrow row
+ * once the visitor has chosen.
  */
 interface Props {
-  /** Plate designation, e.g. "Plate II · Prove". Matches the homepage. */
-  tag: string;
-  roman: string;
+  /** A tool page: the numeral, designation and colour come from the plate. */
+  plate?: PlateId;
+  /** A studio page with no plate says what it is here instead. */
+  tag?: string;
+  accent?: PlateAccent;
   title: string;
   /** One line: what the visitor leaves with. */
   description: string;
-  accent?: 'foam' | 'gold' | 'iris' | 'love' | 'lichen' | 'madder';
+  /** The guide in the `guide` slot, so its state is known before first paint. */
+  guideTool?: GuideTool;
+  /** The page has a margin column, which takes the numeral on wide screens. */
+  notebook?: boolean;
 }
 
-const { tag, roman, title, description, accent = 'foam' } = Astro.props as Props;
+const {
+  plate: plateId,
+  tag,
+  accent,
+  title,
+  description,
+  guideTool,
+  notebook = false,
+} = Astro.props as Props;
+
+const plate = plateId ? plateById(plateId) : null;
+const ink = plate?.accent ?? accent ?? 'foam';
+const paths = guideTool
+  ? Object.values(PATHS)
+      .filter((path) => stopPosition(path, guideTool) !== null)
+      .map((path) => path.id)
+      .join(',')
+  : '';
 ---
 
 <header
-  class="mx-auto mb-10 w-full max-w-6xl"
-  style={`--plate-accent: var(--${accent});`}
+  class="mb-10 w-full"
+  style={`--plate-accent: var(--${ink});`}
   data-plate-header
+  data-guide-tool={guideTool}
+  data-guide-paths={guideTool ? paths : undefined}
+  data-guide-keys={guideTool ? `${GUIDE_STORAGE_KEY},${PATH_STORAGE_KEY}` : undefined}
 >
+  {guideTool && (
+    <script is:inline>
+      // Runs before this header is painted, so the guide's offer, switch and
+      // path line take the room they will keep and nothing below them moves.
+      // It only reads. GuideCoach makes the same choices once it has loaded.
+      (() => {
+        const head = document.currentScript.parentElement;
+        const params = new URLSearchParams(window.location.search);
+        const [guideKey, pathKey] = head.dataset.guideKeys.split(',');
+        const read = (key) => {
+          try {
+            return JSON.parse(window.localStorage.getItem(key) || 'null');
+          } catch {
+            return null;
+          }
+        };
+        const saved = read(guideKey)?.[head.dataset.guideTool];
+        const asked = params.get('guide') === '1';
+        if (saved?.finished === true && !(asked && saved.mode !== 'guided')) {
+          head.dataset.guideState = 'finished';
+        } else if (saved || asked) {
+          head.dataset.guideState = 'chosen';
+        }
+        const path = params.get('path') ?? read(pathKey)?.id;
+        if (head.dataset.guidePaths.split(',').includes(path)) head.dataset.guidePath = '';
+        // A press on the offer before the guide has loaded is kept for it.
+        head.addEventListener('click', (event) => {
+          const choice = event.target.closest('[data-guide-choice]');
+          if (choice) head.dataset.guideQueued = choice.dataset.guideChoice;
+        });
+      })();
+    </script>
+  )}
   <div class="rule-brass" aria-hidden="true"></div>
-  <div class="flex items-start justify-between gap-6 pt-4">
-    <div class="max-w-2xl space-y-3">
-      <div class="flex items-center gap-3">
-        <span class="h-px w-8" style="background:hsl(var(--plate-accent))" aria-hidden="true"></span>
-        <span class="eyebrow" style="color:hsl(var(--plate-accent))">{tag}</span>
-      </div>
-      <h1
-        class="text-balance text-3xl font-semibold leading-[1.06] tracking-[-0.02em] text-foreground sm:text-4xl"
-      >
-        {title}
-      </h1>
-      <p class="text-pretty text-base leading-relaxed text-muted-foreground">
-        {description}
-      </p>
+  <div class:list={['plate-head', plate && 'plate-head-numbered', notebook && 'plate-head-notebook']}>
+    <div class="flex items-center gap-3 [grid-area:eyebrow]">
+      <span class="h-px w-8 shrink-0 bg-[hsl(var(--plate-accent))]" aria-hidden="true"></span>
+      <span class="eyebrow text-[hsl(var(--plate-accent))]">{plate ? plateTag(plate) : tag}</span>
     </div>
-    {/* Decorative: the numeral repeats the plate designation already in the
-        eyebrow, so it is hidden rather than read out twice. */}
-    <span
-      class="plate-numeral hidden select-none pt-1 text-[3.4rem] leading-none sm:block"
-      style="color:hsl(var(--plate-accent)/0.85)"
-      aria-hidden="true">{roman}</span
+    <h1
+      class="max-w-2xl text-balance text-3xl font-semibold leading-9 tracking-[-0.02em] text-foreground [grid-area:title] sm:text-4xl sm:leading-10"
     >
+      {title}
+    </h1>
+    <p class="max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground [grid-area:desc]">
+      {description}
+    </p>
+    {/* Decorative: the numeral repeats the designation already in the eyebrow,
+        so it is hidden rather than read out twice. */}
+    {plate && (
+      <span
+        class:list={[
+          'plate-numeral hidden select-none justify-self-end text-[3.4rem] leading-none text-[hsl(var(--plate-accent))] [grid-area:numeral] md:block',
+          notebook && 'lg:hidden',
+        ]}
+        aria-hidden="true">{plate.numeral}</span
+      >
+    )}
+    <slot name="guide" />
   </div>
 </header>
