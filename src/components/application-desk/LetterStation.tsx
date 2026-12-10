@@ -17,7 +17,11 @@ import {
 import { loadFeature, runFeature } from '../../lib/lazy-feature';
 import type { AiResult } from '../../lib/local-ai';
 import { isNonAnswer, MIN_ANSWER_WORDS } from '../../lib/non-answer';
-import { requirementsFromBullets, summarizeCoverage } from '../../lib/posting';
+import {
+  findRequirementEvidence,
+  requirementsFromBullets,
+  summarizeCoverage,
+} from '../../lib/posting';
 import { cn, focusWhenReady } from '../../lib/utils';
 import { sourceLabel } from '../shared/AiText';
 import WordHelp from '../shared/WordHelp';
@@ -86,9 +90,14 @@ export default function LetterStation({ desk }: { desk: DeskState }) {
     if (!resumeText.trim()) return map;
     const coverage = summarizeCoverage(requirements, resumeText);
     for (const row of coverage.rows) {
-      const line = row.excerpts.find((e) => e.kind === 'experience' && !e.listedOnly);
-      if (line && (row.state === 'evidence' || row.state === 'partial'))
-        map.set(row.requirement.id, line.text);
+      if (row.state !== 'evidence') continue;
+      const line = row.excerpts.find(
+        (e) =>
+          e.kind === 'experience' &&
+          !e.listedOnly &&
+          findRequirementEvidence(row.requirement.text, e.text).state === 'evidence'
+      );
+      if (line) map.set(row.requirement.id, line.text);
     }
     return map;
   }, [requirements, resumeText]);

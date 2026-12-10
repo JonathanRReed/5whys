@@ -80,9 +80,7 @@ function Evidence({ row }: { row: CoverageRow }) {
           <p>Not shown yet: {parts.notShown.join('; ')}.</p>
         </>
       )}
-      {row.state === 'none' && (
-        <p>{searchedFor(row) ?? 'Nothing in your resume mentions this yet.'}</p>
-      )}
+      {row.state === 'none' && <p>{searchedFor(row) ?? 'Your resume does not show this yet.'}</p>}
       {row.note && <p>{row.note}</p>}
       {row.nearMisses.map((miss) => (
         <div key={miss.start} className="space-y-0.5">

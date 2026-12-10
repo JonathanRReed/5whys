@@ -59,14 +59,14 @@ const DESK_CLUB =
 const DESK_DRAWER =
   'Balanced my register drawer at close at Valley Fresh Market and answered customer questions at the front registers';
 const EXCEL = 'Experience with Microsoft Excel';
+const PYTHON_OR_R = 'Python or R for data analysis';
 
 const openAt = (path: string) => window.history.replaceState(null, '', path);
 
 function seedMarcus(desk: unknown) {
-  const requirements = [EXCEL, 'Strong attention to detail'].reduce<PostingRequirement[]>(
-    (list, line) => addRequirement(list, line),
-    []
-  );
+  const requirements = [EXCEL, PYTHON_OR_R, 'Strong attention to detail'].reduce<
+    PostingRequirement[]
+  >((list, line) => addRequirement(list, line), []);
   const glow = createRole(createDefaultData(), {
     jobTitle: 'Operations Intern',
     company: 'Coastline Supply Co.',
@@ -345,6 +345,13 @@ describe('I 1, I 2, C 2: the Resume station on the desk', () => {
     expect(
       screen.getByText(/Only 1 line names something this posting asks for\. Keep everything/)
     ).toBeVisible();
+  });
+
+  it('does not say an Excel bullet answers a Python or R requirement', async () => {
+    seedMarcus(deskWith([DESK_CLUB, 'Built a Python script to analyze survey data']));
+    openAt('/application/?id=a&station=resume');
+    render(<ApplicationDesk />);
+    expect(await screen.findAllByText(`Answers: ${PYTHON_OR_R}`)).toHaveLength(1);
   });
 
   it('says where each desk bullet goes, flags repeats, and resolves one in place', async () => {

@@ -84,6 +84,14 @@ test('a posting is pasted once and worked through the desk, and it survives a re
   await expect(match).not.toContainText('%');
   await expect(match.getByText('Your line:').first()).toBeVisible();
 
+  const languages = match
+    .getByRole('listitem')
+    .filter({ hasText: 'Python or R for data analysis' });
+  await expect(languages.getByText('Not shown yet', { exact: true })).toBeVisible();
+  await page.getByLabel('Paste resume text').fill('Built a Python script to analyze survey data');
+  await expect(languages.getByText('Shown', { exact: true })).toBeVisible();
+  await expect(languages.getByText(/Built a Python script to analyze survey data/)).toBeVisible();
+
   const origin = new URL(page.url()).origin;
   expect(requests.every((url) => new URL(url).origin === origin)).toBe(true);
 });

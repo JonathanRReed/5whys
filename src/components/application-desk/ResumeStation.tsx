@@ -4,7 +4,7 @@ import { readResumeRewrites, readResumeText } from '../../lib/career-bridge';
 import { deskRequirements } from '../../lib/desk-checks';
 import { slugFileName } from '../../lib/file-slug';
 import { loadFeature, reportFeatureFailure } from '../../lib/lazy-feature';
-import { extractRequirementTerms, findTermMatches } from '../../lib/posting';
+import { analyzeRequirement, matchRequirementEvidence } from '../../lib/posting';
 import type { ResumeDoc, ResumeLine } from '../../lib/resume-doc';
 import { listedLineIds } from '../../lib/resume-doc/editor-text';
 import { copyLines, rewrittenLines, toPrintModel } from '../../lib/resume-doc/export';
@@ -245,10 +245,10 @@ export default function ResumeStation({ desk }: { desk: DeskState }) {
     [role?.bullets]
   );
   const answers = React.useMemo(() => {
-    const terms = confirmed.map((r) => ({ text: r.text, terms: extractRequirementTerms(r.text) }));
+    const asks = confirmed.map((r) => ({ text: r.text, analysis: analyzeRequirement(r.text) }));
     return (text: string) =>
-      terms
-        .filter((entry) => findTermMatches(entry.terms, text).length > 0)
+      asks
+        .filter(({ analysis }) => matchRequirementEvidence(analysis, text).state === 'evidence')
         .map((entry) => entry.text);
   }, [confirmed]);
 

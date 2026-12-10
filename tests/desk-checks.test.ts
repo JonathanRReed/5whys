@@ -47,6 +47,16 @@ it('computes each check from the letter and the confirmed requirements', () => {
   expect(byId['ends-with-ask'].passed).toBe(true);
 });
 
+it('only counts a mention of Python or R for the programming requirement', () => {
+  const requirements = addRequirement([], 'Python or R for data analysis');
+  const check = (whyYou: string) =>
+    runSendChecks({ letter: letter({ whyYou }), title: '', company: '', requirements }).find(
+      (item) => item.id === 'posting-words'
+    )?.passed;
+  expect(check('I used Excel to analyze survey data.')).toBe(false);
+  expect(check('I used Python to analyze survey data.')).toBe(true);
+});
+
 it('assembles the full letter with a greeting and a sign-off', async () => {
   const { fullLetter, greeting } = await import('../src/lib/desk-checks');
   expect(greeting('')).toBe('Dear Hiring Team,');
