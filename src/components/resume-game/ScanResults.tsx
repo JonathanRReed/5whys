@@ -16,6 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 
 type Props = {
   bullets?: BulletRecord[];
+  scanNumber?: number;
   resumeText: string;
   signalReport: SignalReport;
   resumeOutOfDate: boolean;
@@ -53,6 +54,7 @@ function renderToken(token: HighlightToken, index: number) {
 
 export default function ScanResults({
   bullets = [],
+  scanNumber = 0,
   resumeText,
   signalReport,
   resumeOutOfDate,
@@ -90,7 +92,14 @@ export default function ScanResults({
     <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">Your text, marked</CardTitle>
+          <CardTitle className="text-xl">
+            <span
+              key={scanNumber}
+              className={scanNumber ? 'motion-safe:animate-fade-in' : undefined}
+            >
+              Your text, marked
+            </span>
+          </CardTitle>
           {resumeOutOfDate && (
             <p className="text-xs text-gold">
               Resume updated. Rerun the analysis to refresh metrics.

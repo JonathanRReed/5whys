@@ -43,6 +43,8 @@ it('keeps the previous resume on import failure and provides a persistent error'
   });
   await expect(screen.findByRole('alert')).resolves.toHaveTextContent('no selectable text');
   expect(screen.getByLabelText('Paste resume text')).toHaveValue('Keep this resume');
+  fireEvent.click(screen.getByRole('button', { name: 'Paste resume text' }));
+  expect(screen.getByLabelText('Paste resume text')).toHaveFocus();
 });
 
 it.each(['resolve', 'reject'])(
@@ -65,9 +67,9 @@ it.each(['resolve', 'reject'])(
     const clear = screen.getByRole('button', { name: 'Clear' });
     expect(clear).toBeEnabled();
     fireEvent.click(clear);
-    expect(screen.getByText('Reading file...')).toBeInTheDocument();
+    expect(screen.getByText('Reading resume.pdf')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Clear resume and scores?' }));
-    expect(screen.queryByText('Reading file...')).toBeNull();
+    expect(screen.queryByText('Reading resume.pdf')).toBeNull();
     await act(async () => {
       if (outcome === 'resolve') finish('Older uploaded text');
       else fail(new Error('Older upload failed'));
@@ -98,4 +100,43 @@ it('keeps a size-limit rejection final instead of trying the plain reader', asyn
   );
   expect(extract).not.toHaveBeenCalled();
   expect(screen.getByLabelText('Paste resume text')).toHaveValue('');
+});
+
+it('names and cancels a held import without changing the last resume', async () => {
+  const previous = 'Keep the previous answer';
+  extract.mockReturnValue(new Promise(() => {}));
+  render(<ResumeGame />);
+  const paste = screen.getByLabelText('Paste resume text');
+  fireEvent.change(paste, { target: { value: previous } });
+  fireEvent.change(screen.getByLabelText(/Upload resume file/), {
+    target: { files: [new File(['new'], 'student-resume.txt')] },
+  });
+  expect(screen.getByText('Reading student-resume.txt')).toBeVisible();
+  await waitFor(() => expect(extract).toHaveBeenCalledOnce());
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel import' }));
+  expect(extract.mock.calls[0][1]?.aborted).toBe(true);
+  expect(screen.getByText('Import cancelled.')).toBeVisible();
+  expect(paste).toHaveValue(previous);
+  expect(screen.getByRole('button', { name: 'Analyze resume' })).toBeEnabled();
+});
+
+it('ends a held extraction at the import deadline and leaves paste available', async () => {
+  const deadline = new AbortController();
+  const timer = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(deadline.signal);
+  try {
+    extract.mockReturnValue(new Promise(() => {}));
+    render(<ResumeGame />);
+    const paste = screen.getByLabelText('Paste resume text');
+    fireEvent.change(paste, { target: { value: 'Built a student website.' } });
+    fireEvent.change(screen.getByLabelText(/Upload resume file/), {
+      target: { files: [new File(['new'], 'resume.txt')] },
+    });
+    await waitFor(() => expect(extract).toHaveBeenCalledOnce());
+    await act(async () => deadline.abort(new DOMException('Timed out', 'TimeoutError')));
+    expect(screen.getByRole('alert')).toHaveTextContent('Reading the file took too long.');
+    expect(screen.queryByRole('button', { name: 'Cancel import' })).toBeNull();
+    expect(paste).toHaveValue('Built a student website.');
+  } finally {
+    timer.mockRestore();
+  }
 });

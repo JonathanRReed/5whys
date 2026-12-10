@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { abortable } from '../../lib/abortable';
 import { remapLinkedDesks } from '../../lib/application-desk';
 import { updateApplication } from '../../lib/applications';
 import { keepDeskDraft, readDeskDraft } from '../../lib/desk-drafts';
@@ -19,9 +20,9 @@ import {
   findVaguePhrases,
   hiringCondition,
   isSourceSpan,
+  type ParsedPosting,
   type PostingRequirement,
   type PostingSection,
-  parsePosting,
   redecodeRequirements,
   requirementsFromBullets,
   restoreRequirement,
@@ -31,7 +32,6 @@ import {
 } from '../../lib/posting';
 import { POSTING_HANDOFF_KEY } from '../../lib/posting-handoff';
 import { cn } from '../../lib/utils';
-import { withViewTransition } from '../../lib/view-transition';
 import Announcer, { useAnnouncer } from '../shared/Announcer';
 import WordHelp from '../shared/WordHelp';
 import { Button } from '../ui/button';
@@ -130,6 +130,14 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
   const { application, role, changeGlow, changeApplications, changeDesks } = desk;
   const [draft, setDraft] = React.useState('');
   const [editing, setEditing] = React.useState(false);
+  const [decoding, setDecoding] = React.useState(false);
+  const [decodeError, setDecodeError] = React.useState(false);
+  const decodeRun = React.useRef<AbortController | null>(null);
+  const [parsedSource, setParsedSource] = React.useState<{
+    source: string;
+    result: ParsedPosting;
+  } | null>(null);
+  React.useEffect(() => () => decodeRun.current?.abort(), []);
   const [activeId, setActiveId] = React.useState<string | null>(null);
   const [own, setOwn] = React.useState('');
   const [announcement, announce] = useAnnouncer();
@@ -150,14 +158,26 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
     [role?.bullets]
   );
   const vague = React.useMemo(() => findVaguePhrases(sourceText), [sourceText]);
-  // Lines the sorter left out, minus headings and any the visitor has since added.
+  React.useEffect(() => {
+    if (!sourceText.trim() || parsedSource?.source === sourceText) return undefined;
+    let active = true;
+    void import('../../lib/posting/parse')
+      .then(({ parsePosting }) => {
+        if (active) setParsedSource({ source: sourceText, result: parsePosting(sourceText) });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [sourceText, parsedSource?.source]);
+  // Lines the sorter left out, minus headings and lines the visitor already added.
   const setAside = React.useMemo(() => {
-    if (!sourceText.trim()) return [];
+    if (parsedSource?.source !== sourceText) return [];
     const kept = new Set(requirements.map((r) => r.text.trim()));
-    return parsePosting(sourceText).setAside.filter(
+    return parsedSource.result.setAside.filter(
       (line) => line.reason !== 'heading' && line.text.trim() && !kept.has(line.text.trim())
     );
-  }, [sourceText, requirements]);
+  }, [sourceText, requirements, parsedSource]);
 
   // An edit not yet decoded stays with its application when the visitor
   // switches to another and comes back; otherwise the box shows the posting.
@@ -224,17 +244,25 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
     if (said && result.after) announce(`${said} ${countLine(result.after)}`);
   };
 
-  const decode = () => {
+  const decode = async () => {
     const text = draft.trim();
-    if (!text) return;
-    const parsed = parsePosting(text);
-    pendingFocus.current = 'desk-posting-heading';
-    const fields = {
-      rawJdText: text,
-      parsedJdText: parsed.text,
-      postingEngineVersion: POSTING_ENGINE_VERSION,
-    };
-    withViewTransition(() => {
+    if (!text || decodeRun.current) return;
+    const controller = new AbortController();
+    decodeRun.current = controller;
+    setDecoding(true);
+    setDecodeError(false);
+    try {
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
+      const { parsePosting } = await abortable(import('../../lib/posting/parse'), signal);
+      signal.throwIfAborted();
+      const parsed = parsePosting(text);
+      setParsedSource({ source: parsed.text, result: parsed });
+      pendingFocus.current = 'desk-posting-heading';
+      const fields = {
+        rawJdText: text,
+        parsedJdText: parsed.text,
+        postingEngineVersion: POSTING_ENGINE_VERSION,
+      };
       if (role) {
         // Decisions carry over from the requirements as saved now.
         const result: {
@@ -286,7 +314,14 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
         announce(`Posting decoded. ${countLine(parsed.requirements)}`);
       }
       setEditing(false);
-    });
+    } catch {
+      if (!controller.signal.aborted) setDecodeError(true);
+    } finally {
+      if (decodeRun.current === controller) {
+        decodeRun.current = null;
+        setDecoding(false);
+      }
+    }
   };
 
   if (showEditor) {
@@ -311,7 +346,10 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
           <Textarea
             id="desk-posting-text"
             value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(event) => {
+              decodeRun.current?.abort();
+              setDraft(event.target.value);
+            }}
             rows={14}
             placeholder="Paste the full posting here, headings and all."
             className="text-base"
@@ -321,12 +359,17 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
           <Button
             id="desk-decode"
             type="button"
-            onClick={decode}
-            disabled={!draft.trim()}
+            onClick={() => void decode()}
+            disabled={decoding || !draft.trim()}
             aria-describedby={draft.trim() ? undefined : 'desk-decode-needs'}
           >
-            Decode the posting
+            {decoding ? 'Decoding posting' : 'Decode the posting'}
           </Button>
+          {decodeError && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Could not decode the posting. Try again.
+            </p>
+          )}
           {!draft.trim() && (
             <Button
               type="button"
@@ -346,6 +389,7 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
               type="button"
               variant="outline"
               onClick={() => {
+                decodeRun.current?.abort();
                 pendingFocus.current = 'desk-posting-heading';
                 setEditing(false);
               }}

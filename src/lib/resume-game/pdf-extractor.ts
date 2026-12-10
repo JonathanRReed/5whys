@@ -1,10 +1,12 @@
 import type { TextItem } from 'pdfjs-dist/types/src/display/api';
-import { loadFeature } from '../lazy-feature';
+import { abortable } from '../abortable';
+import {
+  MAX_RESUME_PDF_PAGES,
+  MAX_RESUME_TEXT,
+  RESUME_IMPORT_MS,
+  ResumeLimitError,
+} from '../resume-doc/limits';
 import { createPdfDataFactory } from './pdf-data';
-
-const MAX_PAGES = 50;
-const MAX_TEXT_LENGTH = 200_000;
-const TIMEOUT_MS = 20_000;
 
 function pageText(items: Array<TextItem | { type: string }>): string {
   let text = '';
@@ -34,33 +36,42 @@ function pageText(items: Array<TextItem | { type: string }>): string {
     .trim();
 }
 
-export async function readPdfText(file: File): Promise<string> {
-  const pdfjs = await loadFeature(import('pdfjs-dist/legacy/build/pdf.mjs'));
+export async function readPdfText(
+  file: File,
+  signal = AbortSignal.timeout(RESUME_IMPORT_MS)
+): Promise<string> {
+  signal.throwIfAborted();
+  const pdfjs = await abortable(import('pdfjs-dist/legacy/build/pdf.mjs'), signal);
   if (typeof window !== 'undefined') {
     // Ship the worker with the site. Resume bytes never go to a CDN or server.
-    const worker = await loadFeature(import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'));
+    const worker = await abortable(
+      import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'),
+      signal
+    );
     pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
   }
   const { PdfDataFactory, getAssetError } = createPdfDataFactory();
+  const bytes = await abortable(file.arrayBuffer(), signal);
+  signal.throwIfAborted();
   const loading = pdfjs.getDocument({
-    data: new Uint8Array(await file.arrayBuffer()),
+    data: new Uint8Array(bytes),
     useSystemFonts: false,
     BinaryDataFactory: PdfDataFactory,
     useWorkerFetch: false,
     stopAtErrors: true,
   });
-  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const extract = async () => {
       const document = await loading.promise;
-      if (document.numPages > MAX_PAGES) {
-        throw new Error(
-          'This PDF has more than 50 pages. Upload only your resume pages or paste the text.'
+      if (document.numPages > MAX_RESUME_PDF_PAGES) {
+        throw new ResumeLimitError(
+          `This PDF has more than ${MAX_RESUME_PDF_PAGES} pages. Upload only your resume pages or paste the text.`
         );
       }
       const pages: string[] = [];
       let length = 0;
       for (let number = 1; number <= document.numPages; number += 1) {
+        signal.throwIfAborted();
         const page = await document.getPage(number);
         const content = await page.getTextContent();
         const assetError = getAssetError();
@@ -72,8 +83,8 @@ export async function readPdfText(file: File): Promise<string> {
         }
         const text = pageText(content.items);
         length += text.length;
-        if (length > MAX_TEXT_LENGTH) {
-          throw new Error(
+        if (length > MAX_RESUME_TEXT) {
+          throw new ResumeLimitError(
             'This PDF contains too much text. Upload only your resume pages or paste the text.'
           );
         }
@@ -88,21 +99,9 @@ export async function readPdfText(file: File): Promise<string> {
       }
       return text;
     };
-    return await Promise.race([
-      extract(),
-      new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(
-          () =>
-            reject(
-              new Error(
-                'Reading this PDF took too long. Try a smaller PDF, DOCX, or paste the text.'
-              )
-            ),
-          TIMEOUT_MS
-        );
-      }),
-    ]);
+    return await abortable(extract(), signal);
   } catch (error) {
+    signal.throwIfAborted();
     if (error instanceof Error && error.name === 'PasswordException') {
       throw new Error(
         'This PDF is password-protected. Save an unlocked copy or paste the resume text.'
@@ -114,7 +113,7 @@ export async function readPdfText(file: File): Promise<string> {
       { cause: error }
     );
   } finally {
-    if (timer) clearTimeout(timer);
-    await loading.destroy();
+    // PDF.js terminates its worker and rejects any pending page operation.
+    void loading.destroy().catch(() => {});
   }
 }

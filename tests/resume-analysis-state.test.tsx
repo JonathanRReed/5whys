@@ -14,19 +14,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function beginScan(text = oldText) {
+function scan(text = oldText) {
   fireEvent.change(screen.getByLabelText('Paste resume text'), { target: { value: text } });
   fireEvent.click(screen.getByRole('button', { name: 'Analyze resume' }));
 }
 
-function finishPendingScan() {
-  act(() => vi.advanceTimersByTime(1000));
-}
-
 it('preserves the rescan warning across reload without discarding saved bullets', () => {
   const view = render(<ResumeGame />);
-  beginScan();
-  finishPendingScan();
+  scan();
   fireEvent.change(screen.getByLabelText('Paste resume text'), { target: { value: newText } });
   view.unmount();
   render(<ResumeGame />);
@@ -37,53 +32,49 @@ it('preserves the rescan warning across reload without discarding saved bullets'
   expect(stored.bullets[0].original).toBe(oldText);
 });
 
-it('does not restore old analysis after Clear interrupts a scan', () => {
+it('clears a completed analysis', () => {
   render(<ResumeGame />);
-  beginScan();
+  scan();
   fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
   expect(screen.getByLabelText('Paste resume text')).toHaveValue(oldText);
   fireEvent.click(screen.getByRole('button', { name: 'Clear resume and scores?' }));
-  finishPendingScan();
 
   expect(screen.getByLabelText('Paste resume text')).toHaveValue('');
   expect(screen.queryByRole('heading', { name: 'Your text, marked' })).toBeNull();
   expect(JSON.parse(localStorage.getItem('resume-game-session-v2') ?? 'null').bullets).toEqual([]);
 });
 
-it('does not label older results current when text changes during a scan', () => {
+it('scores immediately and marks the result stale when the text changes', () => {
   render(<ResumeGame />);
-  beginScan();
+  scan();
+  expect(screen.getByText(/^Scored 1 line/)).toBeVisible();
   fireEvent.change(screen.getByLabelText('Paste resume text'), { target: { value: newText } });
-  finishPendingScan();
 
   expect(screen.getByLabelText('Paste resume text')).toHaveValue(newText);
-  expect(screen.queryByRole('heading', { name: 'Your text, marked' })).toBeNull();
+  expect(screen.getByText('Resume updated. Rerun the analysis to refresh metrics.')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Analyze resume' })).toBeEnabled();
   fireEvent.click(screen.getByRole('button', { name: 'Analyze resume' }));
-  finishPendingScan();
   expect(
     JSON.parse(localStorage.getItem('resume-game-session-v2') ?? 'null').bullets[0].original
   ).toBe(newText);
 });
 
-it('cancels pending analysis when a sample replaces the input', () => {
+it('marks the completed analysis stale when a sample replaces the input', () => {
   render(<ResumeGame />);
-  beginScan();
+  scan();
   // The box holds the visitor's own resume, so the sample asks first.
   fireEvent.click(screen.getByRole('button', { name: 'College student' }));
   fireEvent.click(
     screen.getByRole('button', { name: 'Replace your resume with the college student sample?' })
   );
-  finishPendingScan();
 
   expect(screen.getByLabelText('Paste resume text')).not.toHaveValue(oldText);
-  expect(screen.queryByRole('heading', { name: 'Your text, marked' })).toBeNull();
+  expect(screen.getByText('Resume updated. Rerun the analysis to refresh metrics.')).toBeVisible();
 });
 
 it('does not mark a completed current analysis stale after reload', () => {
   const view = render(<ResumeGame />);
-  beginScan();
-  finishPendingScan();
+  scan();
   view.unmount();
   render(<ResumeGame />);
 
@@ -93,8 +84,7 @@ it('does not mark a completed current analysis stale after reload', () => {
 
 it('keeps legacy results but asks for a rescan when their freshness is unknown', () => {
   const view = render(<ResumeGame />);
-  beginScan();
-  finishPendingScan();
+  scan();
   const legacy = JSON.parse(localStorage.getItem('resume-game-session-v2') ?? 'null');
   delete legacy.needsRescan;
   view.unmount();
@@ -125,8 +115,7 @@ it.each(['Escape', 'blur'])(
   'keeps resume and scores when Clear is interrupted by %s',
   (interruption) => {
     render(<ResumeGame />);
-    beginScan();
-    finishPendingScan();
+    scan();
     const storedBefore = localStorage.getItem('resume-game-session-v2');
     const clear = screen.getByRole('button', { name: 'Clear' });
     clear.focus();
@@ -148,8 +137,7 @@ it.each(['Escape', 'blur'])(
 
 it('can clear retained analysis after the resume text has been erased', () => {
   render(<ResumeGame />);
-  beginScan();
-  finishPendingScan();
+  scan();
   fireEvent.change(screen.getByLabelText('Paste resume text'), { target: { value: '' } });
   expect(screen.getByRole('heading', { name: 'Your text, marked' })).toBeVisible();
   expect(JSON.parse(localStorage.getItem('resume-game-session-v2') ?? 'null').bullets).toHaveLength(
@@ -161,7 +149,6 @@ it('can clear retained analysis after the resume text has been erased', () => {
   fireEvent.click(clear);
   expect(screen.getByRole('heading', { name: 'Your text, marked' })).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Clear resume and scores?' }));
-  finishPendingScan();
   expect(screen.queryByRole('heading', { name: 'Your text, marked' })).toBeNull();
   const stored = JSON.parse(localStorage.getItem('resume-game-session-v2') ?? 'null');
   expect(stored.bullets).toEqual([]);

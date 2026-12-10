@@ -19,6 +19,9 @@ describe('the home posting sample while the parser loads', () => {
   it('drops a decode whose sample changed before the parser arrived', async () => {
     render(<HomeSpecimen />);
     fireEvent.click(await screen.findByRole('button', { name: 'Decode this posting' }));
+    const busy = screen.getByRole('button', { name: 'Decoding posting' });
+    expect(busy).toBeDisabled();
+    fireEvent.click(busy);
     fireEvent.click(screen.getByRole('radio', { name: 'A coordinator role' }));
     await act(async () => {
       gate.release();
