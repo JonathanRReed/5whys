@@ -119,7 +119,7 @@ export default function BulletsStation({ desk }: { desk: DeskState }) {
       )}
 
       {asked && wantedCondition && (
-        <p className="rounded-xl border border-border/40 p-4 text-sm leading-relaxed" role="note">
+        <p className="rounded-xl border border-border p-4 text-sm leading-relaxed" role="note">
           <span className="text-foreground">"{asked.text}"</span>{' '}
           <span className="text-muted-foreground">
             is a condition of the job ({wantedCondition.label.toLowerCase()}), not something to
@@ -139,7 +139,7 @@ export default function BulletsStation({ desk }: { desk: DeskState }) {
               {step.key === 'experience' ? examples.experienceHelp : step.help}
             </p>
             {step.key === 'experience' && fromResume.length > 0 && (
-              <div className="space-y-2 rounded-xl border border-border/40 p-3">
+              <div className="space-y-2 rounded-xl border border-border p-3">
                 <label htmlFor="bullets-from-resume" className="block text-sm text-foreground">
                   Start from a line on your resume
                 </label>
@@ -147,7 +147,7 @@ export default function BulletsStation({ desk }: { desk: DeskState }) {
                   id="bullets-from-resume"
                   value={picked}
                   onChange={(event) => setPicked(event.target.value)}
-                  className="h-auto min-h-11 w-full max-w-full min-w-0 rounded-md border border-border/50 bg-transparent px-1.5 py-1 text-base text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-auto min-h-11 w-full max-w-full min-w-0 rounded-md border border-border bg-transparent px-1.5 py-1 text-base text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <option value="">Choose a line</option>
                   {fromResume.map((group) => (
@@ -277,6 +277,7 @@ export default function BulletsStation({ desk }: { desk: DeskState }) {
                     key={slot}
                     type="button"
                     size="sm"
+                    variant="outline"
                     disabled={!drafted}
                     onClick={() => putDraft(slot)}
                   >
@@ -372,7 +373,7 @@ export default function BulletsStation({ desk }: { desk: DeskState }) {
         </li>
       </ol>
 
-      <div className="space-y-2 border-t border-border/40 pt-5">
+      <div className="space-y-2 border-t border-border pt-5">
         <Button
           type="button"
           variant="outline"
