@@ -68,7 +68,8 @@ export default function ReflectionPanel({
   const ready = !draftEmpty && missingRatings.length === 0 && !practicing;
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2">
+      {/* One column beside the ratings, where half a column is too narrow to write in. */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
         {REFLECTION_FIELDS.map(({ key, label, placeholder, maxLength }) => (
           <div key={key} className="grid gap-2">
             <Label htmlFor={`reflection-${key}`}>{label}</Label>
@@ -81,7 +82,7 @@ export default function ReflectionPanel({
               aria-describedby={
                 reflection[key].length >= SHOW_COUNT_FROM ? `reflection-${key}-count` : undefined
               }
-              className="min-h-[72px] rounded-lg border-border/60 bg-card/40 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-foam"
+              className="min-h-[72px] rounded-lg border-border bg-card/40 font-display text-base text-foreground placeholder:font-sans placeholder:text-sm focus-visible:ring-2 focus-visible:ring-ring md:text-base"
             />
             {reflection[key].length >= SHOW_COUNT_FROM && (
               <p id={`reflection-${key}-count`} className="text-xs text-foreground">
@@ -101,13 +102,13 @@ export default function ReflectionPanel({
           data-guide="rep-save"
           disabled={draftEmpty}
           variant={ready ? 'default' : 'outline'}
-          className="min-h-11 disabled:cursor-not-allowed disabled:text-muted-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+          className="min-h-11 disabled:cursor-not-allowed disabled:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           {repSaveFailed ? 'Retry saving rep' : 'Save this rep'}
         </Button>
         <Button
           variant="outline"
-          className="min-h-11 border-border/60 text-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+          className="min-h-11 border-border text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           onClick={onResetReview}
         >
           Reset <span className="sr-only">this review</span>

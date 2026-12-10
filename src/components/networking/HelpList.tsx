@@ -22,7 +22,7 @@ export function HelpSection({
   );
 }
 
-export const HELP_ROWS = 'divide-y divide-border/40 border-y border-border/40';
+export const HELP_ROWS = 'divide-y divide-border border-y border-border';
 
 /** A line the visitor can copy. `name` finishes the button's "Copy ..." name. */
 export function CopyRow({
@@ -49,7 +49,7 @@ export function CopyRow({
         size="sm"
         variant="ghost"
         aria-label={copied ? `Copied ${name}` : `Copy ${name}`}
-        className="min-h-11 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-foam sm:min-h-9"
+        className="min-h-11 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9"
         onClick={onCopy}
       >
         {copied ? 'Copied' : 'Copy'}

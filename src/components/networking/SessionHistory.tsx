@@ -1,4 +1,6 @@
 import { completeRatings, computeNextStep } from '../../lib/networking-advice';
+import { QUIET_DELETE } from '../../lib/quiet-delete';
+import { cn } from '../../lib/utils';
 import type { NetworkingPracticeSession } from '../../utils/storage';
 import ConfirmButton from '../shared/ConfirmButton';
 import { Button } from '../ui/button';
@@ -50,25 +52,25 @@ export default function SessionHistory({
   isWrittenScenario = () => false,
 }: Props) {
   return (
-    <section className="w-full space-y-4 border-t border-border/40 pt-6">
+    <section className="w-full space-y-4 border-t border-border pt-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-2xl font-semibold text-foreground">Recent sessions</h2>
         <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-          <span>Stored locally in your browser</span>
+          <span>Saved in this browser</span>
           <Button
             type="button"
             variant="outline"
-            className="min-h-11 border-border/60 text-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2 sm:min-h-9"
+            className="min-h-11 border-border text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:min-h-9"
             onClick={onExport}
           >
-            Export sessions JSON
+            Download sessions
           </Button>
           {sessions.length > 0 && (
             <ConfirmButton
               tone="destructive"
               confirmLabel={`Clear all ${sessions.length === 1 ? '1 session' : `${sessions.length} sessions`}?`}
               onConfirm={onClearHistory}
-              className="border-transparent bg-transparent text-destructive hover:bg-destructive/10"
+              className={cn('min-h-11 sm:min-h-9', QUIET_DELETE)}
             >
               Clear history
             </ConfirmButton>
@@ -79,11 +81,10 @@ export default function SessionHistory({
       {sessions.length === 0 ? (
         <p className="max-w-prose text-sm text-muted-foreground">
           No saved sessions yet. Draft your intro, run a rep, and press{' '}
-          <strong className="font-semibold text-foreground">Save this rep</strong>. Each entry
-          stores the exact words you practiced, so you can watch the intro evolve.
+          <strong className="font-semibold text-foreground">Save this rep</strong>.
         </p>
       ) : (
-        <ul className="divide-y divide-border/40 border-y border-border/40">
+        <ul className="divide-y divide-border border-y border-border">
           {sessions.map((session) => {
             const draft = session.attempts?.[0]?.script ?? '';
             const reflectionEntries = REFLECTION_LABELS.map(({ key, label }) => ({
@@ -147,7 +148,7 @@ export default function SessionHistory({
                     aria-label={`Delete rep: ${session.scenarioTitle}, ${date}`}
                     confirmLabel="Delete rep?"
                     onConfirm={() => onRemoveSession(session.id)}
-                    className="border-border text-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+                    className={cn('min-h-11 sm:min-h-8', QUIET_DELETE)}
                   >
                     Delete
                   </ConfirmButton>

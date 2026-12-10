@@ -52,7 +52,7 @@ export default function RepFlow({ activeStep, written, lastRep, lastRepWritten }
               key={label}
               aria-current={isActive ? 'step' : undefined}
               className={`min-w-0 border-t-2 pt-2 text-sm transition-colors duration-200 ${
-                isActive ? 'border-iris' : isPast ? 'border-iris/40' : 'border-border/40'
+                isActive ? 'border-iris' : isPast ? 'border-iris/40' : 'border-border'
               }`}
             >
               <span className="flex items-baseline gap-2">
@@ -72,8 +72,8 @@ export default function RepFlow({ activeStep, written, lastRep, lastRepWritten }
         })}
       </ol>
       {lastRep && (lastFix || lastStep) && (
-        <div className="border-y border-border/40 py-3 text-sm" data-guide="last-rep">
-          <p className="eyebrow">Last rep: {lastRep.scenarioTitle}</p>
+        <div className="border-y border-border py-3 text-sm" data-guide="last-rep">
+          <p className="text-xs text-muted-foreground">Last rep: {lastRep.scenarioTitle}</p>
           {lastFix && (
             <p className="mt-2 text-foreground">
               <span className="font-medium">Your fix:</span>{' '}

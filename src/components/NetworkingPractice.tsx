@@ -46,22 +46,22 @@ function Disclosure({
   const [open, setOpen] = React.useState(defaultOpen);
   React.useEffect(() => setOpen(defaultOpen), [defaultOpen]);
   return (
-    <section className="border-t border-border/40">
+    <section className="border-t border-border">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls={id}
-        className="flex w-full items-center justify-between gap-4 rounded-lg py-4 text-left transition-colors hover:bg-overlay/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
+        className="flex w-full items-center justify-between gap-4 rounded-lg py-4 text-left transition-colors hover:bg-overlay/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span>
           <span className="block font-display text-xl font-semibold text-foreground">{title}</span>
-          <span className="block text-sm text-muted-foreground">{hint}</span>
+          <span className="block max-w-prose text-sm text-muted-foreground">{hint}</span>
         </span>
         <svg
           aria-hidden="true"
           className={cn(
-            'h-5 w-5 shrink-0 text-muted-foreground transition-transform',
+            'h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out motion-reduce:transition-none',
             open && 'rotate-180'
           )}
           fill="none"
@@ -123,7 +123,8 @@ export default function NetworkingPractice({
       <div className={innerClasses}>
         <NetworkingHeader showHeader={showHeader} />
 
-        <div aria-live="polite" aria-atomic="true">
+        {/* Out of the flow while empty, so it leaves no gap above the scenario. */}
+        <div aria-live="polite" aria-atomic="true" className="empty:absolute">
           {state.storageNotice ? (
             <div className="rounded-xl border border-border bg-overlay/40 px-4 py-3 text-sm text-foreground">
               {state.storageNotice}
@@ -244,7 +245,7 @@ export default function NetworkingPractice({
           />
         </Disclosure>
 
-        <section aria-labelledby="rate-rep-title" className="border-t border-border/40 pt-6">
+        <section aria-labelledby="rate-rep-title" className="border-t border-border pt-6">
           <h2 id="rate-rep-title" className="font-display text-2xl font-semibold text-foreground">
             Rate this rep
           </h2>

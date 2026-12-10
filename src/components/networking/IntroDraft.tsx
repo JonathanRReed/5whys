@@ -61,25 +61,11 @@ export default function IntroDraft({ draft, onDraftChange, written = false, refl
 
   return (
     <section aria-labelledby="intro-draft-title" className="min-w-0 space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <h2 id="intro-draft-title" className="font-display text-2xl font-semibold text-foreground">
-          Your intro, your words
-        </h2>
-        {draft.trim().length > 0 && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => handleCopy(draft, copyKey)}
-            className="min-h-11 text-xs focus-visible:ring-2 focus-visible:ring-foam sm:min-h-9"
-          >
-            {isCopied ? 'Copied' : 'Copy draft'}
-          </Button>
-        )}
-      </div>
+      <h2 id="intro-draft-title" className="font-display text-2xl font-semibold text-foreground">
+        Your intro, your words
+      </h2>
       <p className="max-w-prose text-sm text-muted-foreground">
-        The sample lines are scaffolding. This box is the practice. Write the intro you would
-        actually say, then run the timer and say it out loud.
+        Write the intro you would actually say, then run the timer and say it out loud.
       </p>
       <div className="grid gap-2">
         <Label htmlFor="intro-draft" className="sr-only">
@@ -93,15 +79,29 @@ export default function IntroDraft({ draft, onDraftChange, written = false, refl
           onPaste={onPaste}
           aria-describedby={showPasteCut ? 'intro-draft-cut' : undefined}
           placeholder="Opener, who you are, one honest value line, one question. Your words, not the samples."
-          className="min-h-56 rounded-lg border-border/60 bg-card/40 p-4 font-display text-lg leading-relaxed text-foreground placeholder:font-sans placeholder:text-sm focus-visible:ring-2 focus-visible:ring-foam md:text-xl"
+          className="min-h-56 rounded-lg border-border bg-card/40 p-4 font-display text-lg leading-relaxed text-foreground placeholder:font-sans placeholder:text-sm focus-visible:ring-2 focus-visible:ring-ring md:text-xl"
         />
-        <p className="tnum text-xs text-muted-foreground">
-          {words === 0
-            ? 'Nothing yet'
-            : written
-              ? `${describeShape(shape)}, ${words} ${words === 1 ? 'word' : 'words'} (${draft.length}/${DRAFT_MAX_LENGTH})`
-              : `${words} ${words === 1 ? 'word' : 'words'}, about ${spokenSeconds}s aloud (${draft.length}/${DRAFT_MAX_LENGTH})`}
-        </p>
+        {/* The row keeps its height, so nothing moves when the button arrives. */}
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 sm:min-h-9">
+          <p className="tnum text-xs text-muted-foreground">
+            {words === 0
+              ? 'Nothing yet'
+              : written
+                ? `${describeShape(shape)}, ${words} ${words === 1 ? 'word' : 'words'} (${draft.length}/${DRAFT_MAX_LENGTH})`
+                : `${words} ${words === 1 ? 'word' : 'words'}, about ${spokenSeconds}s aloud (${draft.length}/${DRAFT_MAX_LENGTH})`}
+          </p>
+          {draft.trim().length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => handleCopy(draft, copyKey)}
+              className="ml-auto min-h-11 sm:min-h-9"
+            >
+              {isCopied ? 'Copied' : 'Copy draft'}
+            </Button>
+          )}
+        </div>
         {showPasteCut && (
           <p id="intro-draft-cut" role="status" className="text-xs text-foreground">
             {pasteCut === 'full'
@@ -114,7 +114,7 @@ export default function IntroDraft({ draft, onDraftChange, written = false, refl
       </div>
       {reflection && reflectionOpen && (
         <div
-          className="space-y-2 border-y border-border/40 py-3 text-sm"
+          className="space-y-2 border-y border-border py-3 text-sm"
           data-guide="intro-reflection"
         >
           <p className="eyebrow">From your Five Whys</p>
@@ -143,8 +143,8 @@ export default function IntroDraft({ draft, onDraftChange, written = false, refl
         </div>
       )}
       <p className="max-w-prose text-xs text-muted-foreground">
-        Your draft saves as you type, and every rep you save keeps a copy, so the history shows how
-        the intro changes. If a line only works with someone else's achievements in it, cut it.
+        Your draft saves as you type, and each saved rep keeps a copy. If a line only works with
+        someone else's achievements in it, cut it.
       </p>
       <div aria-live="polite" className="sr-only" role="status">
         {copyFeedback ? (

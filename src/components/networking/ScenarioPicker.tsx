@@ -69,11 +69,11 @@ export default function ScenarioPicker({
           <SelectTrigger
             id="scenario"
             data-guide-scenario={picked ? 'picked' : undefined}
-            className="h-auto min-h-12 w-full min-w-0 max-w-full rounded-lg border-border/60 bg-card/40 py-3 text-left text-base whitespace-normal [&>span]:line-clamp-none [&>span]:whitespace-normal"
+            className="h-auto min-h-12 data-[size=default]:h-auto w-full min-w-0 max-w-full rounded-lg border-border bg-card/40 py-3 text-left text-base whitespace-normal [&>span]:line-clamp-none [&>span]:whitespace-normal"
           >
             <SelectValue placeholder="Pick a scenario" />
           </SelectTrigger>
-          <SelectContent className="border border-border/60 bg-popover">
+          <SelectContent className="border border-border bg-popover">
             {groups.map((group) => (
               <SelectGroup key={group.audience}>
                 <SelectLabel>{group.label}</SelectLabel>

@@ -40,7 +40,7 @@ export default function ScenarioEditor({ currentVersion, onFieldChange }: Props)
             aria-label={ariaLabel}
             value={currentVersion?.[field] ?? ''}
             onChange={(event) => onFieldChange(field, event.target.value)}
-            className="min-h-[140px] rounded-lg border-border/60 bg-card/40 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-foam"
+            className="min-h-[140px] rounded-lg border-border bg-card/40 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           />
           <p className="text-xs leading-relaxed text-muted-foreground">{helpText}</p>
         </div>
