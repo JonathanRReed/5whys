@@ -1,3 +1,4 @@
+import * as React from 'react';
 import type { BulletRecord } from '../../lib/resume-game';
 import { proofWords } from '../../lib/resume-game/marks';
 import PlainProofText from './PlainProofText';
@@ -24,20 +25,19 @@ export default function BeforeAfter({ bullets }: Props) {
   const unchangedCount = bullets.length - rewritten.length;
 
   return (
-    <section className="space-y-4 border-t border-border/40 pt-8">
+    <section className="space-y-4 border-t border-border pt-8">
       <div className="space-y-1">
-        <h2 className="text-xl font-semibold">Before and after</h2>
+        <h2 className="text-2xl font-semibold">Before and after</h2>
         <p className="text-sm text-muted-foreground">
-          Lines whose wording actually changed, with the real score difference.
+          Each line you rewrote, and how its score changed.
         </p>
       </div>
       {rewritten.length === 0 ? (
-        <p className="border-y border-border/40 py-6 text-sm text-muted-foreground">
-          No rewrites yet. Pick a line above and change one of its fields. Rewrites that change the
-          wording show up here.
+        <p className="border-y border-border py-6 text-sm text-muted-foreground">
+          No rewrites yet. Pick a line above and change one of its fields.
         </p>
       ) : (
-        <ul className="divide-y divide-border/40 border-y border-border/40">
+        <ul className="divide-y divide-border border-y border-border">
           {rewritten.map((bullet) => {
             const index = bullets.indexOf(bullet);
             const delta = bullet.improvedScore - bullet.baselineScore;
@@ -59,18 +59,25 @@ export default function BeforeAfter({ bullets }: Props) {
                       aria-hidden="true"
                       className="break-words font-display text-lg leading-relaxed text-foreground"
                     >
-                      {words.map((word) => {
+                      {words.map((word, place) => {
                         const key = word.id;
+                        const joins = words[place + 1]?.change === 'added';
                         if (word.change === 'cut') {
                           return (
-                            <del key={key} className="text-muted-foreground decoration-love">
-                              {word.text}{' '}
-                            </del>
+                            <React.Fragment key={key}>
+                              <del className="text-muted-foreground decoration-love">
+                                {word.text}
+                              </del>{' '}
+                            </React.Fragment>
                           );
                         }
                         return word.change === 'added' ? (
                           <ins key={key} className="italic no-underline">
-                            <span className="bg-gold/15">{word.text}</span>{' '}
+                            <span className="bg-gold/15">
+                              {word.text}
+                              {joins && ' '}
+                            </span>
+                            {!joins && ' '}
                           </ins>
                         ) : (
                           <span key={key}>{word.text} </span>
@@ -90,9 +97,8 @@ export default function BeforeAfter({ bullets }: Props) {
         </ul>
       )}
       {rewritten.length > 0 && unchangedCount > 0 && (
-        <p className="text-xs text-muted-foreground">
-          {unchangedCount} {unchangedCount === 1 ? 'line is' : 'lines are'} unchanged. Edit them in
-          the structured rewrite to see a comparison here.
+        <p className="text-[0.8125rem] text-muted-foreground">
+          {unchangedCount} {unchangedCount === 1 ? 'line is' : 'lines are'} unchanged.
         </p>
       )}
     </section>

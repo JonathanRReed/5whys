@@ -37,8 +37,12 @@ function Word({
           {word.text}
         </del>
       ) : word.change === 'added' ? (
-        <ins className="break-words pr-[0.28em] italic no-underline">
-          <span className="bg-gold/15">{word.text}</span>
+        <ins className="break-words italic no-underline">
+          {/* One wash across words written in together, not a box per word. */}
+          <span className={cn('bg-gold/15', next?.change === 'added' && 'pr-[0.28em]')}>
+            {word.text}
+          </span>
+          {next?.change !== 'added' && <span className="pr-[0.28em]" />}
         </ins>
       ) : (
         <span className="break-words pr-[0.28em]">{word.text}</span>
@@ -75,6 +79,13 @@ export default function ProofLine({ original, current, parts }: Props) {
     words?.some((word) => row.some((key) => word.parts.includes(key)))
   );
   const missing = KEYS.filter((key) => parts[key].points === 0);
+  // A word of the line being written is known by its place in that line, so
+  // typing it, or a strike appearing beside it, does not draw its bracket again.
+  let written = 0;
+  let struck = 0;
+  const keys = (words ?? []).map((word) =>
+    word.change === 'cut' ? `cut-${struck++}` : `word-${written++}`
+  );
 
   return (
     <section aria-label="How this line scores" className="space-y-4">
@@ -93,7 +104,7 @@ export default function ProofLine({ original, current, parts }: Props) {
       >
         {words?.map((word, index) => (
           <Word
-            key={word.id}
+            key={keys[index]}
             word={word}
             previous={words[index - 1]}
             next={words[index + 1]}
@@ -137,7 +148,7 @@ export default function ProofLine({ original, current, parts }: Props) {
                 </span>
               </p>
               {/* A full part shows as its bracket; the words are still read out. */}
-              <p className={full && words ? 'sr-only' : 'text-xs text-muted-foreground'}>
+              <p className={full && words ? 'sr-only' : 'text-[0.8125rem] text-muted-foreground'}>
                 {part.note}
               </p>
             </li>
