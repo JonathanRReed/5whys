@@ -137,12 +137,13 @@ export default function StoragePanel({ revision = 0 }: { revision?: number }) {
   return (
     <section aria-labelledby="storage-title" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="storage-title" className="text-xl font-semibold">
+        <h2 id="storage-title" className="text-lg font-semibold">
           What is stored on this device
         </h2>
         <button
           type="button"
           aria-expanded={open}
+          data-early="measure"
           onClick={() => setOpen((value) => !value)}
           className="min-h-11 rounded-lg border border-border px-4 text-sm transition-colors hover:bg-overlay/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
         >
@@ -150,9 +151,8 @@ export default function StoragePanel({ revision = 0 }: { revision?: number }) {
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* The basis sends the button to its own line before the words are squeezed. */}
-        <div className="min-w-0 max-w-[68ch] flex-1 basis-64 space-y-1 text-sm leading-relaxed text-muted-foreground">
+      <div className="space-y-3">
+        <div className="max-w-[68ch] space-y-1 text-sm leading-relaxed text-muted-foreground">
           <p>
             On a shared or lab computer, the next person can see what you wrote. Clear everything
             before you leave, or use a private window.
@@ -165,7 +165,7 @@ export default function StoragePanel({ revision = 0 }: { revision?: number }) {
         <ConfirmButton
           confirmLabel="Delete everything now"
           onConfirm={() => runFeature(clearAll)}
-          className="min-h-10 px-3 py-1.5 text-sm"
+          className="min-h-10"
         >
           Clear everything on this device
         </ConfirmButton>
@@ -211,7 +211,7 @@ export default function StoragePanel({ revision = 0 }: { revision?: number }) {
           )}
           {!measured && (
             <p role="status" className="text-sm text-muted-foreground">
-              Measuring.
+              Measuring…
             </p>
           )}
           {measured && haveResults && (
@@ -229,7 +229,11 @@ export default function StoragePanel({ revision = 0 }: { revision?: number }) {
                   ? 'Could not measure all stored work.'
                   : 'Could not measure stored work.'}
               </p>
-              <button type="button" className="underline" onClick={measure}>
+              <button
+                type="button"
+                className="min-h-10 rounded-lg border border-border px-3 font-medium transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
+                onClick={measure}
+              >
                 Retry
               </button>
             </div>

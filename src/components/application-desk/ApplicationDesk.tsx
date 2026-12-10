@@ -18,6 +18,7 @@ import {
 import { withRole } from '../../lib/career-bridge';
 import { fullLetter } from '../../lib/desk-checks';
 import { keepDeskDraft } from '../../lib/desk-drafts';
+import { replayEarlyInput } from '../../lib/early-input';
 import { createRole, switchRole, updateRole } from '../../lib/glowup-store';
 import { requirementsFromBullets } from '../../lib/posting';
 import { POSTING_HANDOFF_KEY } from '../../lib/posting-handoff';
@@ -27,28 +28,23 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import BulletsStation from './BulletsStation';
+import DeskPlaceholder from './DeskPlaceholder';
 import { roleFromPosting } from './decode';
 import { useDeskExamples } from './examples';
 import LetterStation from './LetterStation';
+import MarkSent from './MarkSent';
 import PostingIntake, { type NewApplication } from './PostingIntake';
 import PostingStation from './PostingStation';
 import QualificationsStation from './QualificationsStation';
 import ResumeStation from './ResumeStation';
-import SendStation, { MarkSent, sendState } from './SendStation';
+import SendStation from './SendStation';
 import { inSectionOrder } from './sections';
+import { sendState } from './send-state';
+import { STATION_STRIP, STATION_TAB, STATIONS } from './stations';
 import { QUIET_DISABLED } from './styles';
 import { type DeskLoss, useDesk } from './useDesk';
 
 type Station = DeskStation;
-
-const STATIONS: { id: Station; label: string }[] = [
-  { id: 'posting', label: 'Posting' },
-  { id: 'qualifications', label: 'Qualifications' },
-  { id: 'bullets', label: 'Bullets' },
-  { id: 'resume', label: 'Resume' },
-  { id: 'letter', label: 'Letter' },
-  { id: 'send', label: 'Before you send' },
-];
 
 const isStation = (value: string | null): value is Station => isDeskStation(value);
 
@@ -147,6 +143,9 @@ function LossNotice({ lost, onDismiss }: { lost: DeskLoss; onDismiss: () => void
   );
 }
 
+// A line of text a thumb can still hit.
+const ALSO_LINK = 'underline underline-offset-4 hover:text-foam max-sm:py-3';
+
 /**
  * The application desk: one posting, pasted once, worked through stations.
  * Stations are not a forced sequence. Each keeps its own state under the
@@ -194,6 +193,7 @@ export default function ApplicationDesk() {
     }
   };
   const examples = useDeskExamples();
+  React.useEffect(() => replayEarlyInput(), []);
   const [station, setStation] = React.useState<Station>('posting');
   // 'blank' is the New application button; 'waiting' starts from the posting
   // carried over from the homepage.
@@ -354,15 +354,15 @@ export default function ApplicationDesk() {
     focusWhenReady('desk-edit-open');
   };
 
-  if (!ready) {
-    return <p className="text-sm text-muted-foreground">Opening your desk.</p>;
-  }
-
   const lostNotice = desk.lost && <LossNotice lost={desk.lost} onDismiss={desk.dismissLost} />;
 
+  // Before storage is read, this is also what the server sends: the first
+  // visit's page, ready to read at first paint. A returning visitor sees the
+  // outline of their desk in its place (chosen before paint, in CSS).
   if (!application) {
     return (
       <div ref={rootRef} className="space-y-5">
+        {!ready && <DeskPlaceholder />}
         {lostNotice}
         {applications.applications.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -383,7 +383,9 @@ export default function ApplicationDesk() {
             </NativeSelect>
           </div>
         )}
-        <PostingIntake waiting={carried} examples={examples} onStart={create} />
+        <div className={ready ? undefined : 'desk-first'}>
+          <PostingIntake waiting={carried} examples={examples} onStart={create} />
+        </div>
       </div>
     );
   }
@@ -442,11 +444,7 @@ export default function ApplicationDesk() {
             </div>
             {!application.sentOn && days !== null && (
               <p className="text-sm text-muted-foreground">
-                {days < 0
-                  ? 'The deadline has passed'
-                  : days > 1
-                    ? `Due ${deadlineLabel(days)}`
-                    : deadlineLabel(days)}
+                {days < 0 ? 'The deadline has passed' : deadlineLabel(days)}
               </p>
             )}
           </div>
@@ -586,18 +584,29 @@ export default function ApplicationDesk() {
 
       {/* While a new application is being started, the open one steps aside. */}
       <Tabs value={station} onValueChange={chooseStation} className={adding ? 'hidden' : undefined}>
-        <TabsList className="w-full flex-wrap justify-start gap-1 bg-transparent p-0 group-data-[orientation=horizontal]/tabs:h-auto">
+        <TabsList
+          className={cn(
+            STATION_STRIP,
+            'bg-transparent p-0 group-data-[orientation=horizontal]/tabs:h-auto'
+          )}
+        >
           {STATIONS.map((item, index) => (
             <TabsTrigger
               key={item.id}
               value={item.id}
               data-guide={`station-${item.id}`}
-              className="h-auto min-h-10 max-w-full flex-none rounded-lg border border-transparent px-3 py-1.5 text-left text-muted-foreground data-[state=active]:border-lichen/60 data-[state=active]:bg-lichen/12 data-[state=active]:text-foreground"
+              className={cn(
+                STATION_TAB,
+                'data-[state=active]:border-lichen/60 data-[state=active]:bg-lichen/12 data-[state=active]:text-foreground'
+              )}
             >
               <span className="num-index mr-1.5 text-xs text-muted-foreground">{index + 1}</span>
               {item.label}
               {hasContent[item.id] && (
-                <span className="ml-1.5 h-1.5 w-1.5 rounded-full bg-lichen" aria-hidden="true" />
+                <span
+                  className="forced-fill absolute top-1.5 right-1 h-1.5 w-1.5 rounded-full bg-lichen"
+                  aria-hidden="true"
+                />
               )}
               {hasContent[item.id] && <span className="sr-only"> (started)</span>}
             </TabsTrigger>
@@ -635,13 +644,13 @@ export default function ApplicationDesk() {
       <nav
         aria-label="Other tools for this application"
         className={cn(
-          'flex flex-wrap gap-x-6 gap-y-2 border-t border-border pt-5 text-sm',
+          'flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border pt-5 text-sm max-sm:gap-y-0',
           adding && 'hidden'
         )}
       >
         <span className="text-muted-foreground">Also for this role:</span>
         <a
-          className="underline underline-offset-4 hover:text-foam"
+          className={ALSO_LINK}
           href={`/resume-game/?application=${encodeURIComponent(application.id)}`}
         >
           Check your resume
@@ -649,14 +658,14 @@ export default function ApplicationDesk() {
         {role ? (
           <>
             <a
-              className="underline underline-offset-4 hover:text-foam"
+              className={ALSO_LINK}
               href={withRole('/interview-glow-up/workspace/?tab=stories', role.id)}
               onClick={openOnThisRole}
             >
               Build interview stories
             </a>
             <a
-              className="underline underline-offset-4 hover:text-foam"
+              className={ALSO_LINK}
               href={withRole('/interview-glow-up/rehearse/', role.id)}
               onClick={openOnThisRole}
             >
@@ -680,10 +689,7 @@ export default function ApplicationDesk() {
             </button>
           </span>
         )}
-        <a
-          className="underline underline-offset-4 hover:text-foam"
-          href={`/pay/?id=${encodeURIComponent(application.id)}`}
-        >
+        <a className={ALSO_LINK} href={`/pay/?id=${encodeURIComponent(application.id)}`}>
           Weigh the pay
         </a>
       </nav>

@@ -169,7 +169,7 @@ export default function QualificationsStation({ desk }: { desk: DeskState }) {
           {coverage && found && <Evidence row={found} />}
         </div>
         <div className="min-w-0 space-y-2">
-          <fieldset className="m-0 min-w-0 border-0 p-0">
+          <fieldset className="min-w-0 border-0 p-0">
             <legend className="sr-only">Where you stand on: {requirement.text}</legend>
             <div className="flex flex-wrap gap-1.5">
               {STATUS.map((option) => (
@@ -189,7 +189,7 @@ export default function QualificationsStation({ desk }: { desk: DeskState }) {
                   />
                   <span
                     className={cn(
-                      'inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-sm text-muted-foreground transition-colors',
+                      'inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-sm text-muted-foreground transition-colors max-sm:min-h-11',
                       'peer-hover:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring',
                       'peer-checked:border-lichen peer-checked:bg-lichen/15 peer-checked:text-foreground'
                     )}
@@ -261,7 +261,7 @@ export default function QualificationsStation({ desk }: { desk: DeskState }) {
                   />
                   <span
                     className={cn(
-                      'inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-sm text-muted-foreground transition-colors',
+                      'inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-sm text-muted-foreground transition-colors max-sm:min-h-11',
                       'peer-hover:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring',
                       'peer-checked:border-lichen peer-checked:bg-lichen/15 peer-checked:text-foreground'
                     )}
@@ -291,7 +291,10 @@ export default function QualificationsStation({ desk }: { desk: DeskState }) {
           You do not need every qualification to apply. Mark each one honestly, then say how you
           will show it or how you could get it.
         </p>
-        <p className="text-sm font-medium text-foreground" data-testid="standing-line">
+        <p
+          className="max-w-[68ch] text-sm font-medium leading-relaxed text-foreground"
+          data-testid="standing-line"
+        >
           {describeStanding(where)}
         </p>
         {!coverage && (
@@ -361,34 +364,36 @@ export default function QualificationsStation({ desk }: { desk: DeskState }) {
         <ul className="divide-y divide-border">
           {desk.desk.actionPlan.map((item) => (
             <li key={item.id} className="flex items-start gap-3 py-3">
-              <input
-                type="checkbox"
-                checked={item.done}
-                aria-label={`Done: ${item.text}`}
-                onChange={(event) =>
-                  changeDesks((data) =>
-                    updateActionStep(data, appId, item.id, { done: event.target.checked })
-                  )
-                }
-                className="mt-1 h-4 w-4 accent-lichen"
-              />
-              <span
-                className={cn(
-                  'min-w-0 flex-1 text-sm',
-                  item.done && 'text-muted-foreground line-through'
-                )}
-              >
-                {item.text}
-                {item.due && (
-                  <span className="ml-2 text-xs text-muted-foreground">
-                    by {shortDate(item.due)}
-                  </span>
-                )}
-              </span>
+              <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={item.done}
+                  aria-label={`Done: ${item.text}`}
+                  onChange={(event) =>
+                    changeDesks((data) =>
+                      updateActionStep(data, appId, item.id, { done: event.target.checked })
+                    )
+                  }
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-lichen"
+                />
+                <span
+                  className={cn(
+                    'min-w-0 flex-1 text-sm',
+                    item.done && 'text-muted-foreground line-through'
+                  )}
+                >
+                  {item.text}
+                  {item.due && (
+                    <span className="ml-2 text-xs text-muted-foreground">
+                      by {shortDate(item.due)}
+                    </span>
+                  )}
+                </span>
+              </label>
               <ConfirmButton
                 confirmLabel="Remove this step and its date?"
                 onConfirm={() => changeDesks((data) => removeActionStep(data, appId, item.id))}
-                className="px-3 py-1.5 text-xs"
+                className="min-h-10"
               >
                 Remove<span className="sr-only"> step: {item.text}</span>
               </ConfirmButton>

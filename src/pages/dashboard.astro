@@ -2,6 +2,21 @@
 import PlateHeader from '../components/PlateHeader.astro';
 import Base from '../layouts/Base.astro';
 import CareerDashboard from '../components/CareerDashboard';
+import EarlyInput from '../components/dashboard/EarlyInput.astro';
+import { APPLICATIONS_KEY } from '../lib/applications';
+import { STUDIO_STORAGE_KEYS } from '../lib/studio-backup';
+
+// The stores that can put something on the dashboard. The rest are settings,
+// or work that only shows beside an application.
+const settingsOnly = new Set<string>([
+  APPLICATIONS_KEY,
+  'career-application-desk',
+  'career-tools-profile',
+  'career-tools-path',
+  'career-tools-guides',
+  'career-why-history-limit',
+]);
+const workKeys = STUDIO_STORAGE_KEYS.filter((key) => !settingsOnly.has(key));
 
 const noScriptContext = [
   "The dashboard needs JavaScript to read what you've saved in this browser across the tools and show it in one place: resume scores and skills, saved five whys reflections, interview stories, and networking practice rounds, along with a suggested next step. Nothing loads from a server and there's no account behind it.",
@@ -21,6 +36,31 @@ const noScriptContext = [
       description="Everything you've saved on this device across the tools, plus what to work on next. Nothing here comes from a server."
       accent="foam"
     />
-    <CareerDashboard client:load />
+    <div data-applications-key={APPLICATIONS_KEY} data-work-keys={workKeys.join(',')} data-touch>
+      <EarlyInput />
+      <script is:inline>
+        // Runs before the dashboard is painted. With work saved on this device,
+        // its outline shows instead of the first-visit page. It only reads.
+        (() => {
+          const wrapper = document.currentScript.parentElement;
+          try {
+            const applications = JSON.parse(
+              window.localStorage.getItem(wrapper.dataset.applicationsKey) || 'null'
+            );
+            if (
+              applications?.applications?.length ||
+              wrapper.dataset.workKeys
+                .split(',')
+                .some((key) => (window.localStorage.getItem(key) ?? '').length > 2)
+            ) {
+              wrapper.dataset.dash = 'work';
+            }
+          } catch {
+            // Blocked or unreadable storage: the first-visit page stays.
+          }
+        })();
+      </script>
+      <CareerDashboard client:load />
+    </div>
   </div>
 </Base>

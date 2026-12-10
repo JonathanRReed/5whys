@@ -1,4 +1,5 @@
 ---
+import EarlyInput from '../components/dashboard/EarlyInput.astro';
 import PayTool from '../components/pay/PayTool';
 import NotebookMargin from '../components/NotebookMargin.astro';
 import PlateHeader from '../components/PlateHeader.astro';
@@ -38,7 +39,8 @@ const noScript = [
     >
       <GuideCoach client:load tool="pay" slot="guide" />
     </PlateHeader>
-    <section class="mx-auto w-full max-w-6xl">
+    <section class="mx-auto w-full max-w-6xl" data-touch>
+      <EarlyInput />
       <ErrorBoundary client:load>
         <PayTool client:load />
       </ErrorBoundary>

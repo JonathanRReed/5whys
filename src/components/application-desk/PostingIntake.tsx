@@ -341,6 +341,7 @@ export default function PostingIntake({
           <Button
             type="button"
             variant="ghost"
+            data-early="name-the-job"
             className="h-auto min-h-10 whitespace-normal"
             onClick={() => {
               run.current?.abort();
@@ -401,6 +402,7 @@ export default function PostingIntake({
           type="button"
           variant="outline"
           data-guide="posting-sample"
+          data-early="sample"
           className="h-auto min-h-10 whitespace-normal"
           disabled={decoding}
           onClick={() => {

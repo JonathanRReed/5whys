@@ -21,6 +21,7 @@ import {
   wordsOf,
 } from '../../lib/resume-doc/tailor';
 import { cn } from '../../lib/utils';
+import NativeSelect from '../pay/NativeSelect';
 import { Button } from '../ui/button';
 import { QUIET_DISABLED } from './styles';
 import type { DeskState } from './useDesk';
@@ -568,7 +569,7 @@ export default function ResumeStation({ desk }: { desk: DeskState }) {
                         type="checkbox"
                         checked={on}
                         onChange={(event) => toggle(bullet.id, event.target.checked)}
-                        className="mt-1 h-4 w-4 accent-lichen"
+                        className="mt-0.5 h-6 w-6 shrink-0 accent-lichen"
                       />
                       <span className="min-w-0 space-y-1">
                         <span
@@ -657,14 +658,14 @@ export default function ResumeStation({ desk }: { desk: DeskState }) {
                             Which part of your resume is this from?
                             <span className="sr-only"> (for: {short(slot.text, 60)})</span>
                           </label>
-                          <select
+                          <NativeSelect
                             id={selectId}
                             value={selectValue}
                             onChange={(event) =>
                               event.target.value &&
                               place(slot.index, { bulletId: event.target.value })
                             }
-                            className="h-auto min-h-10 w-full max-w-full min-w-0 rounded-md border border-border bg-transparent px-1.5 py-1 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                            className="min-h-10"
                           >
                             {selectValue === '' && <option value="">Choose a place</option>}
                             {roles.map((r) => (
@@ -672,7 +673,7 @@ export default function ResumeStation({ desk }: { desk: DeskState }) {
                                 {short(r.label)}
                               </option>
                             ))}
-                          </select>
+                          </NativeSelect>
                         </div>
                       ) : null}
                       <p

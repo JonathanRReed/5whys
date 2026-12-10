@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sendBlocker } from '../src/components/application-desk/SendStation';
+import { sendBlocker } from '../src/components/application-desk/send-state';
 import {
   createEmptyDesk,
   deadlineInWords,

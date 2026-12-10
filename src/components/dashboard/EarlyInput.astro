@@ -1,0 +1,34 @@
+---
+/**
+ * These pages arrive drawn before their script does. React resets a field to
+ * its own value as it takes over, and a press before then reaches nothing, so
+ * both are noted here and handed back by `replayEarlyInput` once the tool is
+ * listening. Put it first inside the element that wraps the tool.
+ */
+---
+
+<script is:inline>
+  (() => {
+    const root = document.currentScript.parentElement;
+    const early = { typed: new Map(), pressed: null };
+    root.earlyInput = early;
+    const waiting = (element) => element.closest('astro-island')?.hasAttribute('ssr');
+    const note = (event) => {
+      const field = event.target;
+      const name = field.id ? 'id' : field.dataset.guide ? 'data-guide' : null;
+      if (name && field.type !== 'file' && waiting(field)) {
+        early.typed.set(`[${name}="${field.getAttribute(name)}"]`, field.value);
+      }
+    };
+    root.addEventListener('input', note, true);
+    root.addEventListener('change', note, true);
+    root.addEventListener(
+      'click',
+      (event) => {
+        const button = event.target.closest('button[data-early]');
+        if (button && waiting(button)) early.pressed = button.dataset.early;
+      },
+      true
+    );
+  })();
+</script>

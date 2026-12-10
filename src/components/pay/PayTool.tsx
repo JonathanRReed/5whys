@@ -34,6 +34,7 @@ import {
 } from '../../lib/applications';
 import { readPostingFor, readReflectionReason } from '../../lib/career-bridge';
 import { onDeviceCleared } from '../../lib/device-events';
+import { replayEarlyInput } from '../../lib/early-input';
 import {
   createPayLoaders,
   createTitleSearch,
@@ -51,6 +52,7 @@ import { type ParsedRate, parseAmount, parsePayRate } from '../../lib/pay-input'
 import { hasCents, money, moneyRange, NEEDS_MORE } from '../../lib/pay-money';
 import { AS_WRITTEN, rangeWorkingText } from '../../lib/pay-working';
 import { cn, focusWhenReady } from '../../lib/utils';
+import { QUIET_DISABLED } from '../application-desk/styles';
 import Announcer, { useSettledAnnouncement } from '../shared/Announcer';
 import WordHelp from '../shared/WordHelp';
 import { Button } from '../ui/button';
@@ -290,6 +292,7 @@ export default function PayTool() {
 
   const [applications, setApplications] = React.useState<TrackedApplication[]>([]);
   const [appId, setAppId] = React.useState('');
+  React.useEffect(() => replayEarlyInput(), []);
   const [desks, setDesks] = React.useState<ApplicationDeskData>(createDefaultDeskData);
   const [scratch, setScratch] = React.useState<OfferWorksheet>(() => createEmptyDesk().offer);
 
@@ -675,7 +678,8 @@ export default function PayTool() {
           {unsaved && (
             <p role="alert" className="rounded-lg bg-gold/12 px-3 py-2 text-sm text-foreground">
               This browser would not save your last change. It is still on this page, but it will be
-              gone when the page closes.
+              gone when the page closes. Free some space in the storage panel on the dashboard, or
+              copy your work out first.
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2">
@@ -746,10 +750,11 @@ export default function PayTool() {
                   className="text-base"
                 />
               </label>
-              <Button type="submit" disabled={!newTitle.trim()}>
+              <Button type="submit" disabled={!newTitle.trim()} className={QUIET_DISABLED}>
                 {pendingOfferId ? 'Retry saving worksheet' : 'Save offer'}
               </Button>
               <p className="text-xs text-muted-foreground sm:col-span-3">
+                {newTitle.trim() ? '' : 'Type the role to save it. '}
                 It is tracked like any application, so it also shows on the dashboard and the
                 Application Desk.
                 {!appId && scratch.basePay !== null ? ' What you typed below goes with it.' : ''}
@@ -882,7 +887,7 @@ export default function PayTool() {
                     type="checkbox"
                     checked={offer.received === true}
                     onChange={(event) => changeOffer({ received: event.target.checked })}
-                    className="h-4 w-4 accent-foam"
+                    className="h-5 w-5 shrink-0 accent-foam"
                   />
                   I have this offer and need to answer it
                 </label>
@@ -1077,7 +1082,8 @@ export default function PayTool() {
                 <tbody>
                   {compared.map(({ application, offer: row, figures, high }) => {
                     const sign = row.currency ?? '$';
-                    const per = periodPhrase(row);
+                    // A narrow column breaks after the amount, never inside "over 12 weeks".
+                    const per = periodPhrase(row).replaceAll(' ', '\u00a0');
                     return (
                       <tr key={application.id} className="border-b border-border align-top">
                         <th scope="row" className="py-2 pr-4 text-left font-normal text-foreground">
@@ -1097,7 +1103,7 @@ export default function PayTool() {
                           ) : null}
                         </td>
                         <td className="py-2 pr-4 font-mono tabular-nums">
-                          {moneyRange(figures.hourly, high?.hourly, 'an hour', sign, true)}
+                          {moneyRange(figures.hourly, high?.hourly, 'an\u00a0hour', sign, true)}
                         </td>
                         <td className="py-2 pr-4 font-mono tabular-nums">
                           {moneyRange(figures.annualBase, high?.annualBase, per, sign)}

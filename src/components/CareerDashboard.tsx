@@ -1,9 +1,11 @@
 import * as React from 'react';
 import { shortDate } from '../lib/applications';
 import { type CareerDashboardData, readCareerDashboard } from '../lib/career-bridge';
+import { replayEarlyInput } from '../lib/early-input';
 import { openRole } from '../lib/glowup-store';
 import { calendarDaysAgo } from '../lib/local-date';
 import { FOCUS_LABELS, STAGE_LABELS, stageAnswer } from '../lib/profile';
+import { cn } from '../lib/utils';
 import ApplicationsPanel, { NewApplicationForm } from './ApplicationsPanel';
 import BackupControls from './BackupControls';
 import PlateIndex from './dashboard/PlateIndex';
@@ -70,6 +72,8 @@ export default function CareerDashboard() {
     setImports((n) => n + 1);
   }, [refresh]);
 
+  React.useEffect(() => replayEarlyInput(), []);
+
   React.useEffect(() => {
     setData(readSafely());
     // Work is often done in another tab while this one stays open: read
@@ -88,27 +92,21 @@ export default function CareerDashboard() {
     };
   }, []);
 
-  if (data === undefined) {
+  // Before storage is read, this is also what the server sends: the first
+  // visit's page, ready to read at first paint. A returning visitor sees the
+  // outline of their dashboard in its place (chosen before paint, in CSS).
+  const loading = data === undefined;
+  if (loading || (data && !data.hasData)) {
     return (
-      // As tall as the page it becomes, so the footer does not jump when it loads.
-      <div className="mx-auto min-h-[100svh] w-full max-w-6xl space-y-8">
-        <div className="space-y-2">
-          <div className="h-8 w-48 animate-pulse rounded-lg bg-overlay/40" />
-          <div className="h-4 w-72 max-w-full animate-pulse rounded-lg bg-overlay/30" />
-        </div>
-        <div className="grid gap-x-12 lg:grid-cols-2">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div key={i} className="border-t border-border py-5">
-              <div className="h-14 animate-pulse rounded-md bg-overlay/30" />
-            </div>
-          ))}
-        </div>
-      </div>
+      <>
+        {loading && <Placeholder />}
+        <EmptyState
+          className={loading ? 'dash-first' : undefined}
+          onRestored={restored}
+          revision={revision}
+        />
+      </>
     );
-  }
-
-  if (data && !data.hasData) {
-    return <EmptyState onRestored={restored} revision={revision} />;
   }
 
   // Export, import and clear sit outside the summary's error boundary: if a
@@ -138,9 +136,55 @@ function Housekeeping({ onRestored, revision }: { onRestored: () => void; revisi
 
 const heading = 'text-lg font-semibold';
 
+/**
+ * The top of the summary in outline, while saved work is read. It stops at
+ * what fits a screen: everything below depends on how much is saved, and a
+ * block drawn there would only have to move.
+ */
+function Placeholder() {
+  const bar = 'block rounded-md bg-border/45';
+  return (
+    <div className="dash-returning mx-auto min-h-[100svh] w-full max-w-6xl space-y-8">
+      <p className="sr-only" role="status">
+        Reading your saved work.
+      </p>
+      {/* As tall as the heading beside the profile link, from a small screen up. */}
+      <p className="font-display text-2xl font-semibold tracking-tight sm:flex sm:min-h-11 sm:items-end">
+        Where things stand
+      </p>
+      <div className="animate-pulse space-y-8" aria-hidden="true">
+        <div className="space-y-3 rounded-xl border border-border p-5">
+          <span className={cn(bar, 'h-3 w-40')} />
+          <span className={cn(bar, 'h-5 w-3/4 max-w-sm')} />
+          <span className={cn(bar, 'h-10 w-24 rounded-lg max-sm:h-11')} />
+        </div>
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <span className={cn(bar, 'h-3 w-24')} />
+            <span className={cn(bar, 'h-6 w-56')} />
+          </div>
+          <div className="divide-y divide-border border-y border-border">
+            {[1, 2, 3].map((row) => (
+              <div key={row} className="space-y-3 py-4">
+                <span className={cn(bar, 'h-5 w-4/5 max-w-md')} />
+                <span className={cn(bar, 'h-4 w-1/2 max-w-xs')} />
+                <span className={cn(bar, 'h-10 w-3/4 max-w-sm')} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** A row of a hairline-divided list that is one link. */
 const row =
   'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 text-sm transition-colors hover:bg-overlay/30 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam';
+
+/** A stacked entry that is one link: the same hover and focus as `row`. */
+const entry =
+  'block space-y-1 py-3 transition-colors hover:bg-overlay/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foam';
 
 /** Everything the dashboard summarizes from saved work. */
 function Summary({ data, onChanged }: { data: CareerDashboardData; onChanged: () => void }) {
@@ -191,7 +235,8 @@ function Summary({ data, onChanged }: { data: CareerDashboardData; onChanged: ()
           <a
             href={data.leftOff.href}
             onClick={() => openRole(data.leftOff?.roleId)}
-            className="mt-3 inline-flex items-center gap-1 rounded-lg bg-foam px-4 py-2 text-sm font-semibold text-background transition-colors hover:bg-foam/90 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+            data-press
+            className="mt-3 inline-flex min-h-10 items-center rounded-lg bg-foam px-4 text-sm font-semibold text-background transition-colors hover:bg-foam/90 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
           >
             Pick it up
           </a>
@@ -229,7 +274,7 @@ function Summary({ data, onChanged }: { data: CareerDashboardData; onChanged: ()
               <ul className="divide-y divide-border border-y border-border">
                 {data.nextActions.map((action) => (
                   <li key={`${action.tool}-${action.text}`}>
-                    <a href={action.href} className="block space-y-1 py-3 hover:bg-overlay/30">
+                    <a href={action.href} className={entry}>
                       <span className="block text-xs text-muted-foreground">{action.tool}</span>
                       <span className="block text-sm leading-relaxed text-foreground">
                         {action.text}
@@ -253,7 +298,7 @@ function Summary({ data, onChanged }: { data: CareerDashboardData; onChanged: ()
                       // The interview tools open on the current role: make the one
                       // this row names current first.
                       onClick={() => openRole(rec.roleId)}
-                      className="block space-y-1 py-3 hover:bg-overlay/30"
+                      className={entry}
                     >
                       <span className="block text-xs text-muted-foreground">{rec.tool}</span>
                       <span className="block text-sm leading-relaxed text-foreground wrap-anywhere">
@@ -330,9 +375,17 @@ function Summary({ data, onChanged }: { data: CareerDashboardData; onChanged: ()
   );
 }
 
-function EmptyState({ onRestored, revision }: { onRestored: () => void; revision: number }) {
+function EmptyState({
+  className,
+  onRestored,
+  revision,
+}: {
+  className?: string;
+  onRestored: () => void;
+  revision: number;
+}) {
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-10">
+    <div className={cn('mx-auto w-full max-w-6xl space-y-10', className)}>
       <div className="max-w-2xl space-y-3">
         <h2
           id="dashboard-empty-heading"
@@ -347,6 +400,7 @@ function EmptyState({ onRestored, revision }: { onRestored: () => void; revision
         </p>
         <a
           href="/start/"
+          data-press
           className="inline-flex min-h-11 items-center rounded-lg bg-foam px-6 text-sm font-semibold text-background transition-colors hover:bg-foam/90 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
         >
           Get started

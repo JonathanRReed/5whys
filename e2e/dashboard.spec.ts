@@ -257,7 +257,7 @@ test('Storage shows completed measurements and retries an unavailable database',
   await expect(
     storage.getByRole('listitem').filter({ hasText: 'Original resume file' })
   ).toContainText('Unavailable');
-  await expect(storage.getByText('Measuring.')).toBeVisible();
+  await expect(storage.getByText('Measuring…')).toBeVisible();
 
   await page.evaluate(() => {
     sessionStorage.setItem('cache-released', '1');

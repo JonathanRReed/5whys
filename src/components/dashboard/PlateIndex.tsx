@@ -32,8 +32,9 @@ interface Specimen {
   notes?: React.ReactNode[];
 }
 
+// Cut at a word, and drop its punctuation so a full stop never meets the ellipsis.
 const clip = (text: string) =>
-  text.length > 180 ? `${text.slice(0, 180).replace(/\s+\S*$/, '')}...` : text;
+  text.length > 180 ? `${text.slice(0, 180).replace(/[\s.,;:]+\S*$/, '')}…` : text;
 
 function reflection(data: CareerDashboardData): Specimen | null {
   const why = data.reflection;

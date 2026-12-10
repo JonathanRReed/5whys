@@ -30,7 +30,6 @@ import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';
 import { useDeskExamples } from './examples';
 import LetterPreview from './LetterPreview';
-import { QUIET_DISABLED } from './styles';
 import type { DeskState } from './useDesk';
 
 const PARTS: { key: LetterPart; title: string; help: string; rows: number }[] = [
@@ -315,7 +314,7 @@ export default function LetterStation({ desk }: { desk: DeskState }) {
         <div className="flex flex-wrap items-end gap-2">
           <Button
             type="button"
-            className={QUIET_DISABLED}
+            variant="outline"
             onClick={() => {
               if (busy) return;
               void runFeature(derive, () => setBusy(false));
