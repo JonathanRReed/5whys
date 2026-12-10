@@ -38,11 +38,16 @@ test('a posting opens the desk: nothing is saved until Start, then the first lin
   for (const key of STORES) expect(await readStorage(page, key)).toBeNull();
 
   await page.getByLabel('Role', { exact: true }).fill('Programs intern');
+  const nextWeek = new Date();
+  nextWeek.setDate(nextWeek.getDate() + 7);
+  await page.getByLabel('Deadline (optional)').fill(nextWeek.toLocaleDateString('en-CA'));
   await page.getByRole('button', { name: 'Start this application' }).dblclick();
 
   const confirm = page.getByRole('button', { name: /^Confirm\s*:/ }).first();
   await expect(confirm).toBeFocused();
   await expect(confirm).toBeInViewport();
+  // The desk says when it is due, once.
+  await expect(page.getByText('Due in 7 days', { exact: true })).toBeVisible();
   const saved = JSON.parse((await readStorage(page, 'career-applications')) ?? 'null');
   // A double press starts one application.
   expect(saved.applications).toHaveLength(1);

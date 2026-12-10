@@ -442,11 +442,7 @@ export default function ApplicationDesk() {
             </div>
             {!application.sentOn && days !== null && (
               <p className="text-sm text-muted-foreground">
-                {days < 0
-                  ? 'The deadline has passed'
-                  : days > 1
-                    ? `Due ${deadlineLabel(days)}`
-                    : deadlineLabel(days)}
+                {days < 0 ? 'The deadline has passed' : deadlineLabel(days)}
               </p>
             )}
           </div>
