@@ -138,7 +138,9 @@ describe('Five Whys snapshots', () => {
     act(() => {
       window.dispatchEvent(new StorageEvent('storage', { key: HISTORY_KEY }));
     });
-    expect(await screen.findByRole('button', { name: /^Load snapshot: Topic 3/ })).toBeVisible();
+    const load = await screen.findByRole('button', { name: /^Load snapshot: Topic 3/ });
+    fireEvent.click(screen.getByText('Saved snapshots'));
+    expect(load).toBeVisible();
   });
 
   it('keeps the chosen real reason when a snapshot is loaded', async () => {
@@ -235,7 +237,8 @@ describe('Five Whys non-answers', () => {
       screen.getByText('Answer depth 1 first. This question is built from it.')
     ).toBeInTheDocument();
     expect(screen.getByText(NON_ANSWER_FOLLOW_UP)).toBeInTheDocument();
-    expect(screen.getByLabelText('Depth 2 response')).toBeDisabled();
+    // A locked depth is a line to read, not a box that refuses typing.
+    expect(screen.queryByLabelText('Depth 2 response')).toBeNull();
     expect(getAnswerNudge('nothing', '')).toBe(NON_ANSWER_FOLLOW_UP);
   });
 });

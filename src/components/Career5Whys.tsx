@@ -9,6 +9,7 @@ import HistoryPanel from './career-5whys/HistoryPanel';
 import {
   buildPrompts,
   type Career5WhysProps,
+  countSequential,
   createEmptySession,
   cryptoRandom,
   DEFAULT_HISTORY_LIMIT,
@@ -29,11 +30,12 @@ import {
   trackSamples,
   useStoredSession,
   useSynthesis,
+  WHY_COUNT,
   type WhySnapshot,
 } from './career-5whys/shared';
 import WhyForm from './career-5whys/WhyForm';
-import WhyStepper from './career-5whys/WhyStepper';
 import WhySummary from './career-5whys/WhySummary';
+import WhyTaproot from './career-5whys/WhyTaproot';
 
 export default function Career5Whys({
   showHeader = true,
@@ -85,16 +87,11 @@ export default function Career5Whys({
     };
   }, []);
   const historyIsFull = history.length >= historyLimit;
-  const {
-    surface,
-    root,
-    chain,
-    sequentialCount,
-    progressPercent,
-    isComplete,
-    whyStatement,
-    nextStep,
-  } = useSynthesis(session.responses, session.topic, lens, session.rootIndex);
+  const { surface, root, chain, sequentialCount, isComplete, whyStatement, nextStep } =
+    useSynthesis(session.responses, session.topic, lens, session.rootIndex);
+  // Depths answered by typing here. Only these draw their root: a reflection
+  // restored from storage or a snapshot is already grown.
+  const [grown, setGrown] = React.useState<ReadonlySet<number>>(() => new Set());
   const prompts = React.useMemo(
     () => buildPrompts(lens, session.topic, session.responses),
     [lens, session.topic, session.responses]
@@ -217,6 +214,14 @@ export default function Career5Whys({
   const handleResponseChange = (index: number, value: string) => {
     const nextResponses = session.responses.map((response, i) => (i === index ? value : response));
     updateSession({ responses: nextResponses });
+    const reached = countSequential(nextResponses);
+    if (reached > sequentialCount) {
+      setGrown((previous) => {
+        const next = new Set(previous);
+        for (let depth = sequentialCount; depth < reached; depth += 1) next.add(depth);
+        return next;
+      });
+    }
   };
 
   const handleSaveSnapshot = () => {
@@ -331,6 +336,7 @@ export default function Career5Whys({
       updatedAt: new Date().toISOString(),
     });
     setExampleOpen({});
+    setGrown(new Set());
     setStatus('Snapshot loaded into the editor.');
   };
 
@@ -343,7 +349,10 @@ export default function Career5Whys({
       ...(session.start ? { start: session.start } : {}),
     });
     setExampleOpen({});
+    setGrown(new Set());
     setStatus('Session cleared.');
+    // The reset button leaves with the work, so focus goes to where it starts.
+    focusWhenReady('career-topic');
   };
 
   // Changing the lens keeps what the visitor wrote; only the questions
@@ -376,26 +385,21 @@ export default function Career5Whys({
   return (
     <div className={cn('relative text-foreground', className)}>
       <div className={cn('mx-auto w-full max-w-6xl space-y-8 px-4 py-8', !showHeader && 'py-6')}>
-        <CareerHeader
-          showHeader={showHeader}
-          track={lens}
-          topic={session.topic}
-          sequentialCount={sequentialCount}
-          progressPercent={progressPercent}
-          onTrackChange={handleTrackChange}
-          onTopicChange={(topic) => updateSession({ topic })}
-          topicPlaceholder={samples.topicPlaceholder}
-        />
         <div aria-live="polite" aria-atomic="true" className="sr-only">
           {status ? status : ''}
         </div>
-        <div className="grid gap-8 lg:grid-cols-[320px_minmax(0,1fr)]">
-          {/* On phones the questions come first; the tracker and logic tree repeat
-              what the form already shows, so they only appear beside it on wide screens. */}
-          <div className="hidden space-y-6 lg:block">
-            <WhyStepper responses={session.responses} sequentialCount={sequentialCount} />
-          </div>
-          <div className="space-y-6">
+        {/* The root grows beside the questions on wide screens. On a phone it
+            appears once the chain is whole, between the answers and the summary. */}
+        <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(14rem,19rem)_minmax(0,1fr)]">
+          <div className="min-w-0 space-y-8 lg:col-start-2 lg:row-start-1">
+            <CareerHeader
+              showHeader={showHeader}
+              track={lens}
+              topic={session.topic}
+              onTrackChange={handleTrackChange}
+              onTopicChange={(topic) => updateSession({ topic })}
+              topicPlaceholder={samples.topicPlaceholder}
+            />
             <WhyForm
               responses={session.responses}
               sequentialCount={sequentialCount}
@@ -408,9 +412,25 @@ export default function Career5Whys({
                 setExampleOpen((prev) => ({ ...prev, [index]: !prev[index] }))
               }
             />
+          </div>
+          <div
+            className={cn(
+              'min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1',
+              !isComplete && 'hidden lg:block'
+            )}
+          >
+            <WhyTaproot
+              chain={chain}
+              sequentialCount={sequentialCount}
+              grown={grown}
+              why={outcome.statement?.trim() || root}
+              lit={grown.has(WHY_COUNT - 1)}
+              className="mx-auto max-w-sm lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto"
+            />
+          </div>
+          <div className="min-w-0 space-y-10 lg:col-start-2 lg:row-start-2">
             <WhySummary
               whyStatement={whyStatement}
-              chain={chain}
               isComplete={isComplete}
               sequentialCount={sequentialCount}
               nextStep={nextStep}
@@ -439,24 +459,24 @@ export default function Career5Whys({
                 snapshotError={historyError?.location === 'save' ? historyError.message : null}
               />
             </WhySummary>
-            <HistoryPanel
-              history={history}
-              historyLimit={historyLimit}
-              historyIsFull={historyIsFull}
-              historyError={historyError?.location === 'history' ? historyError.message : null}
-              hasWork={hasWork}
-              pendingLimit={pendingLimit}
-              onCancelLimit={() => setPendingLimit(null)}
-              onLimitChange={handleLimitChange}
-              onExportOpen={handleExport}
-              onExportHistory={handleExportHistory}
-              onClearHistory={handleClearHistory}
-              onRestoreSnapshot={handleRestoreSnapshot}
-              onExportSnapshot={handleExportSnapshot}
-              onDeleteSnapshot={handleDeleteSnapshot}
-            />
           </div>
         </div>
+        <HistoryPanel
+          history={history}
+          historyLimit={historyLimit}
+          historyIsFull={historyIsFull}
+          historyError={historyError?.location === 'history' ? historyError.message : null}
+          hasWork={hasWork}
+          pendingLimit={pendingLimit}
+          onCancelLimit={() => setPendingLimit(null)}
+          onLimitChange={handleLimitChange}
+          onExportOpen={handleExport}
+          onExportHistory={handleExportHistory}
+          onClearHistory={handleClearHistory}
+          onRestoreSnapshot={handleRestoreSnapshot}
+          onExportSnapshot={handleExportSnapshot}
+          onDeleteSnapshot={handleDeleteSnapshot}
+        />
         {showFooter && (
           <footer className="border-t border-border/50 pt-8 text-center text-sm text-muted-foreground">
             <p>Insight is cumulative. Revisit your entries whenever your path evolves.</p>

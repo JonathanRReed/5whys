@@ -302,3 +302,48 @@ describe('resetting a reflection clears what was built from it', () => {
     );
   });
 });
+
+describe('the root grows only for an answer typed here', () => {
+  const grownSegments = () => document.querySelectorAll('[data-grown]').length;
+
+  it('leaves a restored chain as it is, and draws each new answer once', () => {
+    localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({
+        track: 'career',
+        topic: 'Nursing',
+        responses: [FIVE[0], '', '', '', ''],
+        updatedAt: new Date().toISOString(),
+      })
+    );
+    render(<Career5Whys showHeader={false} showFooter={false} />);
+    expect(grownSegments()).toBe(0);
+    const second = () => screen.getByLabelText('Depth 2 response');
+    fireEvent.change(second(), { target: { value: FIVE[1] } });
+    expect(grownSegments()).toBe(1);
+    const drawn = document.querySelector('[data-grown]');
+    // Taking the answer back and writing it again keeps the same line, so
+    // nothing draws a second time.
+    fireEvent.change(second(), { target: { value: 'no' } });
+    fireEvent.change(second(), { target: { value: FIVE[1] } });
+    expect(grownSegments()).toBe(1);
+    expect(document.querySelector('[data-grown]')).toBe(drawn);
+  });
+
+  it('shows what was written under a depth that locked again, instead of hiding it', () => {
+    localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({
+        track: 'career',
+        topic: 'Nursing',
+        responses: FIVE,
+        updatedAt: new Date().toISOString(),
+      })
+    );
+    render(<Career5Whys showHeader={false} showFooter={false} />);
+    fireEvent.change(screen.getByLabelText('Depth 1 response'), { target: { value: '' } });
+    expect(screen.queryByLabelText('Depth 3 response')).toBeNull();
+    expect(screen.getByText(`Kept: ${FIVE[2]}`)).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(SESSION_KEY) ?? '{}').responses[2]).toBe(FIVE[2]);
+  });
+});

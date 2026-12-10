@@ -39,6 +39,9 @@ function panelProps(history: WhySnapshot[]) {
   };
 }
 
+/** The list sits behind its heading until the visitor opens it. */
+const openHistory = () => fireEvent.click(screen.getByText('Saved snapshots'));
+
 it('distinguishes actual visible records even when topics and saved minutes or timestamps match', () => {
   const history = [
     snapshot('private-one'),
@@ -47,6 +50,8 @@ it('distinguishes actual visible records even when topics and saved minutes or t
   ];
   const props = panelProps(history);
   render(<HistoryPanel {...props} />);
+  expect(screen.getByText(/Snapshot 1 of 3/)).not.toBeVisible();
+  openHistory();
 
   for (const action of ['Load', 'Export', 'Delete']) {
     const buttons = screen.getAllByRole('button', { name: new RegExp(`^${action} snapshot:`) });
@@ -89,6 +94,7 @@ it('keeps an armed target bound to its record when another visible snapshot is r
   const second = snapshot('private-two');
   const props = panelProps([first, second]);
   const { rerender } = render(<HistoryPanel {...props} />);
+  openHistory();
   fireEvent.click(screen.getByRole('button', { name: /^Delete snapshot: .*snapshot 2 of 2/ }));
   rerender(<HistoryPanel {...props} history={[second]} />);
   const target = screen.getByRole('button', {
@@ -99,4 +105,11 @@ it('keeps an armed target bound to its record when another visible snapshot is r
   expect(props.onDeleteSnapshot).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ id: 'private-two' })
   );
+});
+
+it('opens itself when there is a question or a failure to show', () => {
+  const props = panelProps([snapshot('private-one')]);
+  const { rerender } = render(<HistoryPanel {...props} />);
+  rerender(<HistoryPanel {...props} historyError="Could not save the snapshot history." />);
+  expect(screen.getByRole('alert')).toBeVisible();
 });

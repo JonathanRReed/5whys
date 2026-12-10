@@ -1,9 +1,13 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { computeSynthesis } from '../src/components/career-5whys/shared';
-import WhyStepper from '../src/components/career-5whys/WhyStepper';
+import WhyTaproot from '../src/components/career-5whys/WhyTaproot';
 
 afterEach(cleanup);
+
+const root = (chain: string[], sequentialCount: number) => (
+  <WhyTaproot chain={chain} sequentialCount={sequentialCount} grown={new Set()} why="" />
+);
 
 it.each([
   [0, ['Current step', 'Pending', 'Pending', 'Pending', 'Pending']],
@@ -13,7 +17,7 @@ it.each([
   const responses = Array.from({ length: 5 }, (_, index) =>
     index < sequentialCount ? `Answer ${index + 1}` : ''
   );
-  render(<WhyStepper responses={responses} sequentialCount={sequentialCount} />);
+  render(root(responses.slice(0, sequentialCount), sequentialCount));
 
   expect(screen.getAllByRole('img')).toHaveLength(5);
   statuses.forEach((status, index) => {
@@ -37,8 +41,8 @@ it.each([
     currentDepth: 2,
   },
 ])('keeps later answers pending for $name', ({ responses, currentDepth }) => {
-  const { sequentialCount } = computeSynthesis(responses, 'Teaching', 'career');
-  render(<WhyStepper responses={responses} sequentialCount={sequentialCount} />);
+  const { chain, sequentialCount } = computeSynthesis(responses, 'Teaching', 'career');
+  render(root(chain, sequentialCount));
 
   expect(screen.getByRole('img', { name: `Depth ${currentDepth}: Current step` })).toHaveAttribute(
     'aria-current',
@@ -46,4 +50,10 @@ it.each([
   );
   expect(screen.getByRole('img', { name: 'Depth 3: Pending' })).not.toHaveAttribute('aria-current');
   expect(screen.getAllByRole('img', { current: 'step' })).toHaveLength(1);
+});
+
+it('labels a node only with words the chain has accepted', () => {
+  render(root(['I like the lab days'], 1));
+  expect(screen.getByText('I like the lab days')).toBeInTheDocument();
+  expect(screen.queryByText('Your why')).toBeNull();
 });

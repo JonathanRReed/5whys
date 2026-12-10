@@ -22,8 +22,9 @@ test('a student completes five whys and leaves with a statement and a next step'
   await page.goto('/career/');
   await waitForHydration(page);
 
-  await expect(page.getByRole('button', { name: /Interest Path/ })).toHaveClass(
-    /border-primary\/80/
+  await expect(page.getByRole('button', { name: /Interest Path/ })).toHaveAttribute(
+    'aria-pressed',
+    'true'
   );
 
   await page.locator('#career-topic').fill('I want to work in biology');
@@ -57,6 +58,7 @@ test('a burst saves one snapshot and does not confirm a destructive action', asy
 
   await page.getByRole('button', { name: 'Save snapshot' }).dblclick();
   expect(JSON.parse((await readStorage(page, 'career-why-history')) ?? '[]')).toHaveLength(1);
+  await page.getByText('Saved snapshots').click();
   const clear = page.getByRole('button', { name: 'Clear history' });
   const armed = page.getByRole('button', { name: 'Delete the snapshot?' });
   await clear.dblclick();
@@ -95,6 +97,7 @@ test('reducing the snapshot limit and replacing an open draft both ask first', a
   await waitForHydration(page);
   const topic = page.locator('#career-topic');
   await topic.fill('An unfinished reflection');
+  await page.getByText('Saved snapshots').click();
   const select = page.locator('#history-limit');
   await select.click();
   await page.getByRole('option', { name: '6', exact: true }).click();
@@ -140,6 +143,7 @@ test('a snapshot write failure stays visible until a retry succeeds', async ({ p
   await page.clock.fastForward(4000);
   await expect(failure).toBeVisible();
   expect(await readStorage(page, 'career-why-history')).toBeNull();
+  await page.getByText('Saved snapshots').click();
   await page.locator('#history-limit').click();
   await page.getByRole('option', { name: '24', exact: true }).click();
   await expect(page.locator('#history-limit')).toHaveText('24');

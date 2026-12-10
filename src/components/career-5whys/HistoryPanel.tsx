@@ -1,6 +1,6 @@
+import * as React from 'react';
 import ConfirmButton from '../shared/ConfirmButton';
 import { Button } from '../ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { HISTORY_LIMIT_OPTIONS, lensConfig, lensOf, type WhySnapshot } from './shared';
 
@@ -50,38 +50,53 @@ export default function HistoryPanel({
   onExportSnapshot,
   onDeleteSnapshot,
 }: HistoryPanelProps) {
+  const [open, setOpen] = React.useState(false);
+  // A question or a failure is never left behind a closed heading.
+  const needsAttention = Boolean(historyError) || Boolean(pendingLimit);
+  React.useEffect(() => {
+    if (needsAttention) setOpen(true);
+  }, [needsAttention]);
+
   return (
-    <Card className="border-border/50 bg-card/86 text-foreground">
-      <CardHeader className="space-y-4">
-        <div className="space-y-2">
-          <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Snapshots</p>
-          <CardTitle className="text-xl">History dashboard</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Stored locally on this device. Up to {historyLimit} entries are kept. New saves will
-            replace the oldest entries automatically.
+    <details
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      className="group border-y border-border/60 text-foreground"
+    >
+      <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md py-3 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+        <h2 className="flex items-center gap-2 text-lg font-semibold">
+          <span
+            aria-hidden="true"
+            className="inline-block w-3 text-muted-foreground transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none"
+          >
+            ›
+          </span>
+          Saved snapshots
+        </h2>
+        <span className="num-index text-xs text-muted-foreground">
+          {history.length} of {historyLimit} kept
+        </span>
+      </summary>
+      <div className="space-y-4 pb-5">
+        <p className="max-w-[68ch] text-sm text-muted-foreground">
+          Stored locally on this device. Up to {historyLimit} entries are kept. New saves will
+          replace the oldest entries automatically.
+        </p>
+        {historyIsFull ? (
+          <p className="text-sm text-gold">
+            History is at capacity. Export or clear older snapshots to keep space free.
           </p>
-          {historyIsFull ? (
-            <p className="text-xs text-gold">
-              History is at capacity. Export or clear older snapshots to keep space free.
-            </p>
-          ) : null}
-        </div>
+        ) : null}
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <label
-              htmlFor="history-limit"
-              className="text-xs uppercase tracking-[0.3em] text-muted-foreground"
-            >
+            <label htmlFor="history-limit" className="eyebrow text-muted-foreground">
               History limit
             </label>
             <Select
               value={String(historyLimit)}
               onValueChange={(value) => onLimitChange(Number(value))}
             >
-              <SelectTrigger
-                id="history-limit"
-                className="h-10 w-24 border-border/60 bg-overlay/30"
-              >
+              <SelectTrigger id="history-limit" className="h-10 w-24 border-border bg-transparent">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="border border-border/60 bg-popover">
@@ -99,7 +114,7 @@ export default function HistoryPanel({
               variant="outline"
               onClick={onExportHistory}
               disabled={history.length === 0}
-              className="h-10 rounded-lg border border-border/50 bg-overlay/30 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+              className="h-10"
             >
               Export all snapshots
             </Button>
@@ -113,7 +128,8 @@ export default function HistoryPanel({
                 key={history.length}
                 confirmLabel={`Delete ${history.length === 1 ? 'the snapshot' : `all ${history.length} snapshots`}?`}
                 onConfirm={onClearHistory}
-                className="h-10"
+                // Its own line on a phone, so arming cannot move it out from under a thumb.
+                className="h-10 max-sm:w-full"
               >
                 Clear history
               </ConfirmButton>
@@ -144,36 +160,34 @@ export default function HistoryPanel({
             {historyError}
           </p>
         )}
-      </CardHeader>
-      <CardContent className="space-y-3">
         {history.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border/50 bg-overlay/10 p-5 text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Save a completed reflection to populate your personal archive. Snapshots stay on this
             browser only.
-          </div>
+          </p>
         ) : (
-          history.map((entry, index) => {
-            const position = `snapshot ${index + 1} of ${history.length}`;
-            const entryTitle = `${entry.topic || 'Untitled session'} (${formatSnapshotTime(entry.timestamp)}, ${position})`;
-            return (
-              <div
-                key={`${entry.id}-${entry.timestamp}`}
-                className="rounded-2xl border border-border/50 bg-overlay/20 p-5"
-              >
-                <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
+          <ul className="m-0 list-none border-t border-border/40 p-0">
+            {history.map((entry, index) => {
+              const position = `snapshot ${index + 1} of ${history.length}`;
+              const entryTitle = `${entry.topic || 'Untitled session'} (${formatSnapshotTime(entry.timestamp)}, ${position})`;
+              return (
+                <li
+                  key={`${entry.id}-${entry.timestamp}`}
+                  className="flex flex-col gap-3 border-b border-border/40 py-4 md:flex-row md:items-start md:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs text-muted-foreground">
                       Snapshot {index + 1} of {history.length} ·{' '}
                       {formatSnapshotTime(entry.timestamp)} · {lensConfig(lensOf(entry)).label}
                     </p>
-                    <p className="mt-1 text-sm font-semibold text-foreground">
+                    <p className="mt-1 break-words font-display text-lg text-foreground">
                       {entry.topic || 'Untitled session'}
                     </p>
-                    <p className="mt-2 text-sm text-muted-foreground">
+                    <p className="mt-1 max-w-[68ch] text-sm text-muted-foreground">
                       {entry.whyStatement || 'Snapshot saved without a summary.'}
                     </p>
                   </div>
-                  <div className="flex flex-wrap gap-2 md:justify-end">
+                  <div className="flex shrink-0 flex-wrap gap-2 md:justify-end">
                     {hasWork ? (
                       <ConfirmButton
                         id={`why-load-${entry.id}-${entry.timestamp}`}
@@ -189,9 +203,9 @@ export default function HistoryPanel({
                         id={`why-load-${entry.id}-${entry.timestamp}`}
                         type="button"
                         size="sm"
+                        variant="outline"
                         onClick={() => onRestoreSnapshot(entry)}
                         aria-label={`Load snapshot: ${entryTitle}`}
-                        className="rounded-lg border border-border/50 bg-overlay/30 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
                       >
                         Load snapshot
                       </Button>
@@ -202,7 +216,6 @@ export default function HistoryPanel({
                       variant="outline"
                       onClick={() => onExportSnapshot(entry)}
                       aria-label={`Export snapshot: ${entryTitle}`}
-                      className="rounded-lg border border-border/50 bg-overlay/30 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
                     >
                       Export
                     </Button>
@@ -216,12 +229,12 @@ export default function HistoryPanel({
                       Delete
                     </ConfirmButton>
                   </div>
-                </div>
-              </div>
-            );
-          })
+                </li>
+              );
+            })}
+          </ul>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </details>
   );
 }

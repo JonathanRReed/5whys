@@ -807,11 +807,20 @@ export type Synthesis = {
   /** Condensed answers in order, the evidence trail. */
   chain: string[];
   sequentialCount: number;
-  progressPercent: number;
   isComplete: boolean;
   whyStatement: string;
   nextStep: string;
 };
+
+/**
+ * How many answers run unbroken from the first. A placeholder such as "idk"
+ * holds the chain where it is, the same as an empty box: it is not captured,
+ * quoted, or counted toward completion.
+ */
+export function countSequential(responses: string[]): number {
+  const firstEmpty = responses.findIndex((response) => !isRealAnswer(response));
+  return firstEmpty === -1 ? WHY_COUNT : firstEmpty;
+}
 
 /**
  * Honest synthesis built from the user's actual answers. No keyword
@@ -826,11 +835,7 @@ export function computeSynthesis(
 ): Synthesis {
   const safe = ensureResponsesLength(responses);
   const topicText = typeof topic === 'string' ? topic.trim() : '';
-  // A placeholder such as "idk" holds the chain where it is, the same as an
-  // empty box: it is not captured, quoted, or counted toward completion.
-  const firstEmpty = safe.findIndex((response) => !isRealAnswer(response));
-  const sequentialCount = firstEmpty === -1 ? WHY_COUNT : firstEmpty;
-  const progressPercent = Math.round((sequentialCount / WHY_COUNT) * 100);
+  const sequentialCount = countSequential(safe);
   const isComplete = sequentialCount === WHY_COUNT;
 
   const chain = safe.slice(0, sequentialCount).map((response) => condenseAnswer(response, 10));
@@ -867,7 +872,6 @@ export function computeSynthesis(
     root,
     chain,
     sequentialCount,
-    progressPercent,
     isComplete,
     whyStatement,
     nextStep,
