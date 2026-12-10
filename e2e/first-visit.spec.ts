@@ -12,9 +12,9 @@ test('Pay keeps hours and notes written before the rate is known', async ({ page
   await page.getByLabel('Hours a week').fill('40');
   await page.getByLabel('Weeks a year').fill('52');
   await page.getByLabel('Notes').fill('Ask about Saturday shifts');
-  await page.getByRole('button', { name: 'Save it as an offer' }).click();
+  await page.getByRole('button', { name: 'Name and save this offer' }).click();
   await page.getByLabel('Role', { exact: true }).fill('Front desk');
-  await page.getByRole('button', { name: 'Add it' }).click();
+  await page.getByRole('button', { name: 'Save offer' }).click();
   await expect(page.getByLabel('Hours a week')).toHaveValue('40');
   await expect(page.getByLabel('Notes')).toHaveValue('Ask about Saturday shifts');
   // The hint names the one thing still missing.

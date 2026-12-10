@@ -630,7 +630,7 @@ describe('7. Pay tells the truth about the period (S F4, C 7, C 8, A A10, A A13,
     render(<PayTool />);
     fireEvent.click(screen.getByRole('button', { name: 'Add another offer' }));
     fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'Camp counselor' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add it' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save offer' }));
     expect(loadApplications().applications.map((a) => a.title)).toEqual([
       'Cashier',
       'Camp counselor',

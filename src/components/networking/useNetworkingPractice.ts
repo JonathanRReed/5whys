@@ -241,6 +241,7 @@ export function useNetworkingPractice() {
     loadVersionsFromStorage
   );
   const [sessions, setSessions] = useHydratedState<NetworkingPracticeSession[]>([], loadSessions);
+  const [repSaveFailed, setRepSaveFailed] = React.useState(false);
   const [storageNotice, setStorageNotice] = React.useState<string | null>(null);
   const [currentVersionId, setCurrentVersionIdState] = React.useState<string>(fallbackVersion.id);
   const [ratings, setRatings] = React.useState<PartialRatings>(unrated);
@@ -504,12 +505,12 @@ export function useNetworkingPractice() {
     };
     const success = saveSession(session);
     if (!success) {
-      setStorageNotice(
-        `You've saved ${SESSION_LIMIT} sessions. Export or delete old ones to save new practice rounds.`
-      );
+      setStorageNotice(null);
+      setRepSaveFailed(true);
       return;
     }
-    setSessions((prev) => [session, ...prev].slice(0, SESSION_LIMIT));
+    setRepSaveFailed(false);
+    setSessions(loadSessions());
     markDraftChanged();
     setReflection(emptyReflection);
     setRatings(unrated);
@@ -627,6 +628,7 @@ export function useNetworkingPractice() {
     versions,
     sessions,
     storageNotice,
+    repSaveFailed,
     currentVersionId,
     setCurrentVersionId: selectVersion,
     timer,

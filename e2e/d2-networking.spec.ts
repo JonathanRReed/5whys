@@ -1,5 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
-import { rate, readStorage, useStudentProfile, waitForHydration } from './helpers';
+import {
+  blockWrite,
+  injectWriteFailure,
+  rate,
+  readStorage,
+  useStudentProfile,
+  waitForHydration,
+} from './helpers';
 
 // One recording at a time, with a fake microphone and no sound.
 test.describe.configure({ mode: 'serial' });
@@ -64,4 +71,34 @@ test('a recorded rep runs the clock, saves its length, and leaves its fix for th
   await expect(last).toContainText('Your fix: Slow down the opener');
   await expect(last).toContainText('Next step:');
   await expect(page.locator('[data-guide="saved-rep"]')).toContainText('Next step');
+});
+
+test('a blocked rep save keeps the review available for retry', async ({ page }) => {
+  await injectWriteFailure(page);
+  await page.goto('/networking-practice/');
+  await waitForHydration(page);
+  const draft = 'Hi, I am Jordan. What projects do library interns help with?';
+  const fix = 'Ask one specific question.';
+  await page.locator('#intro-draft').fill(draft);
+  await rateAll(page, 3);
+  const note = page.locator('#reflection-nextFocus');
+  await note.fill(fix);
+  await blockWrite(page, 'networking-practice-sessions');
+
+  await page.getByRole('button', { name: 'Save this rep' }).click();
+  await expect(page.getByRole('alert')).toContainText('Could not save this rep');
+  await expect(page.getByText('You have saved 60 sessions', { exact: false })).toHaveCount(0);
+  await expect(note).toHaveValue(fix);
+  await expect(page.locator('#intro-draft')).toHaveValue(draft);
+  expect(await readStorage(page, 'networking-practice-sessions')).toBeNull();
+
+  await blockWrite(page, null);
+  await page.getByRole('button', { name: 'Retry saving rep' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Could not save this rep' })).toHaveCount(
+    0
+  );
+  await expect(page.locator('[data-guide="last-rep"]')).toContainText(fix);
+  expect(
+    JSON.parse((await readStorage(page, 'networking-practice-sessions')) ?? '[]')
+  ).toHaveLength(1);
 });

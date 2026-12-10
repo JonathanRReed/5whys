@@ -5,6 +5,8 @@
  * refused with a reason.
  */
 
+import type { PayPeriod } from './application-desk';
+
 export type ParsedAmount =
   | {
       ok: true;
@@ -295,4 +297,29 @@ function within(value: number, { min, max }: AmountOptions, label: string): Pars
     return { ok: false, value: null, error: `${label} cannot be more than ${max}.` };
   }
   return { ok: true, value };
+}
+
+const RATE_PERIODS = {
+  hour: 'hour',
+  hr: 'hour',
+  week: 'week',
+  wk: 'week',
+  month: 'month',
+  mo: 'month',
+  year: 'year',
+  yr: 'year',
+} satisfies Record<string, PayPeriod>;
+
+export type ParsedRate = ParsedAmount & { rate?: { period: PayPeriod; amount: string } };
+
+/** Read one explicit period at the end of an amount or a range. */
+export function parsePayRate(text: string, options: AmountOptions): ParsedRate {
+  const match = text
+    .trim()
+    .match(/^(.+?)(?:\s*\/\s*|\s+(?:per|a|an)\s+)(hour|hr|week|wk|month|mo|year|yr)$/i);
+  if (!match) return parseAmount(text, options);
+  const amount = match[1].trim();
+  const period = RATE_PERIODS[match[2].toLowerCase() as keyof typeof RATE_PERIODS];
+  const parsed = parseAmount(amount, options);
+  return parsed.ok && parsed.value !== null ? { ...parsed, rate: { period, amount } } : parsed;
 }

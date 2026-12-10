@@ -239,6 +239,7 @@ export default function NetworkingPractice({
                 onSaveSession={state.saveCurrentSession}
                 onResetReview={state.handleResetReview}
                 sessionsAtCapacity={state.sessionsAtCapacity}
+                repSaveFailed={state.repSaveFailed}
                 draftEmpty={state.draft.trim().length === 0}
                 missingRatings={state.missingRatings}
               />

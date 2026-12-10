@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { waitForHydration } from './helpers';
+import { blockWrite, injectWriteFailure, readStorage, waitForHydration } from './helpers';
 
 test('the offer worksheet puts an offer into plain terms and requests nothing it does not have', async ({
   page,
@@ -40,4 +40,64 @@ test('the offer worksheet puts an offer into plain terms and requests nothing it
   await expect(withBonus).toContainText('105,000');
   expect(requests.some((url) => /oews|wages/i.test(url))).toBe(false);
   expect(failed).toEqual([]);
+});
+
+test('a failed offer worksheet write keeps scratch and retries the same offer', async ({
+  page,
+}) => {
+  await injectWriteFailure(page);
+  await page.goto('/pay/');
+  await waitForHydration(page);
+
+  const base = page.getByLabel('Base pay');
+  const paid = page.getByLabel('Paid');
+  await base.fill('62k a year');
+  await expect(base).toHaveValue('62k');
+  await expect(paid).toHaveValue('year');
+  await base.fill('$20/hour to $30/year');
+  await expect(base).toHaveAttribute('aria-invalid', 'true');
+  await expect(paid).toHaveValue('year');
+
+  await base.fill('$20/hour');
+  await expect(base).toHaveValue('$20');
+  await expect(paid).toHaveValue('hour');
+  await page.getByLabel('Hours a week').fill('40');
+  await page.getByLabel('Weeks a year').fill('10');
+  await expect(page.locator('dl > div').filter({ hasText: 'Total base pay' })).toContainText(
+    '$8,000'
+  );
+
+  await page.getByRole('button', { name: 'Name and save this offer' }).click();
+  await page.getByLabel('Role', { exact: true }).fill('Science camp assistant');
+  const save = page.getByRole('button', { name: 'Save offer', exact: true });
+
+  await blockWrite(page, 'career-applications');
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('Could not save the offer name');
+  await expect(base).toHaveValue('$20');
+  expect(await readStorage(page, 'career-applications')).toBeNull();
+
+  await blockWrite(page, 'career-application-desk');
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('Your worksheet is still on this page');
+  await expect(page).toHaveURL(/\/pay\/$/);
+  expect(await readStorage(page, 'career-application-desk')).toBeNull();
+  const appData = JSON.parse((await readStorage(page, 'career-applications')) ?? '{}');
+  expect(appData.applications).toHaveLength(1);
+  await page.getByLabel('Weeks a year').fill('12');
+
+  const retry = page.getByRole('button', { name: 'Retry saving worksheet' });
+  await retry.click();
+  await expect(page.getByRole('alert')).toContainText('Your worksheet is still on this page');
+  expect(await readStorage(page, 'career-applications')).toBe(JSON.stringify(appData));
+
+  await blockWrite(page, null);
+  await retry.click();
+  await expect(page).toHaveURL(/\/pay\/\?id=/);
+  await page.reload();
+  await waitForHydration(page);
+  await expect(base).toHaveValue('20');
+  await expect(paid).toHaveValue('hour');
+  await expect(page.getByLabel('Weeks a year')).toHaveValue('12');
+  expect(await readStorage(page, 'career-applications')).toBe(JSON.stringify(appData));
 });
