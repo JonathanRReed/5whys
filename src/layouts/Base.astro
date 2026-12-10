@@ -89,7 +89,13 @@ const toolLinks = [
   ...PLATES.map((plate) => [plate.name, plate.href]),
   ['Dashboard', '/dashboard/'],
 ];
-const footerLink = 'text-muted-foreground transition-colors hover:text-foreground';
+// On a touch screen each footer link is a 44px row; with a mouse the list
+// stays tight.
+const footerLink =
+  'inline-flex items-center text-muted-foreground transition-colors hover:text-foreground active:text-foreground pointer-coarse:min-h-11 pointer-coarse:py-1';
+const footerList = 'space-y-2.5 text-sm pointer-coarse:space-y-0';
+const footerAction =
+  'inline-flex items-center whitespace-nowrap underline underline-offset-4 transition-colors hover:text-foreground active:text-foreground pointer-coarse:min-h-11';
 ---
 
 <html lang="en" data-theme="night">
@@ -148,7 +154,7 @@ const footerLink = 'text-muted-foreground transition-colors hover:text-foregroun
   <body class="min-h-screen bg-background text-foreground transition-colors duration-300">
     <a
       href="#main-content"
-      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
     >
       Skip to main content
     </a>
@@ -197,7 +203,8 @@ const footerLink = 'text-muted-foreground transition-colors hover:text-foregroun
       <main id="main-content" tabindex="-1" class="relative z-10 flex-1 focus:outline-hidden">
         <slot />
       </main>
-      <footer role="contentinfo" class="shell relative z-10 mt-20">
+      {/* Every page ends with its own bottom padding, so the footer adds little. */}
+      <footer role="contentinfo" class="shell relative z-10 mt-8">
         <div class="border-t border-border pt-10">
           <div class="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
             <div class="col-span-2 space-y-3 lg:col-span-1">
@@ -247,7 +254,7 @@ const footerLink = 'text-muted-foreground transition-colors hover:text-foregroun
 
             <nav aria-label="Studio" class="space-y-3">
               <p class="eyebrow">Studio</p>
-              <ul class="space-y-2.5 text-sm">
+              <ul class={footerList}>
                 {
                   [
                     ['Home', '/'],
@@ -270,7 +277,7 @@ const footerLink = 'text-muted-foreground transition-colors hover:text-foregroun
 
             <nav aria-label="Tools" class="space-y-3">
               <p class="eyebrow">Tools</p>
-              <ul class="space-y-2.5 text-sm">
+              <ul class={footerList}>
                 {
                   toolLinks.map(([name, href]) => (
                     <li>
@@ -285,7 +292,7 @@ const footerLink = 'text-muted-foreground transition-colors hover:text-foregroun
 
             <nav aria-label="More from Jonathan" class="space-y-3">
               <p class="eyebrow">Elsewhere</p>
-              <ul class="space-y-2.5 text-sm">
+              <ul class={footerList}>
                 {
                   [
                     ['Portfolio', 'https://jonathanrreed.com/projects/'],
@@ -316,16 +323,8 @@ const footerLink = 'text-muted-foreground transition-colors hover:text-foregroun
             <p class="flex flex-wrap items-center gap-x-5 gap-y-2">
               <span class="eyebrow whitespace-nowrap">No account</span>
               <span class="eyebrow whitespace-nowrap">Local-only</span>
-              <a
-                href="https://github.com/JonathanRReed/5whys"
-                class="eyebrow whitespace-nowrap underline underline-offset-4 transition-colors hover:text-foreground"
-                >Open source</a
-              >
-              <a
-                href="/dashboard/#storage-title"
-                class="whitespace-nowrap underline underline-offset-4 transition-colors hover:text-foreground"
-                >Clear this device</a
-              >
+              <a href="https://github.com/JonathanRReed/5whys" class={footerAction}>Open source</a>
+              <a href="/dashboard/#storage-title" class={footerAction}>Clear this device</a>
             </p>
           </div>
         </div>

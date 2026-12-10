@@ -178,7 +178,9 @@ export default function DisplayMenu() {
             <legend className="float-left mb-2 w-full text-sm text-muted-foreground">
               Typeface
             </legend>
-            <div className="grid clear-both grid-cols-3 gap-1.5">
+            {/* One row each: three columns could not hold the wider faces' names,
+                and a list keeps its shape when the choice changes the font. */}
+            <div className="clear-both grid gap-1.5">
               {TYPEFACE_OPTIONS.map((option) => (
                 <Choice
                   key={option.value}
@@ -187,15 +189,16 @@ export default function DisplayMenu() {
                   checked={typeface === option.value}
                   onChange={() => chooseTypeface(option.value)}
                   label={option.label}
+                  row
                 >
                   <span
                     aria-hidden="true"
-                    className="text-[1.375rem] leading-none"
+                    className="w-9 shrink-0 text-[1.25rem] leading-none"
                     style={{ fontFamily: option.family }}
                   >
                     Aa
                   </span>
-                  <span aria-hidden="true" className="text-xs leading-tight">
+                  <span aria-hidden="true" className="min-w-0 text-sm leading-tight">
                     {option.label}
                   </span>
                 </Choice>
@@ -269,9 +272,11 @@ type ChoiceProps = {
   children: React.ReactNode;
   /** Accessible name when the visible content is a glyph sample and a caption. */
   label?: string;
+  /** Sample and name side by side, reading from the left. */
+  row?: boolean;
 };
 
-function Choice({ name, value, checked, onChange, children, label }: ChoiceProps) {
+function Choice({ name, value, checked, onChange, children, label, row }: ChoiceProps) {
   return (
     <label className="relative">
       <input
@@ -285,7 +290,9 @@ function Choice({ name, value, checked, onChange, children, label }: ChoiceProps
       />
       <span
         className={cn(
-          'flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg border border-border px-2 py-2 text-center text-muted-foreground transition-colors duration-150',
+          'flex min-h-11 items-center gap-2 rounded-lg border border-border py-2 text-muted-foreground transition-colors duration-150',
+          row ? 'px-3 text-left' : 'justify-center px-2 text-center',
+          'peer-active:bg-overlay',
           'peer-hover:bg-overlay/40 peer-hover:text-foreground',
           'peer-checked:border-foam peer-checked:bg-foam/12 peer-checked:text-foreground',
           'peer-focus-visible:ring-2 peer-focus-visible:ring-ring'
