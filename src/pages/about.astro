@@ -35,8 +35,8 @@ const aboutSchemas = [
   ]}
   structuredData={aboutSchemas}
 >
-  <div class="relative space-y-10 overflow-hidden px-4 pb-16 pt-8 sm:pt-10">
-    <section class="mx-auto w-full max-w-6xl">
+  <div class="shell relative space-y-10 pb-16 pt-8 sm:pt-10">
+    <section>
       <PageHero
         eyebrow="About"
         title="Career tools you can check for yourself."
@@ -44,9 +44,9 @@ const aboutSchemas = [
       />
     </section>
 
-    <section class="mx-auto w-full max-w-6xl">
-      <div class="grid gap-x-14 gap-y-10 border-t border-border/40 pt-10 lg:grid-cols-[0.8fr_1.2fr]">
-        <h2 class="text-2xl text-foreground sm:text-3xl">Who it's for</h2>
+    <section>
+      <div class="grid gap-x-14 gap-y-10 border-t border-border pt-10 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <h2 class="text-2xl font-semibold text-foreground">Who it's for</h2>
         <div class="max-w-[68ch] space-y-4 text-base leading-relaxed text-muted-foreground">
           <p>
             Students, people applying for a first job, and people changing careers. By default,
@@ -61,7 +61,7 @@ const aboutSchemas = [
           </p>
         </div>
 
-        <h2 class="text-2xl text-foreground sm:text-3xl">How it decides things</h2>
+        <h2 class="text-2xl font-semibold text-foreground">How it decides things</h2>
         <div class="max-w-[68ch] space-y-4 text-base leading-relaxed text-muted-foreground">
           <p>
             Every number you see comes from a rule you can inspect yourself. A resume bullet is
@@ -73,9 +73,10 @@ const aboutSchemas = [
           </p>
           <p>
             By default, rewrite suggestions come from plain rules running right in the page. If
-            your browser has a built-in AI model, you can opt in to using it. Anything the model
-            invents that you didn't write yourself gets dropped or flagged so fake numbers don't
-            sneak onto your resume.
+            your browser already has its own AI model installed, suggestions come from that model
+            on your device, and this site never asks the browser to download one. Anything the
+            model invents that you didn't write yourself gets dropped or flagged so fake numbers
+            don't sneak onto your resume.
           </p>
           <p>
             The advice follows what most career centers teach. When norms vary by country, like
@@ -84,7 +85,7 @@ const aboutSchemas = [
           </p>
         </div>
 
-        <h2 class="text-2xl text-foreground sm:text-3xl">Who made it</h2>
+        <h2 class="text-2xl font-semibold text-foreground">Who made it</h2>
         <div class="max-w-[68ch] space-y-4 text-base leading-relaxed text-muted-foreground">
           <p>
             I'm <a
@@ -106,18 +107,18 @@ const aboutSchemas = [
       </div>
     </section>
 
-    <section id="workshops" class="mx-auto w-full max-w-6xl scroll-mt-24">
-      <div class="grid gap-x-14 gap-y-8 border-t border-border/40 pt-10 lg:grid-cols-[0.8fr_1.2fr]">
+    <section id="workshops" class="scroll-mt-24">
+      <div class="grid gap-x-14 gap-y-8 border-t border-border pt-10 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <div class="space-y-3">
           <span class="eyebrow" style="color:hsl(var(--gold))">For advisors and teachers</span>
-          <h2 class="text-2xl text-foreground sm:text-3xl">Running a workshop</h2>
+          <h2 class="text-2xl font-semibold text-foreground">Running a workshop</h2>
           <p class="max-w-md text-base leading-relaxed text-muted-foreground">
             Everything works on shared or lab computers with nothing to install and no logins.
             Three of the tools fit comfortably in one class period, and the rest work well as
             homework.
           </p>
         </div>
-        <ol class="max-w-[68ch] border-t border-border/40 text-base leading-relaxed">
+        <ol class="max-w-[68ch] border-t border-border text-base leading-relaxed">
           {
             [
               [
@@ -145,7 +146,7 @@ const aboutSchemas = [
                 'On the dashboard, export the backup file, email it to yourself, delete it from Downloads, and click Clear everything on this device.',
               ],
             ].map(([step, detail], index) => (
-              <li class="flex gap-5 border-b border-border/40 py-4">
+              <li class="flex gap-5 border-b border-border py-4">
                 <span class="num-index pt-1 text-sm text-muted-foreground" aria-hidden="true">
                   {String(index + 1).padStart(2, '0')}
                 </span>

@@ -6,11 +6,9 @@
  * lists any claim the student did not make.
  */
 
-export type { DownloadBrowserModelOptions } from './browser-model';
 export {
   BROWSER_MODEL_OPTIONS,
   createBrowserModelProvider,
-  downloadBrowserModel,
   getBrowserModelCapability,
 } from './browser-model';
 export type { ClaimCheckOptions } from './guards';

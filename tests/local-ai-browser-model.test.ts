@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   BROWSER_MODEL_OPTIONS,
-  downloadBrowserModel,
   getBrowserModelCapability,
   likelyQuestions,
   rewriteBullet,
@@ -20,9 +19,6 @@ type CreateOptions = {
   expectedOutputs: unknown;
   initialPrompts?: { role: string; content: string }[];
   signal?: AbortSignal;
-  monitor?: (m: {
-    addEventListener(type: string, listener: (e: { loaded: number }) => void): void;
-  }) => void;
 };
 
 /**
@@ -32,7 +28,6 @@ type CreateOptions = {
 function installFakeModel({
   availability = 'available' as string | (() => string),
   scripts = [] as Step[][],
-  progress = [] as number[],
 } = {}) {
   const prompts: { system?: string; user: string; options: unknown }[] = [];
   const destroy = vi.fn();
@@ -42,11 +37,6 @@ function installFakeModel({
       typeof availability === 'function' ? availability() : availability
     ),
     create: vi.fn(async (options: CreateOptions): Promise<FakeSession> => {
-      options.monitor?.({
-        addEventListener(_type, listener) {
-          for (const loaded of progress) listener({ loaded });
-        },
-      });
       const script = scripts[created] ?? [''];
       created += 1;
       const system = options.initialPrompts?.find((p) => p.role === 'system')?.content;
@@ -74,7 +64,6 @@ function installFakeModel({
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.useRealTimers();
 });
 
 describe('capability report', () => {
@@ -144,80 +133,6 @@ describe('tasks with no usable browser model', () => {
       expect(api.create).not.toHaveBeenCalled();
     }
   );
-});
-
-describe('downloadBrowserModel', () => {
-  it('creates a session with a monitor, reports progress, and destroys it', async () => {
-    let state = 'downloadable';
-    const { api, destroy } = installFakeModel({
-      availability: () => state,
-      progress: [0, 0.5, 1, 1.4, Number.NaN],
-    });
-    api.create.mockImplementationOnce(async (options: CreateOptions) => {
-      options.monitor?.({
-        addEventListener(_type, listener) {
-          for (const loaded of [0, 0.5, 1, 1.4, Number.NaN]) listener({ loaded });
-        },
-      });
-      state = 'available';
-      return { prompt: vi.fn(async () => ''), destroy };
-    });
-    const onProgress = vi.fn();
-    const result = await downloadBrowserModel({ onProgress });
-    expect(result).toEqual({ state: 'available' });
-    expect(onProgress.mock.calls.map((c) => c[0])).toEqual([0, 0.5, 1, 1]);
-    expect(api.create).toHaveBeenCalledTimes(1);
-    expect(api.create.mock.calls[0][0].expectedInputs).toEqual(
-      BROWSER_MODEL_OPTIONS.expectedInputs
-    );
-    expect(destroy).toHaveBeenCalledTimes(1);
-  });
-
-  it('reports a creation failure to the caller', async () => {
-    const { api } = installFakeModel({ availability: 'downloadable' });
-    api.create.mockRejectedValueOnce(new Error('NotAllowedError: needs a user gesture'));
-    await expect(downloadBrowserModel()).rejects.toThrow('needs a user gesture');
-  });
-
-  it('cancels a pending creation and disposes of a session delivered late', async () => {
-    const { api, destroy } = installFakeModel({ availability: 'downloadable' });
-    let finish: (session: { prompt: () => Promise<string>; destroy: () => void }) => void =
-      () => {};
-    api.create.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        })
-    );
-    const controller = new AbortController();
-    const pending = downloadBrowserModel({ signal: controller.signal });
-    await vi.waitFor(() => expect(api.create).toHaveBeenCalledTimes(1));
-    controller.abort();
-    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
-    finish({ prompt: async () => '', destroy });
-    await vi.waitFor(() => expect(destroy).toHaveBeenCalledTimes(1));
-  }, 1000);
-
-  it('fails a stalled download and allows another press', async () => {
-    const { api } = installFakeModel({ availability: 'downloadable' });
-    api.create.mockReturnValueOnce(new Promise(() => {}));
-    vi.useFakeTimers();
-    const result = expect(downloadBrowserModel()).rejects.toMatchObject({ name: 'TimeoutError' });
-    await vi.advanceTimersByTimeAsync(30_001);
-    await result;
-    expect(api.create.mock.calls[0][0].signal?.aborted).toBe(true);
-    expect(await downloadBrowserModel()).toMatchObject({ state: 'downloadable' });
-    expect(api.create).toHaveBeenCalledTimes(2);
-  });
-
-  it('survives a progress callback that throws', async () => {
-    installFakeModel({ availability: 'downloadable', progress: [0.2] });
-    const onProgress = vi.fn(() => {
-      throw new Error('ui broke');
-    });
-    await expect(downloadBrowserModel({ onProgress })).resolves.toEqual({ state: 'downloadable' });
-    expect(onProgress).toHaveBeenCalledWith(0.2);
-  });
 });
 
 describe('tasks with the browser model available', () => {

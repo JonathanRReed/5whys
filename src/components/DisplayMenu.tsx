@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { abortable } from '../lib/abortable';
+import type { BrowserModelState } from '../lib/local-ai/types';
 import {
   applyTheme,
   isTheme,
@@ -19,25 +20,17 @@ import {
 } from '../lib/typeface';
 import { cn } from '../lib/utils';
 
-type ModelState =
-  | 'unknown'
-  | 'unsupported'
-  | 'downloadable'
-  | 'downloading'
-  | 'available'
-  | 'cancelled'
-  | 'failed';
+type ModelState = 'unknown' | BrowserModelState;
 
 const MODEL_COPY: Record<ModelState, string> = {
   unknown: 'Checking this browser.',
   unsupported:
-    'This browser has no built-in model. Every tool still works; suggestions come from the built-in rules.',
+    'This browser has no built-in model. Every tool still works, and suggestions come from rules in the page.',
   downloadable:
-    'Your browser can download its own model from its maker. The download size is set by the browser.',
-  downloading: 'Your browser is downloading its model.',
-  available: "Your browser's model is ready. Suggestions are written on this device.",
-  cancelled: 'Download cancelled.',
-  failed: 'The browser model could not finish downloading. You can try again.',
+    'Your browser has no model installed, so suggestions come from rules in the page. This site never downloads one.',
+  downloading:
+    'Your browser is downloading its own model. Suggestions come from rules in the page until it is ready.',
+  available: "Your browser's model is installed. Suggestions are written on this device.",
 };
 
 const THEME_OPTIONS: { value: Theme; label: string }[] = [
@@ -64,52 +57,6 @@ export default function DisplayMenu() {
   const titleId = React.useId();
   const themeName = React.useId();
   const typefaceName = React.useId();
-  const [model, setModel] = React.useState<ModelState>('unknown');
-  const [progress, setProgress] = React.useState<number | null>(null);
-
-  const modelDownload = React.useRef<AbortController | null>(null);
-  React.useEffect(() => () => modelDownload.current?.abort(), []);
-
-  // Opening the panel probes the browser without starting a download.
-  React.useEffect(() => {
-    if (!open || model !== 'unknown') return undefined;
-    const controller = new AbortController();
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]);
-    void abortable(import('../lib/local-ai/browser-model'), signal)
-      .then(({ getBrowserModelCapability }) => getBrowserModelCapability(signal))
-      .then((capability) => {
-        if (!controller.signal.aborted) setModel(capability.state);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setModel('unsupported');
-      });
-    return () => controller.abort();
-  }, [open, model]);
-
-  const downloadModel = async () => {
-    if (modelDownload.current) return;
-    const controller = new AbortController();
-    modelDownload.current = controller;
-    setModel('downloading');
-    setProgress(0);
-    try {
-      const { downloadBrowserModel } = await abortable(
-        import('../lib/local-ai/browser-model'),
-        AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)])
-      );
-      const capability = await downloadBrowserModel({
-        signal: controller.signal,
-        onProgress: setProgress,
-      });
-      setModel(capability.state === 'available' ? 'available' : 'failed');
-    } catch {
-      setModel(controller.signal.aborted ? 'cancelled' : 'failed');
-    } finally {
-      modelDownload.current = null;
-      setProgress(null);
-    }
-  };
-
   // Follow the boot script's choice, and changes made in other tabs.
   React.useEffect(() => {
     const applied = readAppliedTheme();
@@ -181,8 +128,8 @@ export default function DisplayMenu() {
         title="Display settings"
         onClick={() => setOpen((value) => !value)}
         className={cn(
-          'inline-flex h-11 w-11 items-center justify-center rounded-lg text-foreground/78 transition-colors hover:bg-overlay/35 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-          open && 'bg-overlay/35 text-foreground'
+          'inline-flex h-11 w-11 items-center justify-center rounded-lg text-foreground/80 transition-colors hover:bg-overlay/40 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+          open && 'bg-overlay/60 text-foreground'
         )}
       >
         <span aria-hidden="true" className="font-display text-[1.05rem] leading-none font-medium">
@@ -197,7 +144,7 @@ export default function DisplayMenu() {
           role="dialog"
           aria-labelledby={titleId}
           className={cn(
-            'z-50 rounded-xl bg-popover p-4 text-popover-foreground shadow-[0_28px_70px_-32px_hsl(var(--background))] animate-in fade-in-0 zoom-in-95 duration-150 motion-reduce:animate-none',
+            'z-50 rounded-xl bg-popover p-4 text-popover-foreground shadow-float animate-in fade-in-0 zoom-in-95 duration-150 motion-reduce:animate-none',
             // Scrolls inside itself when the window is short or the text is large.
             'max-h-[calc(100dvh-5.5rem)] overflow-y-auto overscroll-contain',
             // Narrow screens: pinned under the header, inside the gutters.
@@ -227,7 +174,7 @@ export default function DisplayMenu() {
             </div>
           </fieldset>
 
-          <fieldset className="mt-4 min-w-0 border-0 border-t border-border/40 p-0 pt-4">
+          <fieldset className="mt-4 min-w-0 border-0 border-t border-border p-0 pt-4">
             <legend className="float-left mb-2 w-full text-sm text-muted-foreground">
               Typeface
             </legend>
@@ -248,7 +195,7 @@ export default function DisplayMenu() {
                   >
                     Aa
                   </span>
-                  <span aria-hidden="true" className="text-[0.7rem] leading-tight">
+                  <span aria-hidden="true" className="text-xs leading-tight">
                     {option.label}
                   </span>
                 </Choice>
@@ -256,46 +203,61 @@ export default function DisplayMenu() {
             </div>
           </fieldset>
 
-          <p className="mt-3 text-xs text-muted-foreground">Saved on this device.</p>
+          <p className="mt-3 text-[0.8125rem] text-muted-foreground">Saved on this device.</p>
 
-          <div className="mt-4 border-t border-border/40 pt-4">
-            <h3 className="font-sans text-sm text-muted-foreground">On-device AI</h3>
-            <p className="mt-2 text-sm leading-relaxed" aria-live="polite">
-              {MODEL_COPY[model]}
-              {model === 'downloading' && progress !== null
-                ? ` ${Math.round(progress * 100)} percent.`
-                : ''}
-            </p>
-            {(model === 'downloadable' ||
-              model === 'cancelled' ||
-              model === 'failed' ||
-              progress !== null) && (
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void downloadModel()}
-                  disabled={progress !== null}
-                  className="mt-2 inline-flex min-h-9 items-center rounded-lg border border-border/60 px-3 text-sm transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {model === 'cancelled' || model === 'failed'
-                    ? 'Try the browser download again'
-                    : 'Let my browser download its model'}
-                </button>
-                {progress !== null && (
-                  <button
-                    type="button"
-                    onClick={() => modelDownload.current?.abort()}
-                    className="mt-2 inline-flex min-h-9 items-center rounded-lg border border-border/60 px-3 text-sm transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    Cancel
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+          <OnDeviceAi />
         </div>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Which suggestions this visitor gets, for the few who want to know. The browser
+ * is asked only when this is opened, and only whether its own model is already
+ * there. The site never starts that download.
+ */
+function OnDeviceAi() {
+  const [open, setOpen] = React.useState(false);
+  const [model, setModel] = React.useState<ModelState>('unknown');
+
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]);
+    void abortable(import('../lib/local-ai/browser-model'), signal)
+      .then(({ getBrowserModelCapability }) => getBrowserModelCapability(signal))
+      .then((capability) => {
+        if (!controller.signal.aborted) setModel(capability.state);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setModel('unsupported');
+      });
+    return () => controller.abort();
+  }, [open]);
+
+  return (
+    <details
+      className="group mt-3 border-t border-border pt-1"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-sm text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        On-device AI
+        <svg
+          aria-hidden="true"
+          className="h-4 w-4 transition-transform duration-200 group-open:rotate-180"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={1.8}
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+        </svg>
+      </summary>
+      <p className="pb-1 text-sm leading-relaxed" aria-live="polite">
+        {MODEL_COPY[model]}
+      </p>
+    </details>
   );
 }
 
@@ -323,8 +285,8 @@ function Choice({ name, value, checked, onChange, children, label }: ChoiceProps
       />
       <span
         className={cn(
-          'flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg border border-border/50 px-2 py-2 text-center text-muted-foreground transition-colors duration-150',
-          'peer-hover:border-border peer-hover:text-foreground',
+          'flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg border border-border px-2 py-2 text-center text-muted-foreground transition-colors duration-150',
+          'peer-hover:bg-overlay/40 peer-hover:text-foreground',
           'peer-checked:border-foam peer-checked:bg-foam/12 peer-checked:text-foreground',
           'peer-focus-visible:ring-2 peer-focus-visible:ring-ring'
         )}
