@@ -402,8 +402,9 @@ export default function PostingIntake({
           variant="outline"
           data-guide="posting-sample"
           className="h-auto min-h-10 whitespace-normal"
+          disabled={decoding}
           onClick={() => {
-            setText(SAMPLE_POSTING);
+            if (!text) setText(SAMPLE_POSTING);
             void decode(SAMPLE_POSTING, true);
           }}
         >

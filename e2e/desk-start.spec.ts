@@ -3,6 +3,22 @@ import { readStorage, useStudentProfile, waitForHydration, watchConsoleErrors } 
 
 const STORES = ['career-applications', 'interview-glowup-data', 'career-application-desk'];
 
+test('trying the sample keeps a pasted posting when you change it', async ({ page }) => {
+  await useStudentProfile(page);
+  await page.goto('/application/');
+  await waitForHydration(page);
+  const posting = page.getByLabel('Job description');
+  const draft = 'Library Assistant\n\nHelp students find books and shelve returned materials.';
+  await posting.fill(draft);
+  await page.getByRole('button', { name: 'Try it with this sample' }).click();
+  await expect(page.getByLabel('Role', { exact: true })).toHaveValue(
+    'Community Programs Intern (Summer)'
+  );
+  await page.getByRole('button', { name: 'Change the posting' }).click();
+  await expect(posting).toBeFocused();
+  await expect(posting).toHaveValue(draft);
+});
+
 test('a posting opens the desk: nothing is saved until Start, then the first line takes focus', async ({
   page,
 }) => {
