@@ -396,11 +396,11 @@ export default function OnboardingWizard() {
           >
             <div className="rule-brass" aria-hidden="true" />
             {plate && (
-              <div className="flex items-baseline gap-3 text-[hsl(var(--plate-accent))]">
+              <div className="flex items-baseline gap-3 text-plate-accent">
                 <span aria-hidden="true" className="plate-numeral text-4xl leading-none">
                   {plate.numeral}
                 </span>
-                <span className="eyebrow text-[hsl(var(--plate-accent))]">{plateTag(plate)}</span>
+                <span className="eyebrow text-plate-accent">{plateTag(plate)}</span>
               </div>
             )}
             <div className="space-y-2">

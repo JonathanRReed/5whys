@@ -1209,7 +1209,7 @@ export default function RehearsalRoom() {
                               : current.filter((value) => value !== id)
                           )
                         }
-                        className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--love))]"
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-love"
                       />
                       <span>
                         {question.text}
@@ -1245,7 +1245,7 @@ export default function RehearsalRoom() {
                               : current.filter((value) => value !== line)
                           )
                         }
-                        className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--love))]"
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-love"
                       />
                       <span className="min-w-0 wrap-anywhere">{line}</span>
                     </label>
@@ -1261,7 +1261,7 @@ export default function RehearsalRoom() {
                   type="checkbox"
                   checked={readAloud}
                   onChange={(event) => setReadAloud(event.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--love))]"
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-love"
                 />
                 <span>
                   Read each question aloud

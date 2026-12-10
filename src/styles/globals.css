@@ -42,9 +42,13 @@
   --color-iris: hsl(var(--iris));
   --color-lichen: hsl(var(--lichen));
   --color-madder: hsl(var(--madder));
+  --color-plate-accent: hsl(var(--plate-accent));
+  --color-field-border: hsl(var(--field-border));
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
+  --shadow-pause-mark: -3px 0 0 hsl(var(--love));
+  --shadow-update-notice: 0 28px 70px -32px hsl(var(--background));
 }
 
 /* Alternative typefaces for the Aa menu. Self-hosted under the SIL Open Font

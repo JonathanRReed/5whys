@@ -568,7 +568,7 @@ export default function ResumeStation({ desk }: { desk: DeskState }) {
                         type="checkbox"
                         checked={on}
                         onChange={(event) => toggle(bullet.id, event.target.checked)}
-                        className="mt-1 h-4 w-4 accent-[hsl(var(--lichen))]"
+                        className="mt-1 h-4 w-4 accent-lichen"
                       />
                       <span className="min-w-0 space-y-1">
                         <span
@@ -628,7 +628,7 @@ export default function ResumeStation({ desk }: { desk: DeskState }) {
                       type="checkbox"
                       checked={on}
                       onChange={(event) => place(slot.index, { included: event.target.checked })}
-                      className="mt-0.5 h-6 w-6 shrink-0 accent-[hsl(var(--lichen))]"
+                      className="mt-0.5 h-6 w-6 shrink-0 accent-lichen"
                     />
                     <span className="min-w-0 space-y-1">
                       <span

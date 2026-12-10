@@ -463,7 +463,7 @@ export default function HomeSpecimen() {
             maxLength={MAX_POSTING}
             placeholder="Paste the whole job description here."
             data-testid="home-own-posting"
-            className="w-full rounded-xl border border-[hsl(var(--field-border))] bg-card/60 p-5 text-base leading-7 text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="w-full rounded-xl border border-field-border bg-card/60 p-5 text-base leading-7 text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
       ) : (

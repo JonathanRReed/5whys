@@ -431,7 +431,7 @@ export default function TakeReview({
                   type="checkbox"
                   checked={countDelivery}
                   onChange={(event) => onCountDeliveryChange(event.target.checked)}
-                  className="h-4 w-4 shrink-0 accent-[hsl(var(--love))]"
+                  className="h-4 w-4 shrink-0 accent-love"
                 />
                 Count pace, pauses and repeated words
               </label>
@@ -499,7 +499,7 @@ export default function TakeReview({
                   onChange={(event) =>
                     setTicks((current) => ({ ...current, [item.id]: event.target.checked }))
                   }
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--love))]"
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-love"
                 />
                 <span>{item.label}</span>
               </label>

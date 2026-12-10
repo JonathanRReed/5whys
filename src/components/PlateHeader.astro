@@ -94,8 +94,8 @@ const paths = guideTool
   <div class="rule-brass" aria-hidden="true"></div>
   <div class:list={['plate-head', plate && 'plate-head-numbered', notebook && 'plate-head-notebook']}>
     <div class="flex items-center gap-3 [grid-area:eyebrow]">
-      <span class="h-px w-8 shrink-0 bg-[hsl(var(--plate-accent))]" aria-hidden="true"></span>
-      <span class="eyebrow text-[hsl(var(--plate-accent))]">{plate ? plateTag(plate) : tag}</span>
+      <span class="h-px w-8 shrink-0 bg-plate-accent" aria-hidden="true"></span>
+      <span class="eyebrow text-plate-accent">{plate ? plateTag(plate) : tag}</span>
     </div>
     <h1
       class="max-w-2xl text-balance text-3xl font-semibold leading-9 tracking-[-0.02em] text-foreground [grid-area:title] sm:text-4xl sm:leading-10"
@@ -110,7 +110,7 @@ const paths = guideTool
     {plate && (
       <span
         class:list={[
-          'plate-numeral hidden select-none justify-self-end text-[3.4rem] leading-none text-[hsl(var(--plate-accent))] [grid-area:numeral] md:block',
+          'plate-numeral hidden select-none justify-self-end text-[3.4rem] leading-none text-plate-accent [grid-area:numeral] md:block',
           notebook && 'lg:hidden',
         ]}
         aria-hidden="true">{plate.numeral}</span

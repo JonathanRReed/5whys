@@ -372,7 +372,7 @@ export default function QualificationsStation({ desk }: { desk: DeskState }) {
                     updateActionStep(data, appId, item.id, { done: event.target.checked })
                   )
                 }
-                className="mt-1 h-4 w-4 accent-[hsl(var(--lichen))]"
+                className="mt-1 h-4 w-4 accent-lichen"
               />
               <span
                 className={cn(

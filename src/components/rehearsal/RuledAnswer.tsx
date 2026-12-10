@@ -125,7 +125,7 @@ export default function RuledAnswer({
                     data-mark={piece.kinds.size ? [...piece.kinds].join(' ') : undefined}
                     className={cn(
                       (piece.kinds.has('filler') || piece.kinds.has('pause')) && 'bg-love/20',
-                      piece.kinds.has('pause') && 'shadow-[-3px_0_0_hsl(var(--love))]',
+                      piece.kinds.has('pause') && 'shadow-pause-mark',
                       piece.kinds.has('found') &&
                         'underline decoration-love decoration-2 underline-offset-[6px]'
                     )}
