@@ -204,9 +204,29 @@ describe('recorder lifecycle', () => {
     const recorder = createRecorder();
     const start = recorder.start();
     recorder.cancel();
-    release({ getTracks: () => [track] });
     await expect(start).rejects.toMatchObject({ reason: 'aborted' });
-    expect(track.stop).toHaveBeenCalled();
+    release({ getTracks: () => [track] });
+    await vi.waitFor(() => expect(track.stop).toHaveBeenCalled());
+  });
+  test('releases the microphone when the recorder never sends the stop event', async () => {
+    media();
+    const recorder = createRecorder();
+    await recorder.start();
+    const timeout = new AbortController();
+    const timer = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(timeout.signal);
+    FakeRecorder.latest.stop = () => {
+      FakeRecorder.latest.state = 'inactive';
+    };
+    try {
+      const stop = recorder.stop();
+      expect(track.stop).toHaveBeenCalled();
+      timeout.abort(new DOMException('Timed out', 'TimeoutError'));
+      await expect(stop).rejects.toMatchObject({ reason: 'capture-failed' });
+      await recorder.start();
+      recorder.cancel();
+    } finally {
+      timer.mockRestore();
+    }
   });
   test.each([
     ['NotAllowedError', 'permission-denied'],

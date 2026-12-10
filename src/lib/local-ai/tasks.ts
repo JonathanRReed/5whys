@@ -271,6 +271,7 @@ export function interviewFollowUp(
   const clean: InterviewFollowUpInput = {
     question: str(input?.question),
     answer: str(input?.answer),
+    draftFollowUp: str(input?.draftFollowUp),
   };
   return runTask<InterviewFollowUpOutput>(
     {

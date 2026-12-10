@@ -191,9 +191,15 @@ export function buildInterviewFollowUpPrompt(
 ): ModelPrompt {
   return {
     system: system(
-      "You are a friendly interviewer. Ask one follow-up question about the student's answer, the way a real interviewer would. Do not give feedback. Reply with only the question.",
+      input.draftFollowUp
+        ? "Rewrite the draft follow-up so an interviewer could ask it about the student's answer. Keep the draft's intent. Reply with only the question."
+        : "You are a friendly interviewer. Ask one follow-up question about the student's answer, the way a real interviewer would. Do not give feedback. Reply with only the question.",
       retry
     ),
-    user: [`Question: ${clip(input.question, 300)}`, `Answer: ${clip(input.answer)}`].join('\n'),
+    user: [
+      `Question: ${clip(input.question, 300)}`,
+      `Answer: ${clip(input.answer)}`,
+      ...(input.draftFollowUp ? [`Draft follow-up: ${clip(input.draftFollowUp, 300)}`] : []),
+    ].join('\n'),
   };
 }

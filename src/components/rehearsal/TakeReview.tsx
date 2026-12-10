@@ -1,8 +1,10 @@
 import * as React from 'react';
+import { abortable } from '../../lib/abortable';
 import { answerNotes, type SelfCheckItem } from '../../lib/glowup-banks';
-import { loadFeature, reportFeatureFailure, runFeature } from '../../lib/lazy-feature';
 import type { AiResult, InterviewFollowUpOutput } from '../../lib/local-ai';
+import { interviewFollowUpRules } from '../../lib/local-ai/rules';
 import type { DeliveryFacts, RecordedAudio, Transcript } from '../../lib/speech';
+import { deliveryFacts } from '../../lib/speech/facts';
 import { sourceLabel } from '../shared/AiText';
 import { Button } from '../ui/button';
 import { Textarea } from '../ui/textarea';
@@ -57,6 +59,7 @@ type Props = {
   /** A transcript is being written on this device. */
   transcribing: boolean;
   canTranscribe: boolean;
+  onStopTranscribing?: () => void;
   onTextChange: (text: string) => void;
   onKeep: (() => void) | null;
   kept: boolean;
@@ -91,6 +94,7 @@ export default function TakeReview({
   take,
   transcribing,
   canTranscribe,
+  onStopTranscribing,
   onTextChange,
   onKeep,
   kept,
@@ -107,10 +111,16 @@ export default function TakeReview({
   noteContext,
 }: Props) {
   const audioRef = React.useRef<HTMLAudioElement>(null);
-  const [copied, setCopied] = React.useState(false);
-  const [facts, setFacts] = React.useState<DeliveryFacts | null>(null);
+  const [copy, setCopy] = React.useState<'copying' | 'copied' | 'failed' | null>(null);
+  const copyRun = React.useRef<AbortController | null>(null);
   const [ticks, setTicks] = React.useState<Record<string, boolean>>({});
-  const [followUp, setFollowUp] = React.useState<AiResult<InterviewFollowUpOutput> | null>(null);
+  const [followUp, setFollowUp] = React.useState(false);
+  const [rewrite, setRewrite] = React.useState<AiResult<InterviewFollowUpOutput> | null>(null);
+  const [canRewrite, setCanRewrite] = React.useState(false);
+  const [rewriting, setRewriting] = React.useState(false);
+  const [rewriteStatus, setRewriteStatus] = React.useState('');
+  const rewriteRun = React.useRef<AbortController | null>(null);
+  const lastAnswer = React.useRef({ text: take.text, question: take.question });
   const audioUrl = React.useMemo(
     () => (take.audio ? URL.createObjectURL(take.audio.blob) : null),
     [take.audio]
@@ -122,28 +132,95 @@ export default function TakeReview({
     [audioUrl]
   );
 
-  React.useEffect(() => {
-    let cancelled = false;
-    void loadFeature(import('../../lib/speech'))
-      .then(({ deliveryFacts }) => {
-        if (cancelled) return;
-        setFacts(
-          deliveryFacts({
-            text: take.text,
-            segments: take.segments,
-            durationSeconds: take.durationSeconds,
-          })
-        );
-      })
-      .catch(reportFeatureFailure);
-    return () => {
-      cancelled = true;
-    };
-  }, [take.text, take.segments, take.durationSeconds]);
+  const facts = React.useMemo(
+    () =>
+      deliveryFacts({
+        text: take.text,
+        segments: take.segments,
+        durationSeconds: take.durationSeconds,
+        fillers: take.audio && countDelivery ? undefined : [],
+      }),
+    [take.text, take.segments, take.durationSeconds, take.audio, countDelivery]
+  );
+  const rulesQuestion = followUp
+    ? interviewFollowUpRules({ question: take.question, answer: take.text }).followUp
+    : null;
 
-  const askFollowUp = async () => {
-    const { interviewFollowUp, grounded } = await loadFeature(import('../../lib/local-ai'));
-    setFollowUp(await grounded(interviewFollowUp, { question: take.question, answer: take.text }));
+  React.useLayoutEffect(() => {
+    if (lastAnswer.current.text === take.text && lastAnswer.current.question === take.question)
+      return;
+    lastAnswer.current = { text: take.text, question: take.question };
+    rewriteRun.current?.abort();
+    rewriteRun.current = null;
+    copyRun.current?.abort();
+    copyRun.current = null;
+    setRewrite(null);
+    setRewriteStatus('');
+    setRewriting(false);
+    setCopy(null);
+  }, [take.text, take.question]);
+
+  React.useEffect(
+    () => () => {
+      rewriteRun.current?.abort();
+      rewriteRun.current = null;
+      copyRun.current?.abort();
+      copyRun.current = null;
+    },
+    []
+  );
+
+  React.useEffect(() => {
+    if (!followUp) return undefined;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]);
+    void abortable(
+      import('../../lib/local-ai').then(({ getDefaultRegistry }) =>
+        signal.aborted ? null : getDefaultRegistry().pick(signal)
+      ),
+      signal
+    )
+      .then((provider) => {
+        if (!signal.aborted) setCanRewrite(Boolean(provider));
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [followUp]);
+
+  const rewriteFollowUp = async () => {
+    if (rewriteRun.current || !rulesQuestion) return;
+    const controller = new AbortController();
+    rewriteRun.current = controller;
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]);
+    setRewriting(true);
+    setRewriteStatus('');
+    try {
+      const { interviewFollowUp, grounded } = await abortable(import('../../lib/local-ai'), signal);
+      const result = await abortable(
+        grounded(
+          interviewFollowUp,
+          { question: take.question, answer: take.text, draftFollowUp: rulesQuestion },
+          { signal }
+        ),
+        signal
+      );
+      signal.throwIfAborted();
+      if (result.source === 'rules') {
+        setRewriteStatus('Could not rewrite the question. The built-in question is still here.');
+      } else {
+        setRewrite(result);
+      }
+    } catch {
+      if (rewriteRun.current === controller)
+        setRewriteStatus(
+          controller.signal.aborted ? 'Rewrite stopped.' : 'The rewrite took too long. Try again.'
+        );
+    } finally {
+      if (rewriteRun.current === controller) {
+        rewriteRun.current = null;
+        setRewriting(false);
+      }
+    }
   };
 
   const spoken = Boolean(take.audio);
@@ -174,11 +251,18 @@ export default function TakeReview({
     [take.text, noteContext]
   );
   const copyText = async () => {
+    if (copyRun.current) return;
+    const controller = new AbortController();
+    copyRun.current = controller;
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(3_000)]);
+    setCopy('copying');
     try {
-      await navigator.clipboard.writeText(take.text);
-      setCopied(true);
+      await abortable(navigator.clipboard.writeText(take.text), signal);
+      if (copyRun.current === controller) setCopy('copied');
     } catch {
-      setCopied(false);
+      if (copyRun.current === controller) setCopy('failed');
+    } finally {
+      if (copyRun.current === controller) copyRun.current = null;
     }
   };
   const paceText = !hasWords
@@ -232,6 +316,16 @@ export default function TakeReview({
               className="text-base"
             />
           </label>
+          {transcribing && (
+            <div className="flex flex-wrap items-center gap-2">
+              <p role="status" className="text-xs text-muted-foreground">
+                Writing the transcript.
+              </p>
+              <Button type="button" size="sm" variant="ghost" onClick={onStopTranscribing}>
+                Stop transcription
+              </Button>
+            </div>
+          )}
           {spoken && take.text.trim() && (
             <p className="text-xs text-muted-foreground">
               Transcripts make mistakes. Fix anything that is wrong; the counts follow your edits.
@@ -257,7 +351,7 @@ export default function TakeReview({
                 <dt className="text-muted-foreground">Words</dt>
                 <dd className="font-mono tabular-nums" data-testid="take-words">
                   {/* A recording with nothing written yet has not been counted, not silent. */}
-                  {spoken && !hasWords ? 'Needs a transcript' : (facts?.wordCount ?? 0)}
+                  {spoken && !hasWords ? 'Needs a transcript' : facts.wordCount}
                 </dd>
               </div>
               {delivery && (
@@ -415,24 +509,53 @@ export default function TakeReview({
 
           {take.text.trim() && (
             <div className="space-y-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => void runFeature(askFollowUp)}
-              >
-                {followUp ? 'Another follow-up' : 'What might they ask next?'}
-              </Button>
+              {!followUp && (
+                <Button type="button" size="sm" variant="outline" onClick={() => setFollowUp(true)}>
+                  What might they ask next?
+                </Button>
+              )}
               <div aria-live="polite">
-                {followUp && (
+                {rulesQuestion && (
                   <p className="text-sm leading-relaxed" data-guide="follow-up">
-                    {followUp.value.followUp}
+                    {rulesQuestion}
                     <span className="mt-1 block text-xs text-muted-foreground">
-                      {sourceLabel(followUp.source)}
+                      {sourceLabel('rules')}
                     </span>
                   </p>
                 )}
+                {rewrite && (
+                  <p className="mt-2 text-sm leading-relaxed">
+                    {rewrite.value.followUp}
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      {sourceLabel(rewrite.source)}
+                    </span>
+                  </p>
+                )}
+                {rewriteStatus && <p className="text-xs text-muted-foreground">{rewriteStatus}</p>}
               </div>
+              {followUp && canRewrite && (
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={rewriting}
+                    onClick={() => void rewriteFollowUp()}
+                  >
+                    {rewriting ? 'Rewriting question' : 'Rewrite with the on-device model'}
+                  </Button>
+                  {rewriting && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => rewriteRun.current?.abort()}
+                    >
+                      Stop
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -465,11 +588,21 @@ export default function TakeReview({
           </Button>
         )}
         {hasWords && (
-          <Button type="button" variant="ghost" onClick={() => void copyText()}>
-            {copied ? 'Copied' : 'Copy the answer'}
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={copy === 'copying'}
+            onClick={() => void copyText()}
+          >
+            {copy === 'copying' ? 'Copying' : copy === 'copied' ? 'Copied' : 'Copy the answer'}
           </Button>
         )}
       </div>
+      {copy === 'failed' && (
+        <p role="status" className="text-xs text-muted-foreground">
+          Could not copy. Select the answer above to copy it.
+        </p>
+      )}
       {hasWords && onKeepText && !textKept && (
         <p className="text-xs text-muted-foreground">
           Not kept yet. It is gone when you leave this page unless you keep it.

@@ -107,6 +107,7 @@ export type TranslateWordingOutput = {
 export type InterviewFollowUpInput = {
   question: string;
   answer: string;
+  draftFollowUp?: string;
 };
 
 export type InterviewFollowUpOutput = {

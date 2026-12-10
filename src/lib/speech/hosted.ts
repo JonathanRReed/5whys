@@ -1,3 +1,4 @@
+import { abortable } from '../abortable';
 import { getModelState, hostedModelsSupported, ModelError, type ModelId } from '../models';
 import { checkSignal, SpeechError } from './errors';
 import type { Transcript } from './facts';
@@ -16,11 +17,15 @@ export interface PrepareQuestionsOptions {
 }
 export type PreparedQuestions = Map<string, Blob>;
 
+function waitForSpeech<T>(work: Promise<T>, signal?: AbortSignal): Promise<T> {
+  return signal ? abortable(work, signal) : work;
+}
+
 async function requireModel(id: ModelId, signal?: AbortSignal): Promise<void> {
   checkSignal(signal);
   if (!hostedModelsSupported().supported)
     throw new ModelError('unsupported', 'Hosted speech requires a supported desktop browser.');
-  if ((await getModelState(id)) !== 'ready')
+  if ((await waitForSpeech(getModelState(id), signal)) !== 'ready')
     throw new ModelError('not-ready', 'Download this model before using it.');
   checkSignal(signal);
 }
@@ -77,7 +82,9 @@ export async function transcribe(blob: Blob, options: TranscribeOptions = {}): P
   const context = new AudioContext();
   let mono: Float32Array<ArrayBuffer>;
   try {
-    const decoded = await context.decodeAudioData(await blob.arrayBuffer());
+    const bytes = await waitForSpeech(blob.arrayBuffer(), options.signal);
+    checkSignal(options.signal);
+    const decoded = await waitForSpeech(context.decodeAudioData(bytes), options.signal);
     checkSignal(options.signal);
     if (!decoded.length || !decoded.numberOfChannels) return { text: '', segments: [] };
     const offline = new OfflineAudioContext(
@@ -95,9 +102,10 @@ export async function transcribe(blob: Blob, options: TranscribeOptions = {}): P
     source.buffer = buffer;
     source.connect(offline.destination);
     source.start();
-    mono = new Float32Array((await offline.startRendering()).getChannelData(0));
+    const rendered = await waitForSpeech(offline.startRendering(), options.signal);
+    mono = new Float32Array(rendered.getChannelData(0));
   } finally {
-    await context.close();
+    void context.close().catch(() => {});
   }
   checkSignal(options.signal);
   return runWorker(
