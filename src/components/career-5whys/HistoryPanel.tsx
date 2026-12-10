@@ -19,12 +19,13 @@ function formatSnapshotTime(value: string) {
 
 type HistoryPanelProps = {
   history: WhySnapshot[];
+  historyKey: string;
   historyLimit: number;
   historyIsFull: boolean;
   historyError: string | null;
   hasWork: boolean;
-  pendingLimit: { limit: number; trim: number } | null;
-  onLimitChange: (limit: number, approvedTrim?: number) => void;
+  pendingLimit: { limit: number; trim: number; deleteKey: string } | null;
+  onLimitChange: (limit: number, approvedKey?: string) => void;
   onCancelLimit: () => void;
   onExportOpen: () => void;
   onExportHistory: () => void;
@@ -36,6 +37,7 @@ type HistoryPanelProps = {
 
 export default function HistoryPanel({
   history,
+  historyKey,
   historyLimit,
   historyIsFull,
   historyError,
@@ -128,7 +130,7 @@ export default function HistoryPanel({
               // wraps away from the pointer loses the second press.
               <div className="basis-full">
                 <ConfirmButton
-                  key={history.length}
+                  key={historyKey}
                   confirmLabel={`Delete ${history.length === 1 ? 'the snapshot' : `all ${history.length} snapshots`}?`}
                   onConfirm={onClearHistory}
                   className="h-10"
@@ -142,14 +144,10 @@ export default function HistoryPanel({
         {pendingLimit && (
           <div className="flex flex-wrap items-center gap-2">
             <ConfirmButton
-              key={`${pendingLimit.limit}-${pendingLimit.trim}`}
+              key={`${pendingLimit.limit}-${pendingLimit.deleteKey}`}
               initiallyArmed
-              confirmLabel={
-                pendingLimit.trim === 0
-                  ? `Use limit of ${pendingLimit.limit}`
-                  : `Delete the oldest ${pendingLimit.trim === 1 ? 'snapshot' : `${pendingLimit.trim} snapshots`}?`
-              }
-              onConfirm={() => onLimitChange(pendingLimit.limit, pendingLimit.trim)}
+              confirmLabel={`Delete the oldest ${pendingLimit.trim === 1 ? 'snapshot' : `${pendingLimit.trim} snapshots`}?`}
+              onConfirm={() => onLimitChange(pendingLimit.limit, pendingLimit.deleteKey)}
             >
               Use limit of {pendingLimit.limit}
             </ConfirmButton>

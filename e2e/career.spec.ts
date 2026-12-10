@@ -15,6 +15,53 @@ const ANSWERS = [
   'A path fits if I can trace a line from mechanism to a person. Bench work probably does not.',
 ];
 
+test('rotating a full history in another tab cancels an armed limit change', async ({
+  page,
+  context,
+}) => {
+  const entries = Array.from({ length: 12 }, (_, index) => ({
+    id: `snapshot-${index}`,
+    timestamp: '2026-11-18T12:00:00Z',
+    topic: `Reflection ${index}`,
+  }));
+  await page.goto('/career/');
+  await waitForHydration(page);
+  const other = await context.newPage();
+  await other.goto('/about/');
+  await other.evaluate((entries) => {
+    localStorage.setItem('career-why-history', JSON.stringify(entries));
+  }, entries);
+
+  await page.getByText('Saved snapshots').click();
+  const limit = page.locator('#history-limit');
+  await limit.click();
+  await page.getByRole('option', { name: '6', exact: true }).click();
+  const armed = page.getByRole('button', { name: 'Delete the oldest 6 snapshots?' });
+  await expect(armed).toBeVisible();
+
+  const rotated = [
+    { ...entries[0], id: 'replacement', topic: 'New reflection' },
+    ...entries.slice(0, -1),
+  ];
+  await other.evaluate((entries) => {
+    localStorage.setItem('career-why-history', JSON.stringify(entries));
+  }, rotated);
+  await expect(page.getByText('New reflection', { exact: true })).toBeVisible();
+  await expect(armed).toHaveCount(0);
+  expect(JSON.parse((await readStorage(page, 'career-why-history')) ?? '[]')).toEqual(rotated);
+  await expect(limit).toHaveText('12');
+
+  await limit.click();
+  await page.getByRole('option', { name: '6', exact: true }).click();
+  await armed.press('Enter');
+  await expect(limit).toHaveText('6');
+  expect(
+    JSON.parse((await readStorage(page, 'career-why-history')) ?? '[]').map(
+      (entry: { id: string }) => entry.id
+    )
+  ).toEqual(rotated.slice(0, 6).map((entry) => entry.id));
+});
+
 test('a student completes five whys and leaves with a statement and a next step', async ({
   page,
 }) => {

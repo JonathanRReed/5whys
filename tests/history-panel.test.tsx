@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import HistoryPanel from '../src/components/career-5whys/HistoryPanel';
-import type { WhySnapshot } from '../src/components/career-5whys/shared';
+import { snapshotKey, type WhySnapshot } from '../src/components/career-5whys/shared';
 
 afterEach(() => {
   cleanup();
@@ -23,6 +23,7 @@ const snapshot = (id: string, timestamp = '2026-10-24T12:30:15.000Z'): WhySnapsh
 function panelProps(history: WhySnapshot[]) {
   return {
     history,
+    historyKey: JSON.stringify(history.map(snapshotKey)),
     historyLimit: 12,
     historyIsFull: false,
     historyError: null,

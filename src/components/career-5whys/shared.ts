@@ -386,19 +386,35 @@ export function normalizeSnapshot(entry: unknown): WhySnapshot | null {
   } satisfies WhySnapshot;
 }
 
-/**
- * The snapshot history as stored right now, or null when it cannot be read.
- * Read again before every change, so a save in one tab never drops what
- * another tab saved.
- */
-export function readStoredHistory(): WhySnapshot[] | null {
-  if (!isBrowser()) return [];
+export type StoredHistory = { entries: WhySnapshot[]; keys: string[] };
+
+export function snapshotKey(snapshot: WhySnapshot): string {
+  return JSON.stringify([snapshot.id, snapshot.timestamp]);
+}
+
+/** Read again before writing, so a change here never drops another tab's work. */
+export function readStoredHistory(): StoredHistory | null {
+  const entries: WhySnapshot[] = [];
+  const keys: string[] = [];
+  if (!isBrowser()) return { entries, keys };
   try {
     const stored = window.localStorage.getItem(HISTORY_KEY);
-    if (!stored) return [];
+    if (!stored) return { entries, keys };
     const parsed = JSON.parse(stored);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.map((entry) => normalizeSnapshot(entry)).filter(Boolean) as WhySnapshot[];
+    if (!Array.isArray(parsed)) return { entries, keys };
+    for (const entry of parsed) {
+      const snapshot = normalizeSnapshot(entry);
+      if (!snapshot) continue;
+      entries.push(snapshot);
+      // Older rows can lack either field. Compare their saved data because
+      // normalization fills missing identities anew on every read.
+      keys.push(
+        typeof entry.id === 'string' && typeof entry.timestamp === 'string'
+          ? snapshotKey(snapshot)
+          : JSON.stringify({ legacy: entry })
+      );
+    }
+    return { entries, keys };
   } catch (err) {
     console.warn('Unable to load why snapshot history', err);
     return null;

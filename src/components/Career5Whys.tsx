@@ -25,7 +25,9 @@ import {
   type Register,
   readOutcome,
   readStoredHistory,
+  type StoredHistory,
   sameSnapshot,
+  snapshotKey,
   toSlug,
   trackSamples,
   useStoredSession,
@@ -49,11 +51,24 @@ export default function Career5Whys({
     message: string;
     location: 'save' | 'history';
   } | null>(null);
-  const [pendingLimit, setPendingLimit] = React.useState<{ limit: number; trim: number } | null>(
-    null
-  );
+  const [pendingLimit, setPendingLimit] = React.useState<{
+    limit: number;
+    trim: number;
+    deleteKey: string;
+  } | null>(null);
   const lastSave = React.useRef<{ session: typeof session; at: number } | null>(null);
-  const [history, setHistory] = React.useState<WhySnapshot[]>([]);
+  const [{ entries: history, keys: historyKeys }, setHistory] = React.useState<StoredHistory>({
+    entries: [],
+    keys: [],
+  });
+  const showHistory = React.useCallback((latest: StoredHistory) => {
+    setHistory(latest);
+    setPendingLimit((pending) =>
+      pending && pending.deleteKey === JSON.stringify(latest.keys.slice(pending.limit))
+        ? pending
+        : null
+    );
+  }, []);
   const [historyLimit, setHistoryLimit] = React.useState<number>(DEFAULT_HISTORY_LIMIT);
   // Samples speak to students unless a saved profile says otherwise.
   const [register, setRegister] = React.useState<Register>('student');
@@ -101,6 +116,7 @@ export default function Career5Whys({
     if (!isBrowser()) return true;
     try {
       localStorage.setItem(HISTORY_KEY, JSON.stringify(entries));
+      showHistory({ entries, keys: entries.map(snapshotKey) });
       setHistoryError((error) => (error?.location === location ? null : error));
       return true;
     } catch (err) {
@@ -130,7 +146,7 @@ export default function Career5Whys({
     };
     readLimit();
     const stored = readStoredHistory();
-    if (stored) setHistory(stored);
+    if (stored) showHistory(stored);
     else setHistoryError({ location: 'history', message: 'Could not load snapshot history.' });
 
     const onStorage = (event: StorageEvent) => {
@@ -140,17 +156,12 @@ export default function Career5Whys({
       }
       if (event.key === null || event.key === HISTORY_KEY) {
         const latest = readStoredHistory();
-        if (latest) {
-          setHistory(latest);
-          setPendingLimit((pending) =>
-            pending ? { ...pending, trim: Math.max(0, latest.length - pending.limit) } : null
-          );
-        }
+        if (latest) showHistory(latest);
       }
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
-  }, []);
+  }, [showHistory]);
 
   const readHistoryForChange = (location: 'save' | 'history' = 'history') => {
     const latest = readStoredHistory();
@@ -164,19 +175,31 @@ export default function Career5Whys({
     return latest;
   };
 
-  const handleLimitChange = (limit: number, approvedTrim = 0) => {
+  const handleLimitChange = (limit: number, approvedKey?: string) => {
     const latest = readHistoryForChange();
     if (!latest) return;
-    const trim = Math.max(0, latest.length - limit);
-    if (trim > 0 && trim !== approvedTrim) {
-      setPendingLimit({ limit, trim });
+    const trim = Math.max(0, latest.entries.length - limit);
+    const deleteKey = JSON.stringify(latest.keys.slice(limit));
+    if (approvedKey !== undefined && approvedKey !== deleteKey) {
+      showHistory(latest);
+      setPendingLimit(null);
+      setHistoryError({
+        location: 'history',
+        message: 'Snapshot history changed. Review it before lowering the limit.',
+      });
+      focusWhenReady('history-limit');
+      return;
+    }
+    if (trim > 0 && approvedKey === undefined) {
+      showHistory(latest);
+      setPendingLimit({ limit, trim, deleteKey });
       return;
     }
 
     try {
       const previous = window.localStorage.getItem(HISTORY_LIMIT_KEY);
       window.localStorage.setItem(HISTORY_LIMIT_KEY, String(limit));
-      if (trim > 0 && !persistHistory(latest.slice(0, limit))) {
+      if (trim > 0 && !persistHistory(latest.entries.slice(0, limit))) {
         if (previous === null) window.localStorage.removeItem(HISTORY_LIMIT_KEY);
         else window.localStorage.setItem(HISTORY_LIMIT_KEY, previous);
         return;
@@ -191,11 +214,11 @@ export default function Career5Whys({
       return;
     }
 
-    setHistory(latest.slice(0, limit));
+    if (trim === 0) showHistory(latest);
     setHistoryLimit(limit);
     setPendingLimit(null);
     setHistoryError((error) => (error?.location === 'history' ? null : error));
-    if (approvedTrim > 0) focusWhenReady('history-limit');
+    if (approvedKey !== undefined) focusWhenReady('history-limit');
   };
 
   React.useEffect(() => {
@@ -250,10 +273,9 @@ export default function Career5Whys({
       updatedAt: session.updatedAt,
       version: 3,
     };
-    const nextHistory = [payload, ...latest].slice(0, historyLimit);
+    const nextHistory = [payload, ...latest.entries].slice(0, historyLimit);
     if (persistHistory(nextHistory, 'save')) {
       lastSave.current = { session, at: now };
-      setHistory(nextHistory);
       setStatus('Saved to local dashboard');
     }
   };
@@ -295,11 +317,10 @@ export default function Career5Whys({
     // Older snapshots of one session can share an id; the time tells them apart.
     const latest = readHistoryForChange();
     if (!latest) return;
-    const index = latest.findIndex((entry) => sameSnapshot(entry, snapshot));
+    const index = latest.entries.findIndex((entry) => sameSnapshot(entry, snapshot));
     if (index < 0) return;
-    const nextHistory = latest.filter((entry) => !sameSnapshot(entry, snapshot));
+    const nextHistory = latest.entries.filter((entry) => !sameSnapshot(entry, snapshot));
     if (persistHistory(nextHistory)) {
-      setHistory(nextHistory);
       setStatus('Snapshot removed.');
       const neighbor = nextHistory[index] ?? nextHistory[index - 1];
       focusWhenReady(neighbor ? `why-load-${neighbor.id}-${neighbor.timestamp}` : 'history-limit');
@@ -308,9 +329,9 @@ export default function Career5Whys({
 
   const handleClearHistory = () => {
     const latest = readHistoryForChange();
-    if (!latest?.length) return;
-    if (latest.length !== history.length) {
-      setHistory(latest);
+    if (!latest) return;
+    if (JSON.stringify(latest.keys) !== JSON.stringify(historyKeys)) {
+      showHistory(latest);
       setHistoryError({
         location: 'history',
         message: 'Snapshot history changed. Review it before clearing.',
@@ -318,7 +339,6 @@ export default function Career5Whys({
       return;
     }
     if (persistHistory([])) {
-      setHistory([]);
       setStatus('Snapshot history cleared.');
       focusWhenReady('history-limit');
     }
@@ -463,6 +483,7 @@ export default function Career5Whys({
         </div>
         <HistoryPanel
           history={history}
+          historyKey={JSON.stringify(historyKeys)}
           historyLimit={historyLimit}
           historyIsFull={historyIsFull}
           historyError={historyError?.location === 'history' ? historyError.message : null}
