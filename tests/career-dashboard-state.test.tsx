@@ -1,6 +1,8 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import CareerDashboard from '../src/components/CareerDashboard';
+import { offerFigureRows } from '../src/components/pay/PayTool';
+import { createEmptyDesk, type OfferWorksheet } from '../src/lib/application-desk';
 import { readCareerDashboard } from '../src/lib/career-bridge';
 import { createDefaultData, createRole } from '../src/lib/glowup-store';
 import { buildDeepSignalReport, createBulletRecord, EMPTY_SESSION } from '../src/lib/resume-game';
@@ -249,11 +251,57 @@ it('shows the highest-scoring line and the offer total, and writes nothing', () 
   expect(index.getByText(strong)).toBeVisible();
   expect(index.queryByText('Helped with tasks')).toBeNull();
   expect(index.getByText('$4,250 over 10 weeks')).toBeVisible();
-  expect(index.getByText('Camp counselor at Lakeside, before taxes.')).toBeVisible();
+  expect(index.getByText('Camp counselor at Lakeside. Base pay before taxes.')).toBeVisible();
   // Plates with no work say so.
   expect(index.getAllByText(/^Nothing saved yet\./)).toHaveLength(3);
   expect(JSON.stringify({ ...localStorage })).toBe(before);
 });
+
+it.each([
+  {
+    changes: { basePay: 20, basePayTo: 25, payPeriod: 'hour' },
+    row: 'An hour',
+    label: 'Base pay before taxes.',
+  },
+  {
+    changes: { basePay: 60_000, payPeriod: 'year', guaranteedBonus: 5_000, variablePay: 2_000 },
+    row: 'With the guaranteed bonus',
+    label: 'Pay with the guaranteed bonus, before taxes.',
+  },
+  {
+    changes: {
+      basePay: 60_000,
+      basePayTo: 70_000,
+      payPeriod: 'year',
+      percentOfBase: { guaranteedBonus: 5 },
+    },
+    row: 'With the guaranteed bonus',
+    label: 'Pay with the guaranteed bonus, before taxes.',
+  },
+] satisfies { changes: Partial<OfferWorksheet>; row: string; label: string }[])(
+  'shows the same offer figure as the worksheet row "$row"',
+  ({ changes, row, label }) => {
+    const offer = { ...createEmptyDesk().offer, ...changes };
+    localStorage.setItem(
+      'career-applications',
+      JSON.stringify({
+        version: 1,
+        activeId: 'library',
+        applications: [{ id: 'library', title: 'Library assistant', createdAt: 1, updatedAt: 1 }],
+      })
+    );
+    localStorage.setItem(
+      'career-application-desk',
+      JSON.stringify({ version: 1, desks: { library: { offer } } })
+    );
+    const figure = offerFigureRows(offer).find((figure) => figure.term === row);
+    if (!figure) throw new Error(`Missing worksheet row: ${row}`);
+    render(<CareerDashboard />);
+    const index = within(screen.getByTestId('plate-index'));
+    expect(index.getByText(figure.value)).toBeVisible();
+    expect(index.getByText(`Library assistant. ${label}`)).toBeVisible();
+  }
+);
 
 it('lists all six plates in order, each empty, before anything is saved', () => {
   render(<CareerDashboard />);

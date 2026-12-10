@@ -129,7 +129,11 @@ function desk(data: CareerDashboardData): Specimen | null {
 
 function pay(data: CareerDashboardData): Specimen | null {
   const offer = data.specimens.offer;
-  return offer ? { words: offer.total, notes: [`${offer.name}, before taxes.`] } : null;
+  if (!offer) return null;
+  const label = offer.includesGuaranteedBonus
+    ? 'Pay with the guaranteed bonus, before taxes.'
+    : 'Base pay before taxes.';
+  return { words: offer.total, notes: [`${offer.name}. ${label}`] };
 }
 
 const SPECIMENS = [reflection, resume, networking, interview, desk, pay];

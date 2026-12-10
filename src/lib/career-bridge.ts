@@ -49,7 +49,7 @@ import {
 } from './applications';
 import { loadData as loadGlowUp } from './glowup-store';
 import { averageRating, computeNextStep, type Ratings } from './networking-advice';
-import { hasCents, money, moneyRange } from './pay-money';
+import { hasCents, moneyRange } from './pay-money';
 import { requirementsFromBullets } from './posting/saved-requirements';
 import type { PostingRequirement } from './posting/types';
 import { type CareerProfile, readProfile } from './profile';
@@ -885,7 +885,7 @@ export interface CareerDashboardData {
     /** The highest-scoring resume line, only while the scores match the resume. */
     bullet: string | null;
     story: string | null;
-    offer: { total: string; name: string } | null;
+    offer: { total: string; name: string; includesGuaranteedBonus: boolean } | null;
   };
 }
 
@@ -1327,7 +1327,7 @@ const PAY_PER = { hour: 'an hour', week: 'a week', month: 'a month', year: 'a ye
 function latestOffer(
   applications: ApplicationSummary[],
   desks: ApplicationDeskData
-): { total: string; name: string } | null {
+): CareerDashboardData['specimens']['offer'] {
   const withPay = applications.filter((app) => desks.desks[app.id]?.offer.basePay != null);
   const app =
     withPay.find((entry) => entry.isActive) ??
@@ -1336,22 +1336,29 @@ function latestOffer(
   if (!app || !offer || offer.basePay === null) return null;
   const { low, high } = offerRange(offer);
   const symbol = offer.currency ?? '$';
-  const total =
-    low.annualBase !== null
-      ? moneyRange(
-          low.annualBase,
-          high?.annualBase,
-          periodPhrase(offer),
-          symbol,
-          hasCents(low.annualBase, high?.annualBase)
-        )
-      : money(
-          offer.basePay,
-          offer.payPeriod ? PAY_PER[offer.payPeriod] : '',
-          symbol,
-          hasCents(offer.basePay)
-        ).trim();
-  return { total, name: applicationName(app) };
+  const name = applicationName(app);
+  const period = periodPhrase(offer);
+  if (
+    low.annualGuaranteed !== null &&
+    ((offer.guaranteedBonus ?? 0) > 0 || (offer.percentOfBase?.guaranteedBonus ?? 0) > 0)
+  ) {
+    return {
+      name,
+      total: moneyRange(low.annualGuaranteed, high?.annualGuaranteed, period, symbol),
+      includesGuaranteedBonus: true,
+    };
+  }
+
+  const [base, top, per] =
+    low.annualBase === null
+      ? [offer.basePay, offer.basePayTo, offer.payPeriod ? PAY_PER[offer.payPeriod] : '']
+      : [low.annualBase, high?.annualBase, period];
+  const cents = per === PAY_PER.hour || hasCents(base, top);
+  return {
+    name,
+    total: moneyRange(base, top, per, symbol, cents).trim(),
+    includesGuaranteedBonus: false,
+  };
 }
 
 /**
