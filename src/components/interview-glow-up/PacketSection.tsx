@@ -12,18 +12,18 @@ import {
   ensurePacketForRole,
   type GlowUpData,
   type InterviewPacket,
+  packStoryWithSkill,
   READINESS,
-  readinessLabel,
   type Story,
   toggleStoryInPacket,
   updatePacket,
 } from '../../lib/glowup-store';
-import { isRealAnswer } from '../../lib/non-answer';
 import { cn } from '../../lib/utils';
 import WordHelp from '../shared/WordHelp';
 import AiQuestions from './AiQuestions';
 import { listInWords, missingFromCheatSheet } from './InterviewHUD';
 import { ClipboardIcon, PrinterIcon, TargetIcon } from './icons';
+import { PickSkillForPacket, ReadinessPips, storySkillName } from './StoryMarks';
 
 type Props = {
   data: GlowUpData;
@@ -178,18 +178,16 @@ export default function PacketSection({
                 {packetStories.map((story) => (
                   <li
                     key={story.id}
-                    className="flex items-start justify-between gap-2 rounded-xl border border-foam/30 bg-foam/5 p-3"
+                    className="flex min-w-0 flex-wrap items-start justify-between gap-2 rounded-xl border border-border/60 bg-card/40 p-3 wrap-anywhere"
                   >
-                    <div>
-                      <span className="rounded-full bg-foam/15 px-2 py-0.5 text-xs font-medium text-foam">
-                        {getSkillName(story.primarySkillId)}
+                    <div className="min-w-0">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {storySkillName(story.primarySkillId)}
                       </span>
-                      <p className="mt-1 text-sm font-medium text-foreground">
+                      <p className="text-sm font-semibold text-foreground">
                         {story.trigger || 'Untitled'}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        {isRealAnswer(story.play) ? readinessLabel(story) : 'Not written yet'}
-                      </p>
+                      <ReadinessPips story={story} />
                     </div>
                     <button
                       type="button"
@@ -212,25 +210,34 @@ export default function PacketSection({
                   {otherStories.map((story) => (
                     <li
                       key={story.id}
-                      className="flex items-start justify-between gap-2 rounded-lg border border-border/30 bg-overlay/20 p-3"
+                      className="flex min-w-0 flex-wrap items-start justify-between gap-2 border-t border-border/40 py-3 wrap-anywhere"
                     >
-                      <div>
-                        <span className="rounded-full bg-overlay/50 px-2 py-0.5 text-xs text-muted-foreground">
-                          {getSkillName(story.primarySkillId)}
+                      <div className="min-w-0">
+                        <span className="text-xs text-muted-foreground">
+                          {storySkillName(story.primarySkillId)}
                         </span>
                         <p className="mt-1 text-sm text-foreground">
                           {story.trigger || 'Untitled'}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setData(toggleStoryInPacket(data, currentPacket.id, story.id))
-                        }
-                        className="rounded-lg border border-border/50 bg-overlay/30 px-2 py-1 text-xs text-foreground hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
-                      >
-                        Add
-                      </button>
+                      {story.primarySkillId ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setData(toggleStoryInPacket(data, currentPacket.id, story.id))
+                          }
+                          className="rounded-lg border border-border/50 bg-overlay/30 px-2 py-1 text-xs text-foreground hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                        >
+                          Add
+                        </button>
+                      ) : (
+                        <PickSkillForPacket
+                          story={story}
+                          onPick={(skillId) =>
+                            setData(packStoryWithSkill(data, currentPacket.id, story.id, skillId))
+                          }
+                        />
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -424,7 +431,7 @@ export default function PacketSection({
                     }}
                     placeholder="Your question..."
                     aria-label={`Question to ask ${i + 1}`}
-                    className="flex-1 rounded-lg border border-border/50 bg-overlay/30 px-3 py-2 text-sm text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                    className="min-w-0 flex-1 rounded-lg border border-border/50 bg-overlay/30 px-3 py-2 text-sm text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
                   />
                   <button
                     type="button"
@@ -531,18 +538,16 @@ export default function PacketSection({
               {storiesBySkill.map(([skillId, skillStories]) => (
                 <div key={skillId} className="space-y-3">
                   <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                    {getSkillName(skillId)}
+                    {storySkillName(skillId)}
                   </h3>
                   {skillStories.map((story) => (
                     <div
                       key={story.id}
                       className="rounded-xl border border-border/30 bg-overlay/15 p-4"
                     >
-                      <div className="flex items-start justify-between gap-2">
+                      <div className="flex flex-wrap items-start justify-between gap-2 wrap-anywhere">
                         <p className="font-medium text-foreground">{story.trigger || 'Untitled'}</p>
-                        <span className="text-xs text-muted-foreground">
-                          {isRealAnswer(story.play) ? readinessLabel(story) : 'Not written yet'}
-                        </span>
+                        <ReadinessPips story={story} />
                       </div>
                       {story.questionPrompts.length > 0 && (
                         <ul className="mt-2 space-y-1 rounded-lg bg-iris/8 p-2">

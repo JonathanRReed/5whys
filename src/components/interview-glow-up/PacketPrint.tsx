@@ -1,7 +1,8 @@
-import { getSkillName, resolveQuestionText } from '../../lib/glowup-banks';
+import { resolveQuestionText } from '../../lib/glowup-banks';
 import type { DecodedRole, InterviewPacket, Story } from '../../lib/glowup-store';
 import { isRealAnswer } from '../../lib/non-answer';
 import PrintSheet from '../shared/PrintSheet';
+import { storySkillName } from './StoryMarks';
 
 type Props = {
   packet: InterviewPacket;
@@ -69,7 +70,7 @@ export default function PacketPrint({
                   fontWeight: 700,
                 }}
               >
-                {story.trigger.trim() || 'Untitled'} ({getSkillName(story.primarySkillId)})
+                {story.trigger.trim() || 'Untitled'} ({storySkillName(story.primarySkillId)})
               </h3>
               {story.hook.trim() && (
                 <p>

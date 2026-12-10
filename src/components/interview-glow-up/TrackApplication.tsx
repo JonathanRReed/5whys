@@ -54,7 +54,7 @@ export default function TrackApplication({ role }: { role: DecodedRole }) {
     return (
       <a
         href="/dashboard/"
-        className="rounded-lg border border-foam/30 bg-foam/10 px-3 py-2 text-sm text-foam transition-colors hover:bg-foam/20 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+        className="min-h-11 rounded-lg border border-border px-3 py-2 text-sm text-foreground transition-colors hover:bg-overlay/40 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
       >
         Tracked on your dashboard
       </a>

@@ -39,7 +39,7 @@ export default function WorkspaceHeader({ onClearData, data }: Props) {
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-4">
+    <div className="flex flex-wrap items-center gap-4">
       <div
         className="text-sm text-muted-foreground"
         role="status"
@@ -53,12 +53,11 @@ export default function WorkspaceHeader({ onClearData, data }: Props) {
           </>
         )}
       </div>
-      {/* The page's PlateHeader carries the title; this row owns the actions. */}
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={handleExport}
-          className="rounded-lg border border-border/50 bg-overlay/30 px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-overlay/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+          className="min-h-11 rounded-lg border border-border/50 px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-overlay/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
         >
           Download a backup file
         </button>

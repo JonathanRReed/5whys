@@ -1,17 +1,12 @@
 import * as React from 'react';
 import { getSkillName, resolveQuestionText } from '../../lib/glowup-banks';
-import {
-  type DecodedRole,
-  type InterviewPacket,
-  readinessLabel,
-  type Story,
-} from '../../lib/glowup-store';
-import { isRealAnswer } from '../../lib/non-answer';
+import type { DecodedRole, InterviewPacket, Story } from '../../lib/glowup-store';
 import { cn } from '../../lib/utils';
 import { ChartIcon, WarningIcon } from '../interview-glow-up/icons';
 import { Dialog, DialogContent, DialogTitle } from '../ui/dialog';
 import { PrinterIcon } from './icons';
 import { roleHeading } from './PacketPrint';
+import { ReadinessPips, storySkillName } from './StoryMarks';
 
 /** The first sentence of a story's play, the line that says what the visitor did. */
 export function firstSentence(text: string): string {
@@ -242,7 +237,7 @@ export default function InterviewHUD({
           </div>
           <a
             href="/interview-glow-up/rehearse/"
-            className="ml-auto inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-border/50 px-3 text-sm text-muted-foreground hover:bg-overlay/25 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-iris print:hidden"
+            className="ml-auto inline-flex min-h-9 max-w-full min-w-0 items-center gap-2 rounded-lg border border-border/50 px-3 text-sm text-muted-foreground hover:bg-overlay/25 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-iris print:hidden"
           >
             Rehearse these questions
           </a>
@@ -259,7 +254,7 @@ export default function InterviewHUD({
                 setSearchOpen(true);
               }
             }}
-            className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-border/50 px-3 text-sm text-muted-foreground hover:bg-overlay/25 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-iris print:hidden"
+            className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-2 rounded-lg border border-border/50 px-3 text-sm text-muted-foreground hover:bg-overlay/25 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-iris print:hidden"
           >
             Search these stories
           </button>
@@ -267,7 +262,7 @@ export default function InterviewHUD({
             <button
               type="button"
               onClick={onPrint}
-              className="mr-4 inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-border/50 px-3 text-sm text-muted-foreground hover:bg-overlay/25 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-iris print:hidden"
+              className="mr-4 inline-flex min-h-9 max-w-full min-w-0 items-center gap-2 rounded-lg border border-border/50 px-3 text-sm text-muted-foreground hover:bg-overlay/25 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-iris print:hidden"
             >
               <PrinterIcon className="h-4 w-4" />
               Print the cheat sheet
@@ -359,14 +354,12 @@ export default function InterviewHUD({
                       )}
                     >
                       <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
+                        <div className="min-w-0 flex-1 wrap-anywhere">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="rounded-full bg-iris/20 px-2 py-0.5 text-xs font-semibold text-foreground">
-                              {getSkillName(story.primarySkillId)}
+                              {storySkillName(story.primarySkillId)}
                             </span>
-                            <span className="text-xs text-muted-foreground">
-                              {isRealAnswer(story.play) ? readinessLabel(story) : 'Not written yet'}
-                            </span>
+                            <ReadinessPips story={story} />
                           </div>
                           <p className="mt-2 text-lg font-semibold text-foreground">
                             {story.trigger || 'Untitled'}

@@ -17,8 +17,8 @@ import {
   getTopGaps,
   type InterviewPacket,
   type KeptAnswer,
+  packStoryWithSkill,
   READINESS,
-  readinessLabel,
   readinessOf,
   type Story,
   skillCounts,
@@ -28,8 +28,9 @@ import {
 import { ANSWER_RULE, isNonAnswer, isRealAnswer, nonAnswerFollowUp } from '../../lib/non-answer';
 import { cn } from '../../lib/utils';
 import Announcer, { useAnnouncer } from '../shared/Announcer';
-import { LightbulbIcon, PencilIcon, WarningIcon, XIcon } from './icons';
+import { LightbulbIcon, WarningIcon, XIcon } from './icons';
 import SkillSelect from './SkillSelect';
+import { PickSkillForPacket, ReadinessPips, storySkillName } from './StoryMarks';
 
 /** The story being written, kept by the workspace so a tab switch does not drop it. */
 export type StoryEditor = { editingId: string | null; formData: Partial<Story> };
@@ -101,6 +102,13 @@ export function proofLine(proof: string): string {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), 60)).trimEnd()}\u2026`;
 }
 
+/** The one filled button; disabled it reads as an outline, not a faded fill. */
+const PRIMARY =
+  'min-h-11 rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2 disabled:border-border disabled:bg-transparent disabled:text-muted-foreground sm:min-h-9';
+
+const CARD_BUTTON =
+  'min-h-11 rounded-lg border border-border/60 px-3 py-1 text-xs text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2 sm:min-h-8';
+
 const MAX_SKILL_SUGGESTIONS = 8;
 /** Gaps shown before "Show all". */
 const GAPS_SHOWN = 5;
@@ -167,8 +175,10 @@ export default function StoriesSection({
     setEditor(newStoryEditor(skillId));
   };
 
+  const packsOnSave = Boolean(editingId === 'new' && currentPacket && formData.primarySkillId);
+
   const saveStory = () => {
-    if (!formData.primarySkillId || !isRealAnswer(formData.play)) return;
+    if (!isRealAnswer(formData.play)) return;
     const readiness = formData.readiness ?? readinessOf(formData);
     // The proof is asked for once. Its first line is what the cheat sheet
     // shows; an older story keeps its own line while its proof is unchanged.
@@ -189,16 +199,17 @@ export default function StoriesSection({
     if (editingId === 'new') {
       const next = createStory(data, payload as Omit<Story, 'id' | 'createdAt' | 'updatedAt'>);
       // A new story goes straight into the current packet; it can be removed later.
+      // One with no skill yet waits: picking the skill is what packs it.
       const created = next.stories[next.stories.length - 1];
       setData(
-        currentPacket && created ? toggleStoryInPacket(next, currentPacket.id, created.id) : next
+        packsOnSave && currentPacket && created
+          ? toggleStoryInPacket(next, currentPacket.id, created.id)
+          : next
       );
     } else if (editingId) {
       setData(updateStory(data, editingId, payload));
     }
-    announce(
-      editingId === 'new' && currentPacket ? 'Story saved and added to the packet.' : 'Story saved.'
-    );
+    announce(packsOnSave ? 'Story saved and added to the packet.' : 'Story saved.');
     focusAfterRender(newStoryRef);
     setEditor(CLOSED_EDITOR);
   };
@@ -209,7 +220,7 @@ export default function StoriesSection({
   };
 
   const playIsPlaceholder = isNonAnswer(formData.play);
-  const canSave = Boolean(formData.primarySkillId && isRealAnswer(formData.play));
+  const canSave = isRealAnswer(formData.play);
   const playSentences = (formData.play ?? '').split(/[.!?]+/).filter((s) => s.trim()).length;
   const hasNumbers = /[$%#0-9]/.test(formData.proof ?? '');
   const topGaps = currentRole ? getTopGaps(data, currentRole.bullets) : [];
@@ -267,12 +278,7 @@ export default function StoriesSection({
       <Announcer message={announcement} />
       {!editingId && (
         <div className="flex flex-wrap items-center gap-3" data-guide="stories-start">
-          <button
-            ref={newStoryRef}
-            type="button"
-            onClick={() => startNew()}
-            className="rounded-lg bg-foam px-4 py-2 text-sm font-semibold text-background transition-colors hover:bg-foam/90 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
-          >
+          <button ref={newStoryRef} type="button" onClick={() => startNew()} className={PRIMARY}>
             + New story
           </button>
           {topGaps.length > 0 && (
@@ -284,7 +290,7 @@ export default function StoriesSection({
                   type="button"
                   onClick={() => startNew(skillId)}
                   aria-label={`Start a story for ${getSkillName(skillId)}`}
-                  className="rounded-full border border-destructive/30 bg-destructive/8 px-3 py-1 text-sm text-destructive hover:bg-destructive/15 focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2"
+                  className="min-h-11 max-w-full min-w-0 rounded-lg border border-love/50 px-3 py-1 text-sm wrap-anywhere text-foreground hover:bg-love/10 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2 sm:min-h-9"
                 >
                   {getSkillName(skillId)}
                 </button>
@@ -305,12 +311,12 @@ export default function StoriesSection({
       )}
 
       {editingId && (
-        <div className="space-y-4 rounded-xl border border-foam/30 bg-foam/5 p-5">
+        <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2
               ref={editorHeadingRef}
               tabIndex={-1}
-              className="text-lg font-semibold text-foreground focus-visible:outline-hidden"
+              className="font-display text-2xl font-semibold text-foreground focus-visible:outline-hidden"
             >
               {editingId === 'new' ? 'New story' : 'Edit story'}
             </h2>
@@ -350,7 +356,7 @@ export default function StoriesSection({
           </div>
 
           {student ? (
-            <details className="rounded-lg border border-gold/30 bg-gold/5 px-4 py-3">
+            <details className="border-y border-border/40 py-3">
               <summary className="cursor-pointer text-sm font-medium text-foreground">
                 No work experience yet? Build from what you have.
               </summary>
@@ -382,7 +388,7 @@ export default function StoriesSection({
               </div>
             </details>
           ) : seasoned ? (
-            <details className="rounded-lg border border-gold/30 bg-gold/5 px-4 py-3">
+            <details className="border-y border-border/40 py-3">
               <summary className="cursor-pointer text-sm font-medium text-foreground">
                 Where to find stories from your work
               </summary>
@@ -418,7 +424,7 @@ export default function StoriesSection({
               </div>
             </details>
           ) : (
-            <details className="rounded-lg border border-gold/30 bg-gold/5 px-4 py-3">
+            <details className="border-y border-border/40 py-3">
               <summary className="cursor-pointer text-sm font-medium text-foreground">
                 Where to find stories from your work
               </summary>
@@ -461,13 +467,13 @@ export default function StoriesSection({
                 htmlFor="story-primary-skill"
                 className="mb-1 block text-sm font-medium text-foreground"
               >
-                Primary skill <span aria-hidden="true">*</span>
-                <span className="sr-only">(required)</span>
+                Primary skill
               </label>
+              <p className="mb-1 text-xs text-muted-foreground">
+                You can pick it later, when you add the story to a packet.
+              </p>
               <SkillSelect
                 id="story-primary-skill"
-                required
-                aria-describedby={canSave ? undefined : 'story-save-missing'}
                 value={formData.primarySkillId ?? null}
                 onChange={(skillId) => setFormData({ ...formData, primarySkillId: skillId ?? '' })}
                 placeholder="Select skill..."
@@ -664,7 +670,7 @@ export default function StoriesSection({
             />
           </div>
 
-          <div className="space-y-2 rounded-lg border border-border/40 bg-overlay/15 p-4">
+          <div className="space-y-2 border-t border-border/40 pt-4">
             <h3 className="text-sm font-medium text-foreground">Questions this story answers</h3>
             <p className="text-xs text-muted-foreground">
               Attach the interview questions you would answer with this story. They show up in the
@@ -788,20 +794,16 @@ export default function StoriesSection({
               data-guide="story-save"
               disabled={!canSave}
               aria-describedby={canSave ? undefined : 'story-save-missing'}
-              className="rounded-lg bg-foam px-4 py-2 text-sm font-semibold text-background transition-colors hover:bg-foam/90 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+              className={PRIMARY}
             >
-              {editingId === 'new' && currentPacket ? 'Save and add to packet' : 'Save story'}
+              {packsOnSave ? 'Save and add to packet' : 'Save story'}
             </button>
           </div>
           {!canSave && (
             <p id="story-save-missing" className="text-xs text-muted-foreground">
-              {!formData.primarySkillId && !formData.play
-                ? 'To save, choose the skill this story proves and write what you did.'
-                : !formData.primarySkillId
-                  ? 'To save, choose the skill this story proves.'
-                  : playIsPlaceholder
-                    ? `To save, say a little more about what you did. ${ANSWER_RULE}`
-                    : 'To save, write what you did.'}
+              {playIsPlaceholder
+                ? `To save, say a little more about what you did. ${ANSWER_RULE}`
+                : 'To save, write what you did.'}
             </p>
           )}
         </div>
@@ -809,63 +811,61 @@ export default function StoriesSection({
 
       {!editingId && recentStories.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            Recent stories
-          </h2>
+          <h2 className="eyebrow">Recent stories</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {recentStories.map((story) => (
               <div
                 key={story.id}
-                className="rounded-xl border border-border/30 bg-overlay/15 p-4"
+                className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card/40 p-4"
                 data-guide="story-card"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span className="rounded-full bg-foam/15 px-2 py-0.5 text-xs font-medium text-foam">
-                      {getSkillName(story.primarySkillId)}
+                <div className="min-w-0 flex-1 wrap-anywhere">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {storySkillName(story.primarySkillId)}
                     </span>
-                    <p className="mt-2 text-sm font-medium text-foreground">
-                      {story.trigger || 'Untitled'}
-                    </p>
-                    <p className="mt-1 text-sm text-muted-foreground line-clamp-2">
-                      {story.hook || story.play}
-                    </p>
-                    {story.questionPrompts.length > 0 && (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Answers {story.questionPrompts.length}{' '}
-                        {story.questionPrompts.length === 1 ? 'question' : 'questions'}
-                      </p>
-                    )}
+                    <ReadinessPips story={story} />
                   </div>
-                  <div className="flex flex-col items-end gap-1">
-                    <span className="text-xs text-muted-foreground">{readinessLabel(story)}</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        focusAfterRender(editorHeadingRef);
-                        // Older stories may hold their proof only in the short line.
-                        setEditor({
-                          editingId: story.id,
-                          formData: { ...story, proof: story.proof || story.proofSnippet },
-                        });
-                        setCustomQuestion('');
-                        setShowGeneralQuestions(false);
-                      }}
-                      className="rounded-lg border border-border/50 bg-overlay/30 px-2 py-1 text-xs text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
-                    >
-                      Edit <span className="sr-only">story: {story.trigger || 'Untitled'}</span>
-                    </button>
-                    {currentPacket && (
+                  <p className="mt-2 text-sm font-semibold text-foreground">
+                    {story.trigger || 'Untitled'}
+                  </p>
+                  <p className="mt-1 line-clamp-2 font-display text-base leading-snug text-foreground">
+                    {story.hook || story.play}
+                  </p>
+                  {story.questionPrompts.length > 0 && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Answers {story.questionPrompts.length}{' '}
+                      {story.questionPrompts.length === 1 ? 'question' : 'questions'}
+                    </p>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      focusAfterRender(editorHeadingRef);
+                      // Older stories may hold their proof only in the short line.
+                      setEditor({
+                        editingId: story.id,
+                        formData: { ...story, proof: story.proof || story.proofSnippet },
+                      });
+                      setCustomQuestion('');
+                      setShowGeneralQuestions(false);
+                    }}
+                    className={CARD_BUTTON}
+                  >
+                    Edit <span className="sr-only">story: {story.trigger || 'Untitled'}</span>
+                  </button>
+                  {currentPacket &&
+                    (currentPacket.topStoryIds.includes(story.id) || story.primarySkillId ? (
                       <button
                         type="button"
                         onClick={() =>
                           setData(toggleStoryInPacket(data, currentPacket.id, story.id))
                         }
                         className={cn(
-                          'rounded-lg border px-2 py-1 text-xs transition-colors focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2',
-                          currentPacket.topStoryIds.includes(story.id)
-                            ? 'border-foam/50 bg-foam/15 text-foam hover:border-foam'
-                            : 'border-border/50 bg-overlay/30 text-foreground hover:bg-overlay/50'
+                          CARD_BUTTON,
+                          currentPacket.topStoryIds.includes(story.id) && 'border-love/60'
                         )}
                       >
                         {currentPacket.topStoryIds.includes(story.id)
@@ -873,8 +873,15 @@ export default function StoriesSection({
                           : 'Add to packet'}
                         <span className="sr-only">: {story.trigger || 'Untitled'}</span>
                       </button>
-                    )}
-                  </div>
+                    ) : (
+                      <PickSkillForPacket
+                        story={story}
+                        first={postingSkillIds}
+                        onPick={(skillId) =>
+                          setData(packStoryWithSkill(data, currentPacket.id, story.id, skillId))
+                        }
+                      />
+                    ))}
                 </div>
               </div>
             ))}
@@ -890,10 +897,7 @@ export default function StoriesSection({
       )}
 
       {!editingId && data.stories.length === 0 && (
-        <div className="rounded-xl border border-dashed border-border/40 p-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-foam/10">
-            <PencilIcon className="h-6 w-6 text-foam" />
-          </div>
+        <div className="max-w-prose border-t border-border/40 pt-4">
           <p className="text-sm font-medium text-foreground">No stories yet</p>
           <p className="mt-1 text-sm text-muted-foreground">
             {currentRole

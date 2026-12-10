@@ -767,6 +767,20 @@ export function toggleStoryInPacket(
   };
 }
 
+/** Give a story saved without a skill its skill, and put it in the packet. */
+export function packStoryWithSkill(
+  data: GlowUpData,
+  packetId: string,
+  storyId: string,
+  skillId: string
+): GlowUpData {
+  const tagged = updateStory(data, storyId, { primarySkillId: skillId });
+  const packet = tagged.packets.find((p) => p.id === packetId);
+  return packet?.topStoryIds.includes(storyId)
+    ? tagged
+    : toggleStoryInPacket(tagged, packetId, storyId);
+}
+
 /**
  * Before a link opens the interview tools for one application, make that
  * application's role the current one, so they open on its posting and packet
