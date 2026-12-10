@@ -39,7 +39,12 @@ type Props = {
   saveError?: string | null;
   /** Try the save again with the copy on screen. */
   onRetrySave?: () => void;
+  /** Filled only where no other filled button is on the screen. */
+  primary?: boolean;
 };
+
+/** A column label: our words, small and plain beside the visitor's resume. */
+const COLUMN_HEADING = 'font-sans text-sm font-semibold text-foreground';
 
 /** Headings the fixer can name a line as, in the words the finding uses. */
 const HEADING_KINDS = ['experience', 'education', 'skills'] as const;
@@ -201,6 +206,7 @@ export default function MachineView({
   text,
   saveError,
   onRetrySave,
+  primary = true,
 }: Props) {
   const current = React.useMemo(() => text === undefined || docMatchesText(doc, text), [doc, text]);
   const rewriteCount = React.useMemo(() => countRewrites(doc, rewrites), [doc, rewrites]);
@@ -398,7 +404,7 @@ export default function MachineView({
       >
         {pagesWithGeometry.length > 0 && (
           <div className="min-w-0 space-y-3 lg:sticky lg:top-24">
-            <h3 className="text-sm font-medium text-muted-foreground">The page</h3>
+            <h3 className={COLUMN_HEADING}>The page</h3>
             <div
               ref={pageRef}
               className="space-y-4 lg:max-h-[calc(100dvh-14rem)] lg:overflow-y-auto"
@@ -457,7 +463,7 @@ export default function MachineView({
         )}
 
         <div className="min-w-0 space-y-3 lg:sticky lg:top-24">
-          <h3 className="text-sm font-medium text-muted-foreground">What was read, in order</h3>
+          <h3 className={COLUMN_HEADING}>What was read, in order</h3>
           {ordered.length === 0 ? (
             <p className="rounded-md border border-border p-4 text-sm text-muted-foreground">
               No text could be read from this file.
@@ -531,7 +537,7 @@ export default function MachineView({
 
         {groups.length > 0 && (
           <div className="min-w-0 space-y-3">
-            <h3 className="text-sm font-medium text-muted-foreground">Findings</h3>
+            <h3 className={COLUMN_HEADING}>Findings</h3>
             <ul className="space-y-3">
               {groups.map((group) => {
                 const finding = group.lead;
@@ -563,7 +569,7 @@ export default function MachineView({
                     </p>
                     <p className="break-words font-medium text-foreground">{finding.claim}</p>
                     {group.count > 1 && !group.wide && group.lineIds.length > 0 && (
-                      <ul className="divide-y divide-border/40 border-y border-border/40">
+                      <ul className="divide-y divide-border border-y border-border">
                         {group.lineIds.map((id) => (
                           <li
                             key={id}
@@ -664,8 +670,8 @@ export default function MachineView({
         )}
       </div>
 
-      <div className="space-y-3 border-t border-border/40 pt-5">
-        <h3 className="text-sm font-medium text-muted-foreground">Take it with you</h3>
+      <div className="space-y-3 border-t border-border pt-5">
+        <h3 className="text-lg font-semibold text-foreground">Take it with you</h3>
         <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
           The clean copy is one column with standard headings and real bullets, built from the text
           above. Your uploaded file is never changed.
@@ -694,6 +700,7 @@ export default function MachineView({
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
+            variant={primary ? 'default' : 'outline'}
             onClick={exportDocx}
             disabled={exporting || !ordered.length || !current}
           >
@@ -939,7 +946,7 @@ function LineEditor({
         autoFocus
         value={editing}
         onChange={(event) => onType(event.target.value)}
-        className="min-h-11 w-full rounded-md border border-border/50 bg-overlay/30 px-3 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
+        className="min-h-11 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
       />
       <p className="text-xs text-muted-foreground">Was read as: {original}</p>
       <div className="flex flex-wrap gap-2">
@@ -982,7 +989,7 @@ function HeadingPicker({
         id={id}
         value={value}
         onChange={(event) => onPick(event.target.value)}
-        className="min-h-11 w-full max-w-sm rounded-md border border-border/50 bg-overlay/30 px-2 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
+        className="min-h-11 w-full max-w-sm rounded-lg border border-border bg-card px-2 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
       >
         <option value="">Pick a line</option>
         {candidates.map((line) => (

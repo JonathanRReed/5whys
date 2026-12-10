@@ -1,6 +1,7 @@
 import type * as React from 'react';
 import { MAX_RESUME_PDF_PAGES, MAX_RESUME_TEXT } from '../../lib/resume-doc/limits';
 import { MAX_RESUME_FILE_MB } from '../../lib/resume-game';
+import { cn } from '../../lib/utils';
 import ConfirmButton from '../shared/ConfirmButton';
 import { Button } from '../ui/button';
 import { Textarea } from '../ui/textarea';
@@ -14,6 +15,8 @@ type Props = {
   fileError?: string | null;
   storageNotice: string | null;
   needsRescan: boolean;
+  /** "Analyze resume" is the filled button on this screen. */
+  analyzeIsNext: boolean;
   onTextChange: (value: string) => void;
   onFileUpload: (file: File) => Promise<void>;
   onScan: () => void;
@@ -34,7 +37,7 @@ type Props = {
 };
 
 const LINK =
-  'min-h-11 px-1 text-sm text-foreground underline decoration-border underline-offset-4 hover:decoration-foam focus-visible:ring-2 focus-visible:ring-ring';
+  'min-h-11 px-0 text-sm text-foreground underline decoration-border underline-offset-4 hover:decoration-foam focus-visible:ring-2 focus-visible:ring-ring';
 
 /** One sample, as a quiet link. Over the visitor's own resume it arms first and names the loss. */
 function SampleButton({
@@ -56,7 +59,7 @@ function SampleButton({
           confirmLabel={`Replace your resume with the ${label.toLowerCase()} sample?`}
           onConfirm={onLoad}
           // A link at rest, like the others; the armed state keeps its full button.
-          className="min-h-11 not-data-armed:border-transparent not-data-armed:bg-transparent not-data-armed:px-1 not-data-armed:underline not-data-armed:decoration-border not-data-armed:underline-offset-4"
+          className="min-h-11 not-data-armed:border-transparent not-data-armed:bg-transparent not-data-armed:px-0 not-data-armed:underline not-data-armed:decoration-border not-data-armed:underline-offset-4"
         >
           {label}
         </ConfirmButton>
@@ -79,6 +82,7 @@ export default function ResumeInput({
   fileError,
   storageNotice,
   needsRescan,
+  analyzeIsNext,
   onTextChange,
   onFileUpload,
   onScan,
@@ -101,8 +105,6 @@ export default function ResumeInput({
 
   const hasText = Boolean(resumeText.trim());
   const canClear = resumeText.length > 0 || scanComplete || Boolean(importingFile) || hasSavedCopy;
-  // The one filled button, and only while there is something left to analyze.
-  const analyzeIsNext = hasText && (!scanComplete || needsRescan);
 
   return (
     <section hidden={hidden} aria-labelledby="resume-input-title" className="space-y-4">
@@ -129,7 +131,8 @@ export default function ResumeInput({
           variant={analyzeIsNext ? 'default' : 'outline'}
           data-guide="resume-analyze"
           onClick={onScan}
-          className="min-h-11"
+          // Narrow enough on a phone that Clear stays on this row.
+          className="min-h-11 max-sm:px-4"
           disabled={!hasText || Boolean(importingFile)}
           aria-describedby="resume-analyze-state"
         >
@@ -147,7 +150,8 @@ export default function ResumeInput({
           />
           <label
             htmlFor="resume-upload"
-            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-border px-5 text-sm font-medium text-foreground transition-colors duration-150 hover:bg-overlay/40 peer-focus-visible:ring-2 peer-focus-visible:ring-ring"
+            data-press=""
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-border px-4 text-sm font-medium text-foreground transition-colors duration-150 hover:bg-overlay/40 peer-focus-visible:ring-2 peer-focus-visible:ring-ring sm:px-5"
           >
             Upload a file
           </label>
@@ -157,56 +161,64 @@ export default function ResumeInput({
             tone="neutral"
             confirmLabel="Clear resume and scores?"
             onConfirm={onClear}
-            className="min-h-11"
+            className="min-h-11 border-border bg-transparent not-data-armed:hover:bg-overlay/40"
           >
             Clear
           </ConfirmButton>
         )}
       </div>
-      <p id="resume-analyze-state" className="text-sm text-muted-foreground">
-        {scanComplete
-          ? 'Analysis complete'
-          : hasText
-            ? 'Ready when you are'
-            : onStartBlank
-              ? 'Paste a resume, upload one, build one, or try a sample to analyze it.'
-              : 'Paste a resume, upload one, or try the sample to analyze it.'}
-        {needsRescan && scanComplete && (
-          <span className="ml-2 text-gold">
-            Resume changed. Tap &quot;Analyze resume&quot; to update scores.
-          </span>
-        )}
-      </p>
-      <p id="resume-upload-limits" className="max-w-[68ch] text-xs text-muted-foreground">
-        Upload a PDF, Word file, or text file up to {MAX_RESUME_FILE_MB} MB. PDFs can have up to{' '}
-        {MAX_RESUME_PDF_PAGES} pages. Files can contain up to{' '}
-        {MAX_RESUME_TEXT.toLocaleString('en-US')} characters of readable text. For a scanned PDF,
-        paste the text instead.
-      </p>
       {importingFile && (
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="min-w-0 wrap-anywhere text-sm text-muted-foreground" role="status">
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="min-w-0 wrap-anywhere text-sm text-foreground" role="status">
             Reading {importingFile}
           </p>
-          <Button type="button" variant="ghost" onClick={onCancelImport}>
+          <Button type="button" size="sm" variant="outline" onClick={onCancelImport}>
             Cancel import
           </Button>
         </div>
       )}
       {fileError && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm text-love" role="alert">
             {fileError}
           </p>
           <Button
             type="button"
-            variant="ghost"
+            size="sm"
+            variant="outline"
             onClick={() => document.getElementById('resume-paste-text')?.focus()}
           >
             Paste resume text
           </Button>
         </div>
       )}
+      {/* Why the button waits, or that the scores are behind. Otherwise only heard. */}
+      <p
+        id="resume-analyze-state"
+        className={cn(
+          'text-sm',
+          needsRescan && scanComplete
+            ? 'text-gold'
+            : hasText || importingFile || fileError
+              ? 'sr-only'
+              : 'text-muted-foreground'
+        )}
+      >
+        {needsRescan && scanComplete
+          ? 'Resume changed. Press "Analyze resume" to update scores.'
+          : scanComplete
+            ? 'Analysis complete'
+            : hasText
+              ? 'Ready to analyze'
+              : onStartBlank
+                ? 'Paste a resume, upload one, build one, or try a sample to analyze it.'
+                : 'Paste a resume, upload one, or try the sample to analyze it.'}
+      </p>
+      <p id="resume-upload-limits" className="max-w-[68ch] text-xs text-muted-foreground">
+        PDF, Word, or text file up to {MAX_RESUME_FILE_MB} MB, with up to {MAX_RESUME_PDF_PAGES} PDF
+        pages and {MAX_RESUME_TEXT.toLocaleString('en-US')} characters of text. For a scanned PDF,
+        paste the text.
+      </p>
       {undoSample && (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm text-muted-foreground">The sample took the place of your resume.</p>
@@ -221,9 +233,9 @@ export default function ResumeInput({
       </p>
       {storageNotice && !status ? <p className="text-sm text-gold">{storageNotice}</p> : null}
 
-      <div className="flex flex-col gap-1 border-t border-border/60 pt-3 text-sm text-muted-foreground">
+      <div className="flex flex-col gap-1 border-t border-border pt-3 text-sm text-muted-foreground">
         {onStartBlank && (
-          <div className="flex flex-wrap items-center gap-x-2">
+          <div className="flex flex-wrap items-center gap-x-3">
             <Button
               type="button"
               variant="link"
@@ -239,9 +251,7 @@ export default function ResumeInput({
         {samples && samples.length > 1 ? (
           <fieldset className="flex flex-wrap items-center gap-x-3">
             <legend className="sr-only">Try a sample</legend>
-            <span aria-hidden="true" className="px-1">
-              Try a sample:
-            </span>
+            <span aria-hidden="true">Try a sample:</span>
             {samples.map((sample, index) => (
               <SampleButton
                 key={sample.id}

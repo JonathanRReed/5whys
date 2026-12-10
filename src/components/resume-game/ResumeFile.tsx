@@ -123,6 +123,8 @@ type Props = {
   children?: React.ReactNode;
   headingLevel?: 'h2' | 'h3';
   heading?: string;
+  /** Filled only where no other filled button is on the screen. */
+  primary?: boolean;
 };
 
 /**
@@ -135,6 +137,7 @@ export default function ResumeFileActions({
   children,
   headingLevel = 'h2',
   heading = 'Take it with you',
+  primary = false,
 }: Props) {
   const [notice, setNotice] = React.useState('');
   const [busy, setBusy] = React.useState(false);
@@ -186,7 +189,13 @@ export default function ResumeFileActions({
       </Heading>
       {children}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <Button type="button" className="min-h-11" onClick={saveDocx} disabled={busy || empty}>
+        <Button
+          type="button"
+          variant={primary ? 'default' : 'outline'}
+          className="min-h-11"
+          onClick={saveDocx}
+          disabled={busy || empty}
+        >
           {busy ? 'Writing the file' : 'Download .docx'}
         </Button>
         <Button

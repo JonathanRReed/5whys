@@ -33,7 +33,7 @@ export default function ReviewLines({ bullets, onApply }: Props) {
   }
 
   return (
-    <section className="space-y-4 border-y border-border/40 py-6">
+    <section className="space-y-4 border-b border-border pb-8">
       <div className="space-y-2">
         <Label htmlFor="review-achievement-lines">Achievement lines to review</Label>
         <p id="review-lines-help" className="text-sm text-muted-foreground">
@@ -47,7 +47,7 @@ export default function ReviewLines({ bullets, onApply }: Props) {
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           rows={8}
-          className="text-base"
+          className="border-border bg-card text-base dark:bg-card"
         />
       </div>
       <div className="flex flex-wrap gap-3">

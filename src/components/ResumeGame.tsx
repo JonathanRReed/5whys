@@ -453,13 +453,15 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
   };
 
   const resumeOutOfDate = needsRescan && scanComplete && resumeText.trim().length > 0;
+  // While this holds, "Analyze resume" is the filled button and nothing else is.
+  const analyzeIsNext = Boolean(resumeText.trim()) && (!scanComplete || needsRescan);
   const sampleResume = register === 'student' ? STUDENT_SAMPLE_RESUME : PROFESSIONAL_SAMPLE_RESUME;
   const placeholder = register === 'student' ? STUDENT_PLACEHOLDER : PROFESSIONAL_PLACEHOLDER;
 
   return (
     <div
       className={cn(
-        'mx-auto w-full max-w-6xl space-y-12 px-4 pb-20 text-foreground',
+        'tool-touch mx-auto w-full max-w-6xl space-y-12 px-4 pb-20 text-foreground',
         showHeader ? 'pt-12' : 'pt-4',
         className
       )}
@@ -502,6 +504,7 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
         fileError={fileError}
         storageNotice={storageNotice}
         needsRescan={needsRescan}
+        analyzeIsNext={analyzeIsNext}
         placeholder={placeholder}
         onTextChange={handleTextChange}
         onFileUpload={handleFileUpload}
@@ -558,10 +561,10 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
           onRetrySave={() => keepResumeDoc(resumeDoc)}
           rewrites={rewrites}
           text={resumeText}
+          // The form brings its own filled button.
+          primary={!analyzeIsNext && !builderOpen}
         />
       )}
-
-      <PostingMatch resumeText={matchText} onRewriteLine={openWithWording} />
 
       {scanComplete && (
         <ScanResults
@@ -573,58 +576,62 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
         />
       )}
 
-      {scanComplete && !needsRescan && (
-        <ReviewLines
-          key={session.lastAnalyzedAt}
-          bullets={bullets}
-          onApply={(lines) => {
-            const records = lines.map((line, index) => createBulletRecord(line, index));
-            setSessionState((previous) => ({
-              ...previous,
-              bullets: records,
-              selectedBulletId: records[0]?.id ?? null,
-              signalReport: buildDeepSignalReport(
-                records,
-                previous.resumeText,
-                `Reviewed ${records.length} ${records.length === 1 ? 'achievement line' : 'achievement lines'} selected by you.`,
-                0
-              ),
-              lastAnalyzedAt: new Date().toISOString(),
-              needsRescan: false,
-            }));
-            setStatus('Reviewed lines applied. Your pasted resume is unchanged.');
-          }}
-        />
-      )}
+      {scanComplete && (
+        <div className="space-y-8 lg:border-t lg:border-border lg:pt-8">
+          {!needsRescan && (
+            <ReviewLines
+              key={session.lastAnalyzedAt}
+              bullets={bullets}
+              onApply={(lines) => {
+                const records = lines.map((line, index) => createBulletRecord(line, index));
+                setSessionState((previous) => ({
+                  ...previous,
+                  bullets: records,
+                  selectedBulletId: records[0]?.id ?? null,
+                  signalReport: buildDeepSignalReport(
+                    records,
+                    previous.resumeText,
+                    `Reviewed ${records.length} ${records.length === 1 ? 'achievement line' : 'achievement lines'} selected by you.`,
+                    0
+                  ),
+                  lastAnalyzedAt: new Date().toISOString(),
+                  needsRescan: false,
+                }));
+                setStatus('Reviewed lines applied. Your pasted resume is unchanged.');
+              }}
+            />
+          )}
 
-      {scanComplete && bullets.length > 0 && (
-        <div
-          id="bullet-editor"
-          className="grid scroll-mt-24 gap-8 border-t border-border/40 pt-8 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start"
-        >
-          <BulletList
-            bullets={bullets}
-            selectedBulletId={selectedBulletId}
-            onSelect={(id) => {
-              setSelectedBulletId(id);
-              const chosen = bullets.find((b) => b.id === id);
-              if (chosen) {
-                const line =
-                  chosen.original.length > 60
-                    ? `${chosen.original.slice(0, 57).trimEnd()}...`
-                    : chosen.original.replace(/[.\s]+$/, '');
-                announce(`Rewriting: ${line}. Scores ${chosen.improvedScore}/100.`);
-              }
-            }}
-          />
-          <Announcer message={announcement} />
-          <BulletEditor
-            bullet={selectedBullet}
-            index={bullets.findIndex((b) => b.id === selectedBulletId)}
-            register={register}
-            onFieldChange={updateBulletField}
-            wording={wording && wording.bulletId === selectedBulletId ? wording : null}
-          />
+          {bullets.length > 0 && (
+            <div
+              id="bullet-editor"
+              className="grid scroll-mt-24 gap-8 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start"
+            >
+              <BulletList
+                bullets={bullets}
+                selectedBulletId={selectedBulletId}
+                onSelect={(id) => {
+                  setSelectedBulletId(id);
+                  const chosen = bullets.find((b) => b.id === id);
+                  if (chosen) {
+                    const line =
+                      chosen.original.length > 60
+                        ? `${chosen.original.slice(0, 57).trimEnd()}…`
+                        : chosen.original.replace(/[.\s]+$/, '');
+                    announce(`Rewriting: ${line}. Scores ${chosen.improvedScore}/100.`);
+                  }
+                }}
+              />
+              <Announcer message={announcement} />
+              <BulletEditor
+                bullet={selectedBullet}
+                index={bullets.findIndex((b) => b.id === selectedBulletId)}
+                register={register}
+                onFieldChange={updateBulletField}
+                wording={wording && wording.bulletId === selectedBulletId ? wording : null}
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -639,13 +646,16 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
       )}
 
       {!resumeDoc && !builderOpen && resumeText.trim() && (
-        <ResumeFileActions text={resumeText} rewrites={rewrites}>
+        <ResumeFileActions text={resumeText} rewrites={rewrites} primary={!analyzeIsNext}>
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
             A one-column copy of the resume in the box, with standard headings and real bullets.
             Lines you rewrite above go into it in their new wording. It is made on this device.
           </p>
         </ResumeFileActions>
       )}
+
+      {/* After the work, so the results of a scan sit right under the resume. */}
+      <PostingMatch resumeText={matchText} onRewriteLine={openWithWording} />
 
       {scanComplete && !needsRescan && allStrong && <ShareScoreCard bullets={bullets} />}
     </div>

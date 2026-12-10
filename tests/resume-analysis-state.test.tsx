@@ -156,3 +156,18 @@ it('can clear retained analysis after the resume text has been erased', () => {
   expect(stored.bullets).toEqual([]);
   expect(stored.lastAnalyzedAt).toBeNull();
 });
+
+it('fills one button at a time: analyze while it is next, the download after', () => {
+  render(<ResumeGame />);
+  fireEvent.change(screen.getByLabelText('Paste resume text'), { target: { value: oldText } });
+  const analyze = () => screen.getByRole('button', { name: 'Analyze resume' });
+  const download = () => screen.getByRole('button', { name: 'Download .docx' });
+  const variants = () => [analyze(), download()].map((button) => button.dataset.variant);
+
+  expect(variants()).toEqual(['default', 'outline']);
+  fireEvent.click(analyze());
+  // The scorecard has its own outline download; take the file's.
+  const file = screen.getByRole('heading', { name: 'Take it with you' }).closest('section');
+  expect(analyze().dataset.variant).toBe('outline');
+  expect(file?.querySelector('[data-variant="default"]')).not.toBeNull();
+});
