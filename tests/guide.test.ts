@@ -11,6 +11,7 @@ import {
   saveGuideProgress,
 } from '../src/lib/guide';
 import { GUIDES } from '../src/lib/guides';
+import { rehearsalGuide } from '../src/lib/guides/rehearsal';
 
 afterEach(() => {
   window.localStorage.clear();
@@ -27,6 +28,22 @@ const guide: Guide = {
 };
 
 describe('checks look at the page', () => {
+  it('waits for an answer mode when the Rehearsal Room opens from a path', () => {
+    document.body.innerHTML =
+      '<header data-guide-path data-guide-path-active></header><div data-guide="rehearsal-start"></div>';
+    const [start, answer] = rehearsalGuide.steps;
+    expect(evaluateCheck(start.done, document)).toBe(false);
+    if (!start.passed || !answer.needs) throw new Error('Missing rehearsal progress checks');
+    expect(evaluateCheck(start.passed, document)).toBe(false);
+    expect(evaluateCheck(answer.needs, document)).toBe(false);
+
+    document
+      .querySelector('[data-guide="rehearsal-start"]')
+      ?.setAttribute('data-guide-path', 'write');
+    expect(evaluateCheck(start.done, document)).toBe(true);
+    expect(evaluateCheck(answer.needs, document)).toBe(true);
+  });
+
   it('exists, count, filled and text', () => {
     document.body.innerHTML =
       '<p id="a">Scores 40/100</p><li class="x"></li><li class="x"></li><textarea id="t"></textarea>';

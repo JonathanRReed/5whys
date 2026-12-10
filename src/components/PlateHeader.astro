@@ -82,7 +82,7 @@ const paths = guideTool
           head.dataset.guideState = 'chosen';
         }
         const path = params.get('path') ?? read(pathKey)?.id;
-        if (head.dataset.guidePaths.split(',').includes(path)) head.dataset.guidePath = '';
+        if (head.dataset.guidePaths.split(',').includes(path)) head.dataset.guidePathActive = '';
         // A press on the offer before the guide has loaded is kept for it.
         head.addEventListener('click', (event) => {
           const choice = event.target.closest('[data-guide-choice]');

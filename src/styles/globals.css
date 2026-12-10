@@ -746,7 +746,7 @@ main .shell .max-w-6xl {
     display: flex;
   }
 
-  [data-guide-path] [data-guide-early="path"] {
+  [data-guide-path-active] [data-guide-early="path"] {
     display: block;
   }
 }

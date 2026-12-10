@@ -1,5 +1,8 @@
 import type { Guide } from '../guide';
 
+const ANSWER_MODE = '[data-guide="rehearsal-start"][data-guide-path]';
+const STARTED = `${ANSWER_MODE}, #facts-title, #rehearsal-done-heading`;
+
 export const rehearsalGuide: Guide = {
   tool: 'rehearsal',
   steps: [
@@ -9,11 +12,11 @@ export const rehearsalGuide: Guide = {
       body: 'Press "Write answer" or "Record my answer".',
       why: 'Recording stays on this device so you can listen back. Nothing is sent anywhere.',
       target: '[data-guide="rehearsal-start"]',
-      done: { kind: 'exists', selector: '[data-guide-path]' },
+      done: { kind: 'exists', selector: ANSWER_MODE },
       // A quick visitor can be past the question before the coach next looks.
       passed: {
         kind: 'exists',
-        selector: '[data-guide-path], #facts-title, #rehearsal-done-heading',
+        selector: STARTED,
       },
     },
     {
@@ -26,7 +29,7 @@ export const rehearsalGuide: Guide = {
       // After a reload the room is back at the start: so is the guide.
       needs: {
         kind: 'exists',
-        selector: '[data-guide-path], #facts-title, #rehearsal-done-heading',
+        selector: STARTED,
       },
       // Skipping every question still reaches the end of the run.
       passed: {
