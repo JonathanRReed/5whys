@@ -1,5 +1,5 @@
 import type { BulletRecord } from '../../lib/resume-game';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { proofWords } from '../../lib/resume-game/marks';
 
 type Props = {
   bullets: BulletRecord[];
@@ -23,56 +23,69 @@ export default function BeforeAfter({ bullets }: Props) {
   const unchangedCount = bullets.length - rewritten.length;
 
   return (
-    <Card>
-      <CardHeader className="space-y-2">
-        <CardTitle className="text-2xl">Before and after</CardTitle>
-        <p className="text-xs text-muted-foreground">
+    <section className="space-y-4 border-t border-border/40 pt-8">
+      <div className="space-y-1">
+        <h2 className="text-xl font-semibold">Before and after</h2>
+        <p className="text-sm text-muted-foreground">
           Lines whose wording actually changed, with the real score difference.
         </p>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {rewritten.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border/35 bg-overlay/15 p-6 text-center">
-            <p className="text-sm text-muted-foreground">
-              No rewrites yet. Pick a line above and change one of its fields. Rewrites that change
-              the wording show up here.
-            </p>
-          </div>
-        ) : (
-          rewritten.map((bullet) => {
+      </div>
+      {rewritten.length === 0 ? (
+        <p className="border-y border-border/40 py-6 text-sm text-muted-foreground">
+          No rewrites yet. Pick a line above and change one of its fields. Rewrites that change the
+          wording show up here.
+        </p>
+      ) : (
+        <ul className="divide-y divide-border/40 border-y border-border/40">
+          {rewritten.map((bullet) => {
             const index = bullets.indexOf(bullet);
             const delta = bullet.improvedScore - bullet.baselineScore;
             return (
-              <div key={bullet.id} className="space-y-2">
-                <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
+              <li
+                key={bullet.id}
+                className="grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[10rem_minmax(0,1fr)]"
+              >
+                <p className="text-sm tabular-nums text-muted-foreground">
                   Line {index + 1}: {delta > 0 ? '+' : ''}
                   {delta} points
                 </p>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="rounded-2xl border border-destructive/25 bg-destructive/4 p-4 text-sm text-muted-foreground">
-                    <p className="text-[0.72rem] uppercase tracking-[0.2em] text-muted-foreground mb-2">
-                      Before
-                    </p>
-                    <p className="opacity-70">{bullet.original}</p>
-                  </div>
-                  <div className="rounded-2xl border border-foam/40 bg-foam/6 p-4 text-sm text-foreground font-medium">
-                    <p className="text-[0.72rem] uppercase tracking-[0.2em] text-foam mb-2">
-                      After
-                    </p>
-                    <p>{bullet.improved}</p>
-                  </div>
+                <div>
+                  <p className="sr-only">Before: {bullet.original}</p>
+                  <p className="sr-only">After: {bullet.improved}</p>
+                  <p
+                    aria-hidden="true"
+                    className="break-words font-display text-lg leading-relaxed text-foreground"
+                  >
+                    {proofWords(bullet.original, bullet.improved).map((word) => {
+                      const key = word.id;
+                      if (word.change === 'cut') {
+                        return (
+                          <del key={key} className="text-muted-foreground decoration-love">
+                            {word.text}{' '}
+                          </del>
+                        );
+                      }
+                      return word.change === 'added' ? (
+                        <ins key={key} className="italic no-underline">
+                          <span className="bg-gold/15">{word.text}</span>{' '}
+                        </ins>
+                      ) : (
+                        <span key={key}>{word.text} </span>
+                      );
+                    })}
+                  </p>
                 </div>
-              </div>
+              </li>
             );
-          })
-        )}
-        {rewritten.length > 0 && unchangedCount > 0 && (
-          <p className="text-xs text-muted-foreground">
-            {unchangedCount} {unchangedCount === 1 ? 'line is' : 'lines are'} unchanged. Edit them
-            in the structured rewrite to see a comparison here.
-          </p>
-        )}
-      </CardContent>
-    </Card>
+          })}
+        </ul>
+      )}
+      {rewritten.length > 0 && unchangedCount > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {unchangedCount} {unchangedCount === 1 ? 'line is' : 'lines are'} unchanged. Edit them in
+          the structured rewrite to see a comparison here.
+        </p>
+      )}
+    </section>
   );
 }

@@ -68,7 +68,9 @@ test.describe('a first resume on a phone', () => {
     await page.getByRole('button', { name: 'Use this as my resume' }).click();
     const scored = page.locator('[data-bullet-list] button');
     await expect(scored.first()).toContainText('Watched my cousin after school.');
-    await expect(page.getByText('Opens with what you did: "Watched".')).toBeVisible();
+    const scores = page.getByRole('region', { name: 'How this line scores' });
+    await expect(scores.locator('[data-bracket="action"]')).toHaveCount(1);
+    await expect(scores).toContainText('Opens with what you did: "Watched".');
     expect(errors).toEqual([]);
   });
 });
