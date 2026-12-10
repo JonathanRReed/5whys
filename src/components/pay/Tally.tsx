@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { NEEDS_MORE } from '../../lib/pay-money';
 import { cn } from '../../lib/utils';
 
 /** One line of the worked-out figures: its name, the figure, and how it was reached. */
@@ -15,8 +16,6 @@ export interface FigureRow {
   /** True when `working` is arithmetic, so a screen reader hears "worked out as" first. */
   arithmetic: boolean;
 }
-
-export const NEEDS_MORE = 'Needs more detail';
 
 export const TOTAL_TERM = 'Total base pay';
 
