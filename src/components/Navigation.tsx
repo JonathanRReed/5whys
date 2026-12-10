@@ -41,12 +41,10 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
   const mobileMenu = React.useRef<HTMLElement>(null);
 
   React.useEffect(() => {
+    // The header keeps one height: only its shadow answers to the scroll, so
+    // the page never moves under the reader.
     const onScroll = () => {
-      // The header is a little shorter once the page has scrolled, which moves
-      // the page by a few pixels. With one threshold, a page resting right at
-      // it flipped back and forth for ever, and nothing on it held still. It
-      // now shrinks past 48px and only grows back near the very top.
-      setIsScrolled((was) => (was ? window.scrollY > 8 : window.scrollY > 48));
+      setIsScrolled(window.scrollY > 8);
       setShowScrollTop(window.scrollY > 400);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -176,13 +174,10 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
       ref={headerRef}
       data-site-header
     >
+      {/* Wraps rather than pushing the Aa and menu buttons off screen at large text sizes. */}
       <nav
         aria-label="Primary"
-        className={cn(
-          // Wraps rather than pushing the Aa and menu buttons off screen at large text sizes.
-          'shell flex flex-wrap items-center justify-between gap-y-2 transition-[padding] duration-300',
-          isScrolled ? 'py-2.5' : 'py-3.5'
-        )}
+        className="shell flex flex-wrap items-center justify-between gap-y-2 py-3"
       >
         <a
           href="/"
@@ -262,7 +257,7 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
                   href={href}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'relative inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium transition-colors duration-200',
+                    'relative inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium transition-colors duration-200 active:bg-overlay',
                     active ? 'text-foreground' : 'text-foreground/80 hover:bg-overlay/40'
                   )}
                 >
@@ -486,7 +481,7 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
           onClick={scrollToTop}
           aria-label="Scroll to top"
           title="Scroll to top"
-          className="fixed bottom-6 right-6 z-50 inline-flex h-11 w-11 items-center justify-center rounded-full bg-overlay text-foreground shadow-float transition-colors focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+          className="fixed bottom-6 right-6 z-50 inline-flex h-11 w-11 items-center justify-center rounded-lg bg-overlay text-foreground shadow-float transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <svg
             aria-hidden="true"

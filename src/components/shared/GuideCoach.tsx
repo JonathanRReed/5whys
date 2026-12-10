@@ -39,6 +39,15 @@ const MISSING_LOOKS = 2;
 /** Room kept between a field and the coach bar. */
 const CLEARANCE = 16;
 
+// The coach's controls. None is filled: the one filled button on screen belongs
+// to the tool the coach is talking about. 44px tall under a finger.
+const CONTROL =
+  'inline-flex min-h-9 items-center rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring active:bg-overlay pointer-coarse:min-h-11';
+const BAR = `${CONTROL} px-2.5 text-[0.8125rem] text-muted-foreground hover:bg-overlay/40 hover:text-foreground`;
+const QUIET = `${CONTROL} px-3 text-sm text-muted-foreground hover:bg-overlay/40 hover:text-foreground`;
+const OUTLINE = `${CONTROL} border border-border px-3 text-sm text-foreground hover:bg-overlay/40`;
+const LEAD = `${CONTROL} border border-foam px-3 text-sm font-medium text-foreground hover:bg-foam/12`;
+
 function find(selector: string | undefined): HTMLElement | null {
   if (!selector) return null;
   try {
@@ -333,8 +342,6 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
       )}
     </span>
   );
-  const primaryLink =
-    'inline-flex min-h-9 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
   const position = step ? guide.steps.findIndex((s) => s.id === step.id) + 1 : total;
 
   const showTarget = () => {
@@ -424,8 +431,6 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
   // Not read yet: render every form, and let the header's attributes pick one.
   const early = progress === null;
   const offered = !chosen;
-  const quiet =
-    'rounded-lg text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
 
   return (
     <>
@@ -465,7 +470,7 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
             <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
               <Button
                 variant="outline"
-                className="min-h-11 sm:min-h-9"
+                className="pointer-coarse:min-h-11"
                 data-guide-choice="guided"
                 onClick={() => choose('guided')}
               >
@@ -475,7 +480,7 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
                 type="button"
                 data-guide-choice="free"
                 onClick={() => choose('free')}
-                className={cn(quiet, 'min-h-11 px-3 text-sm sm:min-h-9')}
+                className="min-h-9 rounded-lg px-3 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
               >
                 No thanks
               </button>
@@ -515,6 +520,7 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
               aria-label="Guide"
               className={cn(
                 'fixed inset-x-3 bottom-3 z-40 rounded-xl bg-popover text-popover-foreground shadow-float print:hidden',
+                'animate-in fade-in-0 slide-in-from-bottom-2 duration-200 ease-out',
                 // Never taller than the screen, so Hide and End guide stay reachable at large text sizes.
                 'max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain',
                 // A fixed width in pixels: in rem it doubles with a visitor's text size
@@ -538,15 +544,11 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
                     type="button"
                     aria-expanded={!collapsed}
                     onClick={() => setCollapsed((value) => !value)}
-                    className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-[0.8125rem] text-muted-foreground hover:bg-overlay/40 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className={BAR}
                   >
                     {collapsed ? 'Show' : 'Hide'}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => choose('free')}
-                    className="inline-flex min-h-9 items-center rounded-lg px-2.5 text-[0.8125rem] text-muted-foreground hover:bg-overlay/40 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                  >
+                  <button type="button" onClick={() => choose('free')} className={BAR}>
                     End guide
                   </button>
                 </div>
@@ -561,7 +563,7 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
                     <>
                       {challenge}
                       {onward && (
-                        <a href={onward.href} className={cn(primaryLink, 'mt-2 py-1.5')}>
+                        <a href={onward.href} className={cn(LEAD, 'mt-2 py-1.5')}>
                           {onward.label}
                         </a>
                       )}
@@ -601,29 +603,17 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
                     {step.body && <p className="text-sm leading-relaxed">{step.body}</p>}
                     <div className="flex flex-wrap gap-2 pt-1">
                       {step.target && (
-                        <button
-                          type="button"
-                          onClick={showTarget}
-                          className="inline-flex min-h-9 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                        >
+                        <button type="button" onClick={showTarget} className={LEAD}>
                           Show me where
                         </button>
                       )}
                       {step.example && (
-                        <button
-                          type="button"
-                          onClick={useExample}
-                          className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-sm hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                        >
+                        <button type="button" onClick={useExample} className={OUTLINE}>
                           {step.example.label}
                         </button>
                       )}
                       {position > 1 && (
-                        <button
-                          type="button"
-                          onClick={goBack}
-                          className="inline-flex min-h-9 items-center rounded-lg px-3 text-sm text-muted-foreground hover:bg-overlay/40 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                        >
+                        <button type="button" onClick={goBack} className={QUIET}>
                           Back a step
                         </button>
                       )}
@@ -633,7 +623,7 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
                           setJustDone(null);
                           update(markStepDone(guide, view, step.id));
                         }}
-                        className="inline-flex min-h-9 items-center rounded-lg px-3 text-sm text-muted-foreground hover:bg-overlay/40 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                        className={QUIET}
                       >
                         {step.done.kind === 'manual' ? 'I did this' : 'Skip this step'}
                       </button>
@@ -652,22 +642,14 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
                     {challenge}
                     <div className="flex flex-wrap gap-2 pt-1">
                       {onward && (
-                        <a href={onward.href} className={primaryLink}>
+                        <a href={onward.href} className={LEAD}>
                           {onward.label}
                         </a>
                       )}
-                      <button
-                        type="button"
-                        onClick={goBack}
-                        className="inline-flex min-h-9 items-center rounded-lg px-3 text-sm text-muted-foreground hover:bg-overlay/40 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                      >
+                      <button type="button" onClick={goBack} className={QUIET}>
                         Back a step
                       </button>
-                      <button
-                        type="button"
-                        onClick={startAgain}
-                        className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-sm hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                      >
+                      <button type="button" onClick={startAgain} className={OUTLINE}>
                         Start the guide again
                       </button>
                     </div>

@@ -167,23 +167,92 @@
   line-gap-override: 0%;
 }
 
-/* OpenDyslexic has wider glyphs and taller line metrics than the system sans. */
+/* Nebula Sans sets wider than the system sans: the stand-in takes its widths. */
+@font-face {
+  font-family: "Nebula Fallback";
+  src: local("Arial"), local("Liberation Sans");
+  font-weight: 100 500;
+  size-adjust: 110.5%;
+  ascent-override: 86.9%;
+  descent-override: 21.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Nebula Fallback";
+  src: local("Arial Bold"), local("Liberation Sans Bold");
+  font-weight: 501 900;
+  size-adjust: 106%;
+  ascent-override: 90.6%;
+  descent-override: 22.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Nebula Fallback";
+  src: local("Arial Italic"), local("Liberation Sans Italic");
+  font-style: italic;
+  font-weight: 100 900;
+  size-adjust: 107.6%;
+  ascent-override: 89.2%;
+  descent-override: 22.3%;
+  line-gap-override: 0%;
+}
+
+/* OpenDyslexic has wider glyphs and taller line metrics than the system sans.
+   Each size-adjust below is the measured width ratio to Arial on this site's
+   own copy, so a line breaks in the same place before and after the swap. */
 @font-face {
   font-family: "OpenDyslexic Fallback";
   src: local("Arial"), local("Liberation Sans");
   font-weight: 100 499;
-  size-adjust: 178%;
-  ascent-override: 73.03%;
-  descent-override: 29.21%;
+  size-adjust: 164%;
+  ascent-override: 79.27%;
+  descent-override: 31.71%;
   line-gap-override: 0%;
 }
 @font-face {
   font-family: "OpenDyslexic Fallback";
   src: local("Arial Bold"), local("Liberation Sans Bold");
   font-weight: 500 900;
-  size-adjust: 175%;
-  ascent-override: 74.29%;
-  descent-override: 29.71%;
+  size-adjust: 162%;
+  ascent-override: 80.25%;
+  descent-override: 32.1%;
+  line-gap-override: 0%;
+}
+
+/* Headings in OpenDyslexic set at 78% so the type scale holds. The scale lives
+   on the face, not in font-size-adjust: font-size-adjust also resizes the
+   fallback by its own x-height, which left it about 30% narrower than the real
+   face and rewrapped every heading when the font arrived. */
+@font-face {
+  font-family: "OpenDyslexic Display";
+  src: url("/fonts/OpenDyslexic-400-normal-latin.woff2") format("woff2");
+  font-weight: 100 499;
+  font-display: swap;
+  size-adjust: 78%;
+}
+@font-face {
+  font-family: "OpenDyslexic Display";
+  src: url("/fonts/OpenDyslexic-700-normal-latin.woff2") format("woff2");
+  font-weight: 500 900;
+  font-display: swap;
+  size-adjust: 78%;
+}
+@font-face {
+  font-family: "OpenDyslexic Display Fallback";
+  src: local("Arial"), local("Liberation Sans");
+  font-weight: 100 499;
+  size-adjust: 128%;
+  ascent-override: 79.2%;
+  descent-override: 31.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "OpenDyslexic Display Fallback";
+  src: local("Arial Bold"), local("Liberation Sans Bold");
+  font-weight: 500 900;
+  size-adjust: 125%;
+  ascent-override: 81.1%;
+  descent-override: 32.5%;
   line-gap-override: 0%;
 }
 
@@ -227,9 +296,9 @@
    the Aa menu. The two alternatives replace headings, body, and labels alike:
    a reader who needs a plainer face needs it everywhere. */
 :root[data-font="readable"] {
-  --font-display: "Nebula Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Nebula Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Nebula Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Nebula Sans", "Nebula Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Nebula Sans", "Nebula Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Nebula Sans", "Nebula Fallback", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root[data-font="dyslexic"] {
@@ -899,17 +968,17 @@ main .shell .max-w-6xl {
    Print Stylesheet for Interview Glow Up
    ============================================================================ */
 /* OpenDyslexic sets wide and tall. Headings lose their negative tracking and
-   are normalized by x-height so the type scale does not overflow; the tracked
-   uppercase label relaxes; long words may break rather than push the page
-   sideways. */
+   use the scaled face so the type scale does not overflow; long words may
+   break rather than push the page sideways. */
 :root[data-font="dyslexic"] {
   & h1,
   & h2,
   & h3,
   & h4 {
+    font-family:
+      "OpenDyslexic Display", "OpenDyslexic Display Fallback", "Nebula Sans", system-ui, sans-serif;
     letter-spacing: 0;
     line-height: 1.25;
-    font-size-adjust: 0.44;
     overflow-wrap: anywhere;
   }
 
@@ -917,9 +986,11 @@ main .shell .max-w-6xl {
     line-height: 1.7;
   }
 
-  & .eyebrow {
-    letter-spacing: 0.06em;
-    line-height: 1.4;
+  /* Slanted letters are harder to tell apart, and the italic is a second file
+     that would reflow the headline when it arrived. Colour keeps the emphasis. */
+  & .display-italic,
+  & .home-diagram text {
+    font-style: normal;
   }
 }
 
@@ -934,6 +1005,27 @@ main .shell .max-w-6xl {
 
   & .eyebrow {
     letter-spacing: 0.14em;
+  }
+}
+
+/* The wider face needs a wider measure before a plate title takes two lines,
+   up to the width where the header holds the title beside the guide. On a
+   phone the title and the homepage headline size to the screen, so a line that
+   fits in the real face also fits in the stand-in. */
+@media (max-width: 63.99rem) {
+  :root[data-font="dyslexic"] .plate-title {
+    max-width: 10em;
+  }
+}
+
+@media (max-width: 39.99rem) {
+  :root[data-font="dyslexic"] .plate-title {
+    font-size: min(2.25rem, calc((100vw - 2rem) / 9.6));
+  }
+
+  :root[data-font="dyslexic"] .home-title {
+    font-size: min(2.65rem, calc((100vw - 2rem) / 9.8));
+    line-height: 1.25;
   }
 }
 

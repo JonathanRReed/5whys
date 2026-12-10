@@ -65,13 +65,16 @@ Self-hosted via `@fontsource-variable/*` (no CDN, on-brand for privacy-first).
 - **Mono (labels, indices, data)**: JetBrains Mono Variable
 - **Visitor typefaces**: the Aa menu swaps all three roles for Nebula Sans
   (readability) or OpenDyslexic. Both are self-hosted in `public/fonts`. Layouts
-  must hold in OpenDyslexic, which is far wider than Inter.
+  must hold in OpenDyslexic, which is far wider than Inter. Its headings use a
+  smaller cut of the same face, it never sets italic, and every self-hosted face
+  has a stand-in sized to match so text does not move when the font arrives.
 - **Scale**: confident jumps for display; tight ratio for body
 - **Body line length**: max ~70ch
 - **Hierarchy**: typeface + scale + weight, not color
 - **Labels/eyebrows**: the `.eyebrow` utility — mono, uppercase,
   tracking-[0.24em], 0.72rem. Use `.num-index` for the 01–05 numbering motif.
-- **Tool headings, three sizes**: the plate title 36/40 (30/36 on a phone), a
+- **Tool headings, three sizes**: the plate title 36/40 at every width (on a
+  phone it is measured in ems, so long names break the same way in any font), a
   station 24, a group 18. An explainer under a tool uses 24, so it never
   outranks the work. Anything that explains a result is at least 13px.
 
@@ -108,6 +111,10 @@ pick up; everything else is separated by rules and space.
 - Primary: `bg-primary`, `rounded-lg`. One shape for every button, and one filled button per screen.
 - Ghost: transparent, `hover:bg-overlay/40`
 - Outline: full `border-border`, subtle hover
+- Floating helpers (the guide coach) and passing cards (the guided path) have no
+  filled button. The filled one belongs to the work on the page.
+- Under a finger every control is at least 44px, from `pointer-coarse:` on the
+  primitive or the link.
 
 ### Inputs
 
@@ -134,6 +141,9 @@ Used in the Application Desk (`PostingStation`) and the Resume Game
 
 - One measure: the `shell` utility (72rem, 1rem gutters) wraps the header,
   every page and the footer, so their left edges are the same line.
+- A quiet button or link after other content pulls back by its own padding, so
+  its words line up with the column edge when it wraps.
+- The header keeps one height. Scrolling only adds its shadow.
 - Section padding: generous vertical spacing (space-y-10, py-16)
 - No arbitrary container centers that create visual drift
 
