@@ -216,7 +216,7 @@ function Summary({ data, onChanged }: { data: CareerDashboardData; onChanged: ()
       {data.leftOff && (
         <section
           aria-labelledby="left-off-title"
-          className="rounded-xl border border-foam/35 bg-foam/8 p-5"
+          className="border-t border-border pt-5"
           data-testid="left-off"
         >
           <h2 id="left-off-title" className="eyebrow text-foam">
@@ -236,7 +236,7 @@ function Summary({ data, onChanged }: { data: CareerDashboardData; onChanged: ()
             href={data.leftOff.href}
             onClick={() => openRole(data.leftOff?.roleId)}
             data-press
-            className="mt-3 inline-flex min-h-10 items-center rounded-lg bg-foam px-4 text-sm font-semibold text-background transition-colors hover:bg-foam/90 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+            className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-foam/50 px-5 text-sm font-semibold text-foreground transition-colors hover:bg-foam/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
           >
             Pick it up
           </a>

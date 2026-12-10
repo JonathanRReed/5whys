@@ -291,7 +291,7 @@ export default function HomeSpecimen() {
             : 'Paste a job posting you are looking at. It sorts right on your device and never gets sent anywhere.'}
         </p>
         {own === null && !requirements && (
-          <fieldset className="m-0 min-w-0 border-0 p-0">
+          <fieldset className="min-w-0 border-0 p-0">
             <legend className="mb-1.5 text-sm text-muted-foreground">Sample posting</legend>
             <div className="flex flex-wrap gap-1.5">
               {SAMPLES.map((entry) => (
