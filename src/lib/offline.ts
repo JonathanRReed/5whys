@@ -1,3 +1,5 @@
+import { abortable } from './abortable';
+
 export type OfflineStatus = 'unsupported' | 'not-installed' | 'ready' | 'update-waiting';
 
 let registration: ServiceWorkerRegistration | undefined;
@@ -58,14 +60,27 @@ export function subscribe(listener: (status: OfflineStatus) => void): () => void
   return () => subscribers.delete(listener);
 }
 
-/** Only the page whose visitor requests this update reloads. Other tabs keep their drafts. */
-export async function applyUpdate(): Promise<void> {
-  if (!supported()) return;
-  await observeRegistration();
+/** Ask the waiting service worker to take control. Reload is a separate action. */
+export async function applyUpdate(signal = AbortSignal.timeout(8_000)): Promise<boolean> {
+  if (!supported()) return false;
+  await abortable(observeRegistration(), signal);
   const waiting = registration?.waiting;
-  if (!waiting) return;
-  navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), {
-    once: true,
+  if (!waiting) return false;
+
+  const serviceWorkers = navigator.serviceWorker;
+  let onControllerChange: (() => void) | undefined;
+  const controlled = new Promise<boolean>((resolve) => {
+    onControllerChange = () => {
+      if (serviceWorkers.controller === waiting) resolve(true);
+    };
+    serviceWorkers.addEventListener('controllerchange', onControllerChange);
   });
-  waiting.postMessage({ type: 'APPLY_UPDATE' });
+  try {
+    signal.throwIfAborted();
+    waiting.postMessage({ type: 'APPLY_UPDATE' });
+    return await abortable(controlled, signal);
+  } finally {
+    if (onControllerChange)
+      serviceWorkers.removeEventListener('controllerchange', onControllerChange);
+  }
 }
