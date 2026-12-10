@@ -537,7 +537,7 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
                           const section = event.target.value as PostingSection;
                           act((list) => setRequirementSection(list, requirement.id, section), '');
                         }}
-                        wrapperClassName="ml-auto w-40"
+                        wrapperClassName="ml-auto min-w-40"
                         className="min-h-8 text-xs"
                       >
                         {SECTION_ORDER.map((option) => (

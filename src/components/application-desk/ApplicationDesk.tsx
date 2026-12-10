@@ -143,6 +143,9 @@ function LossNotice({ lost, onDismiss }: { lost: DeskLoss; onDismiss: () => void
   );
 }
 
+// A line of text a thumb can still hit.
+const ALSO_LINK = 'underline underline-offset-4 hover:text-foam max-sm:py-3';
+
 /**
  * The application desk: one posting, pasted once, worked through stations.
  * Stations are not a forced sequence. Each keeps its own state under the
@@ -641,13 +644,13 @@ export default function ApplicationDesk() {
       <nav
         aria-label="Other tools for this application"
         className={cn(
-          'flex flex-wrap gap-x-6 gap-y-2 border-t border-border pt-5 text-sm',
+          'flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border pt-5 text-sm max-sm:gap-y-0',
           adding && 'hidden'
         )}
       >
         <span className="text-muted-foreground">Also for this role:</span>
         <a
-          className="underline underline-offset-4 hover:text-foam"
+          className={ALSO_LINK}
           href={`/resume-game/?application=${encodeURIComponent(application.id)}`}
         >
           Check your resume
@@ -655,14 +658,14 @@ export default function ApplicationDesk() {
         {role ? (
           <>
             <a
-              className="underline underline-offset-4 hover:text-foam"
+              className={ALSO_LINK}
               href={withRole('/interview-glow-up/workspace/?tab=stories', role.id)}
               onClick={openOnThisRole}
             >
               Build interview stories
             </a>
             <a
-              className="underline underline-offset-4 hover:text-foam"
+              className={ALSO_LINK}
               href={withRole('/interview-glow-up/rehearse/', role.id)}
               onClick={openOnThisRole}
             >
@@ -686,10 +689,7 @@ export default function ApplicationDesk() {
             </button>
           </span>
         )}
-        <a
-          className="underline underline-offset-4 hover:text-foam"
-          href={`/pay/?id=${encodeURIComponent(application.id)}`}
-        >
+        <a className={ALSO_LINK} href={`/pay/?id=${encodeURIComponent(application.id)}`}>
           Weigh the pay
         </a>
       </nav>

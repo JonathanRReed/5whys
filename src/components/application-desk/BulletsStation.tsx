@@ -6,6 +6,7 @@ import { hiringCondition, requirementsFromBullets } from '../../lib/posting';
 import { fromText } from '../../lib/resume-doc/model';
 import { bulletsByRole, withAchievementLines } from '../../lib/resume-doc/tailor';
 import { detectResumeStructure, scoreBullet } from '../../lib/resume-game';
+import NativeSelect from '../pay/NativeSelect';
 import RewriteHelp from '../resume-game/RewriteHelp';
 import ConfirmButton from '../shared/ConfirmButton';
 import PrintSheet from '../shared/PrintSheet';
@@ -139,15 +140,15 @@ export default function BulletsStation({ desk }: { desk: DeskState }) {
               {step.key === 'experience' ? examples.experienceHelp : step.help}
             </p>
             {step.key === 'experience' && fromResume.length > 0 && (
-              <div className="space-y-2 rounded-xl border border-border p-3">
+              <div className="space-y-2 pb-1">
                 <label htmlFor="bullets-from-resume" className="block text-sm text-foreground">
                   Start from a line on your resume
                 </label>
-                <select
+                <NativeSelect
                   id="bullets-from-resume"
                   value={picked}
                   onChange={(event) => setPicked(event.target.value)}
-                  className="h-auto min-h-11 w-full max-w-full min-w-0 rounded-md border border-border bg-transparent px-1.5 py-1 text-base text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  className="min-h-11 text-base"
                 >
                   <option value="">Choose a line</option>
                   {fromResume.map((group) => (
@@ -160,7 +161,7 @@ export default function BulletsStation({ desk }: { desk: DeskState }) {
                       ))}
                     </optgroup>
                   ))}
-                </select>
+                </NativeSelect>
                 {picked &&
                   (flow.experience.trim() && flow.experience.trim() !== picked ? (
                     <ConfirmButton
