@@ -372,7 +372,7 @@ export default function OnboardingWizard() {
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={handleBack} className={QUIET}>
+            <button type="button" onClick={handleBack} className={cn(QUIET, '-ml-2')}>
               Change the last answer
             </button>
             <ConfirmButton
