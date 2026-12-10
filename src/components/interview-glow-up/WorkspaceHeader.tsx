@@ -1,6 +1,9 @@
 import * as React from 'react';
 import { clearAllData, exportJSON, type GlowUpData } from '../../lib/glowup-store';
+import { QUIET_DELETE } from '../../lib/quiet-delete';
+import { cn } from '../../lib/utils';
 import ConfirmButton from '../shared/ConfirmButton';
+import { Button } from '../ui/button';
 
 type Props = {
   onClearData: () => void;
@@ -41,7 +44,8 @@ export default function WorkspaceHeader({ onClearData, data }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-4">
       <div
-        className="text-sm text-muted-foreground"
+        // Out of the row while empty, so the buttons line up with the text above.
+        className="text-sm text-muted-foreground empty:absolute"
         role="status"
         aria-live="polite"
         aria-atomic="true"
@@ -54,14 +58,14 @@ export default function WorkspaceHeader({ onClearData, data }: Props) {
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={handleExport}
-          className="min-h-11 rounded-lg border border-border/50 px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-overlay/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
-        >
+        <Button type="button" variant="outline" className="min-h-11" onClick={handleExport}>
           Download a backup file
-        </button>
-        <ConfirmButton confirmLabel="Delete every role, story, and packet?" onConfirm={handleClear}>
+        </Button>
+        <ConfirmButton
+          confirmLabel="Delete every role, story, and packet?"
+          onConfirm={handleClear}
+          className={cn('min-h-11', QUIET_DELETE)}
+        >
           Clear data
         </ConfirmButton>
       </div>

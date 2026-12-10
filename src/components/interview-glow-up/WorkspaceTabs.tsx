@@ -34,12 +34,12 @@ const tabs: {
  */
 export default function WorkspaceTabs({ showHUD, onLaunchHUD, counts }: Props) {
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-border/40">
+    <div className="flex flex-wrap items-center gap-2 border-b border-border">
       <TabsList
         variant="line"
         // The list grows with its tabs: a fixed height let wrapped tabs spill
-        // over the buttons below on a phone.
-        className="h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-0 sm:w-auto group-data-[orientation=horizontal]/tabs:h-auto"
+        // over the buttons below. A phone gets two even rows.
+        className="grid h-auto w-full grid-cols-2 justify-start gap-1 bg-transparent p-0 sm:flex sm:w-auto sm:flex-wrap group-data-[orientation=horizontal]/tabs:h-auto"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -51,7 +51,7 @@ export default function WorkspaceTabs({ showHUD, onLaunchHUD, counts }: Props) {
               data-guide={`tab-${tab.id}`}
               className={cn(
                 // May shrink and wrap its label, so at large text sizes it stays on screen.
-                'group/step flex h-auto min-h-11 max-w-full flex-none items-center gap-2 rounded-none border-0 border-b-2 border-transparent px-2 py-2.5 text-left text-sm font-semibold sm:px-3',
+                'group/step flex h-auto min-h-11 max-w-full flex-none items-center justify-start gap-2 whitespace-normal rounded-none border-0 border-b-2 border-transparent px-2 py-2.5 text-left text-sm font-semibold sm:px-3',
                 'hover:text-foreground',
                 // The plate colour marks where you are; filled stays for doing.
                 'data-[state=active]:border-love data-[state=active]:bg-transparent data-[state=active]:text-foreground',
@@ -82,7 +82,7 @@ export default function WorkspaceTabs({ showHUD, onLaunchHUD, counts }: Props) {
         <button
           type="button"
           onClick={onLaunchHUD}
-          className="mb-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2 sm:ml-auto sm:w-auto"
+          className="mb-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border px-4 py-1 text-sm font-semibold text-foreground transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:mb-1 sm:ml-auto sm:min-h-9 sm:w-auto"
         >
           <TargetIcon className="size-4 text-love" />
           <span>Open the cheat sheet (HUD)</span>

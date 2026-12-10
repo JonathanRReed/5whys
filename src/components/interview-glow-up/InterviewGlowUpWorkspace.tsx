@@ -294,19 +294,29 @@ export default function InterviewGlowUpWorkspace() {
             gone when the page closes. Download a backup file now, or free some space in the storage
             panel on the dashboard.
           </p>
-          <Button type="button" variant="outline" onClick={() => exportJSON(data)}>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11 sm:min-h-9"
+            onClick={() => exportJSON(data)}
+          >
             Download a backup file
           </Button>
         </div>
       )}
 
       {staleRequirements && (
-        <div role="status" className="space-y-3 border-y border-border/40 py-4">
+        <div role="status" className="space-y-3 border-y border-border py-4">
           <p className="text-sm text-foreground">
             Saved requirements may not match this job posting. Parse the posting again to refresh
             skill tags and story gaps. Your saved stories and packet are kept.
           </p>
-          <Button type="button" variant="outline" onClick={() => setActiveTab('decode')}>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11 sm:min-h-9"
+            onClick={() => setActiveTab('decode')}
+          >
             Review job posting
           </Button>
         </div>
@@ -319,7 +329,7 @@ export default function InterviewGlowUpWorkspace() {
             {currentRole.jobTitle || 'Untitled role'}
             {currentRole.company ? ` at ${currentRole.company}` : ''}
           </span>
-          <span className="ml-auto flex flex-wrap items-center">
+          <span className="flex flex-wrap items-center sm:ml-auto">
             <a
               href={`/interview-glow-up/rehearse/?role=${encodeURIComponent(currentRole.id)}`}
               className="mr-3 inline-flex min-h-11 items-center underline underline-offset-4 hover:text-foam focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
@@ -397,7 +407,7 @@ export default function InterviewGlowUpWorkspace() {
       </Tabs>
 
       {/* Housekeeping sits under the work, not in front of it. */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-t border-border/40 pt-4 print:hidden">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-t border-border pt-4 print:hidden">
         <p className="max-w-prose text-sm text-muted-foreground">
           <strong className="text-foreground">Nothing you write leaves this browser.</strong> The
           posting and packet save here as you type; a story saves when you press Save.

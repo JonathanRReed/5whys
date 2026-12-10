@@ -20,9 +20,11 @@ import {
 } from '../../lib/glowup-store';
 import { cn } from '../../lib/utils';
 import WordHelp from '../shared/WordHelp';
+import { Button } from '../ui/button';
 import AiQuestions from './AiQuestions';
+import { FIELD, SMALL_ACTION } from './classes';
 import { listInWords, missingFromCheatSheet } from './InterviewHUD';
-import { ClipboardIcon, PrinterIcon, TargetIcon } from './icons';
+import { PrinterIcon, TargetIcon } from './icons';
 import { PickSkillForPacket, ReadinessPips, storySkillName } from './StoryMarks';
 
 type Props = {
@@ -60,21 +62,14 @@ export default function PacketSection({
 
   if (!currentRole || !currentPacket) {
     return (
-      <div className="rounded-xl border border-dashed border-border/40 p-8 text-center">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-foam/10">
-          <ClipboardIcon className="h-6 w-6 text-foam" />
-        </div>
-        <p className="text-sm font-medium text-foreground">No job decoded yet</p>
-        <p className="mt-1 text-sm text-muted-foreground">
+      <div className="space-y-3 border-t border-border py-8">
+        <h2 className="text-lg font-semibold text-foreground">No job decoded yet</h2>
+        <p className="max-w-prose text-sm text-muted-foreground">
           The packet belongs to a job posting. Decode one first and it appears here.
         </p>
-        <button
-          type="button"
-          onClick={onGoToDecode}
-          className="mt-4 rounded-lg bg-foam px-4 py-2 text-sm font-semibold text-background transition-colors hover:bg-foam/90 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
-        >
+        <Button type="button" className="min-h-11" onClick={onGoToDecode}>
           Decode a job
-        </button>
+        </Button>
       </div>
     );
   }
@@ -105,61 +100,49 @@ export default function PacketSection({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-foreground">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-2xl font-semibold text-foreground wrap-anywhere">
             {[currentRole.jobTitle || 'Untitled role', currentRole.company]
               .filter(Boolean)
               .join(' at ')}
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="max-w-prose text-sm text-muted-foreground">
             {packetStories.length === 1 ? '1 story' : `${packetStories.length} stories`} in what you
             bring to the interview (the packet). Five is plenty for one interview.
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="max-w-prose text-sm text-muted-foreground">
             The one-screen cheat sheet (the HUD) shows your stories, three keywords, and a fallback
             story for the call. Open it from the bottom of this page.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setMode('prep')}
-            aria-pressed={mode === 'prep'}
-            className={cn(
-              'rounded-lg px-3 py-1.5 text-sm font-medium focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2',
-              mode === 'prep'
-                ? 'bg-foam/15 text-foam'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
-          >
-            Prep
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('review')}
-            aria-pressed={mode === 'review'}
-            className={cn(
-              'rounded-lg px-3 py-1.5 text-sm font-medium focus-visible:ring-2 focus-visible:ring-iris focus-visible:ring-offset-2',
-              mode === 'review'
-                ? 'bg-iris/15 text-iris'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
-          >
-            Review
-          </button>
+        <div className="flex max-w-full min-w-0 flex-wrap gap-1 rounded-lg border border-border p-1">
+          {(['prep', 'review'] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setMode(value)}
+              aria-pressed={mode === value}
+              className={cn(
+                'min-h-11 rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8',
+                mode === value
+                  ? 'bg-love/15 text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              {value === 'prep' ? 'Prep' : 'Review'}
+            </button>
+          ))}
         </div>
       </div>
 
       {mode === 'prep' && (
-        <div className="space-y-6">
+        <div className="space-y-8">
           <WordHelp words={['story', 'packet', 'hud']} />
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Stories in this packet
-            </h3>
+            <h3 className="text-lg font-semibold text-foreground">Stories in this packet</h3>
             {packetStories.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-border/40 p-5 text-sm text-muted-foreground">
+              <p className="border-y border-border py-4 text-sm text-muted-foreground">
                 Nothing packed yet.{' '}
                 {data.stories.length > 0 ? (
                   'Add stories below, or from any story card.'
@@ -167,24 +150,24 @@ export default function PacketSection({
                   <button
                     type="button"
                     onClick={onGoToStories}
-                    className="font-medium text-foam underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                    className="min-h-6 font-medium text-foam underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     Write your first story
                   </button>
                 )}
-              </div>
+              </p>
             ) : (
               <ul className="grid gap-2 sm:grid-cols-2 print:grid-cols-1">
                 {packetStories.map((story) => (
                   <li
                     key={story.id}
-                    className="flex min-w-0 flex-wrap items-start justify-between gap-2 rounded-xl border border-border/60 bg-card/40 p-3 wrap-anywhere"
+                    className="flex min-w-0 flex-wrap items-start justify-between gap-2 rounded-xl border border-border bg-card/40 p-3 wrap-anywhere"
                   >
                     <div className="min-w-0">
                       <span className="text-xs font-medium text-muted-foreground">
                         {storySkillName(story.primarySkillId)}
                       </span>
-                      <p className="text-sm font-semibold text-foreground">
+                      <p className="font-display text-lg leading-snug text-foreground">
                         {story.trigger || 'Untitled'}
                       </p>
                       <ReadinessPips story={story} />
@@ -192,7 +175,7 @@ export default function PacketSection({
                     <button
                       type="button"
                       onClick={() => setData(toggleStoryInPacket(data, currentPacket.id, story.id))}
-                      className="rounded px-2 py-1 text-xs text-muted-foreground hover:text-destructive focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2"
+                      className={SMALL_ACTION}
                     >
                       Remove
                     </button>
@@ -201,22 +184,22 @@ export default function PacketSection({
               </ul>
             )}
             {otherStories.length > 0 && (
-              <details className="rounded-xl border border-border/30 bg-overlay/15 p-3">
-                <summary className="cursor-pointer text-sm text-foreground">
+              <details>
+                <summary className="min-h-11 cursor-pointer content-center text-sm text-foreground sm:min-h-8">
                   Add from your other {otherStories.length === 1 ? 'story' : 'stories'} (
                   {otherStories.length})
                 </summary>
-                <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                <ul className="mt-2 grid gap-x-6 sm:grid-cols-2">
                   {otherStories.map((story) => (
                     <li
                       key={story.id}
-                      className="flex min-w-0 flex-wrap items-start justify-between gap-2 border-t border-border/40 py-3 wrap-anywhere"
+                      className="flex min-w-0 flex-wrap items-start justify-between gap-2 border-t border-border py-3 wrap-anywhere"
                     >
                       <div className="min-w-0">
                         <span className="text-xs text-muted-foreground">
                           {storySkillName(story.primarySkillId)}
                         </span>
-                        <p className="mt-1 text-sm text-foreground">
+                        <p className="mt-1 font-display text-foreground">
                           {story.trigger || 'Untitled'}
                         </p>
                       </div>
@@ -226,7 +209,7 @@ export default function PacketSection({
                           onClick={() =>
                             setData(toggleStoryInPacket(data, currentPacket.id, story.id))
                           }
-                          className="rounded-lg border border-border/50 bg-overlay/30 px-2 py-1 text-xs text-foreground hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                          className={cn(SMALL_ACTION, 'border border-border px-4 text-foreground')}
                         >
                           Add
                         </button>
@@ -248,13 +231,10 @@ export default function PacketSection({
           {coverage.rows.length > 0 && (
             <section
               aria-labelledby="competency-title"
-              className="space-y-3"
+              className="space-y-3 border-t border-border pt-6"
               data-testid="competency-view"
             >
-              <h3
-                id="competency-title"
-                className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
-              >
+              <h3 id="competency-title" className="text-lg font-semibold text-foreground">
                 What each requirement asks of you
               </h3>
               <p className="text-sm text-foreground" data-testid="packet-coverage">
@@ -266,17 +246,17 @@ export default function PacketSection({
                         : '.'
                     }`}
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="max-w-prose text-xs leading-relaxed text-muted-foreground">
                 Only stories packed for this job count here.
                 {coverage.untagged > 0
                   ? ` ${coverage.untagged} ${coverage.untagged === 1 ? 'line has' : 'lines have'} no skill picked; pick one on Decode the job to match a story.`
                   : ''}{' '}
                 "Skills with no story yet" on Decode the job counts every story in your library.
               </p>
-              <ul className="space-y-2">
+              <ul className="divide-y divide-border border-y border-border">
                 {coverage.rows.map((row) => (
                   <li key={row.bulletId}>
-                    <details className="group rounded-xl border border-border/30 bg-overlay/15 p-3">
+                    <details className="py-3">
                       <summary className="cursor-pointer">
                         <span className="text-sm text-foreground">{row.requirement}</span>
                         <span className="mt-1 block text-xs text-muted-foreground">
@@ -285,7 +265,7 @@ export default function PacketSection({
                         <span
                           className={cn(
                             'block text-xs',
-                            row.story ? 'text-foam' : 'text-muted-foreground'
+                            row.story ? 'text-foreground' : 'text-muted-foreground'
                           )}
                         >
                           {row.story
@@ -294,7 +274,7 @@ export default function PacketSection({
                         </span>
                       </summary>
                       {row.question ? (
-                        <dl className="mt-3 space-y-2 border-t border-border/30 pt-3 text-sm leading-relaxed">
+                        <dl className="mt-3 max-w-prose space-y-2 text-sm leading-relaxed">
                           <div>
                             <dt className="text-xs text-muted-foreground">
                               A question they could ask
@@ -311,7 +291,7 @@ export default function PacketSection({
                           </div>
                         </dl>
                       ) : (
-                        <p className="mt-3 border-t border-border/30 pt-3 text-xs text-muted-foreground">
+                        <p className="mt-3 text-xs text-muted-foreground">
                           {row.skillId
                             ? 'No question in the bank fits this skill yet.'
                             : 'Pick a skill for this line on Decode the job to see a question for it.'}
@@ -324,12 +304,13 @@ export default function PacketSection({
             </section>
           )}
 
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              About the employer
-            </h3>
+          <div className="space-y-3 border-t border-border pt-6">
+            <h3 className="text-lg font-semibold text-foreground">About the employer</h3>
             <div>
-              <label htmlFor="packet-keywords" className="mb-1 block text-sm text-muted-foreground">
+              <label
+                htmlFor="packet-keywords"
+                className="mb-1 block text-sm font-medium text-foreground"
+              >
                 Three keywords for the top of the HUD
               </label>
               <p className="mb-1 text-xs text-muted-foreground">
@@ -359,11 +340,14 @@ export default function PacketSection({
                     ? 'For example: community, reliable, organized'
                     : 'For example: on-time, accuracy, client service'
                 }
-                className="w-full rounded-lg border border-border/50 bg-overlay/30 px-3 py-2 text-sm text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                className={FIELD}
               />
             </div>
             <div>
-              <label htmlFor="packet-notes" className="mb-1 block text-sm text-muted-foreground">
+              <label
+                htmlFor="packet-notes"
+                className="mb-1 block text-sm font-medium text-foreground"
+              >
                 Notes: why this employer, why you
               </label>
               <p className="mb-1 text-xs text-muted-foreground">
@@ -377,15 +361,15 @@ export default function PacketSection({
                 }
                 placeholder="What draws you to this role? What makes you a good fit?"
                 rows={3}
-                className="w-full rounded-lg border border-border/50 bg-overlay/30 px-3 py-2 text-sm text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                className={FIELD}
               />
             </div>
           </div>
 
-          <div>
+          <div className="border-t border-border pt-6">
             <label
               htmlFor="packet-panic"
-              className="mb-1 block text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+              className="mb-1 block font-display text-lg font-semibold text-foreground"
             >
               If you blank: a fallback story
             </label>
@@ -404,14 +388,12 @@ export default function PacketSection({
                   : 'The story you could tell in your sleep: a hard shift, a fix, a customer...'
               }
               rows={2}
-              className="w-full rounded-lg border border-border/50 bg-overlay/30 px-3 py-2 text-sm text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+              className={FIELD}
             />
           </div>
 
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Questions to ask them
-            </h3>
+          <div className="space-y-3 border-t border-border pt-6">
+            <h3 className="text-lg font-semibold text-foreground">Questions to ask them</h3>
             <p className="text-xs text-muted-foreground">
               Good questions show interest and help you decide whether you want the job.
             </p>
@@ -431,7 +413,7 @@ export default function PacketSection({
                     }}
                     placeholder="Your question..."
                     aria-label={`Question to ask ${i + 1}`}
-                    className="min-w-0 flex-1 rounded-lg border border-border/50 bg-overlay/30 px-3 py-2 text-sm text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                    className={cn(FIELD, 'min-w-0 flex-1')}
                   />
                   <button
                     type="button"
@@ -440,7 +422,7 @@ export default function PacketSection({
                       setData(updatePacket(data, currentPacket.id, { customQuestions: updated }));
                     }}
                     aria-label={`Remove question ${i + 1}`}
-                    className="inline-flex min-h-6 min-w-6 items-center justify-center rounded px-2 text-muted-foreground hover:text-destructive focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2"
+                    className={cn(SMALL_ACTION, 'min-w-11 shrink-0 text-lg sm:min-w-8')}
                   >
                     &times;
                   </button>
@@ -455,7 +437,7 @@ export default function PacketSection({
                     })
                   );
                 }}
-                className="inline-flex min-h-6 items-center rounded px-1 text-sm text-foam hover:underline focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                className={cn(SMALL_ACTION, '-ml-2 text-foam hover:text-foam')}
               >
                 + Add question
               </button>
@@ -463,7 +445,7 @@ export default function PacketSection({
             {suggestedToAsk.some((q) => !currentPacket.customQuestions.includes(q)) && (
               <div className="space-y-1">
                 <span className="text-xs text-muted-foreground">Suggestions (press to add):</span>
-                <div className="flex flex-col items-start gap-1">
+                <div className="-ml-2 flex flex-col items-start">
                   {suggestedToAsk
                     .filter((q) => !currentPacket.customQuestions.includes(q))
                     .map((q) => (
@@ -477,7 +459,7 @@ export default function PacketSection({
                             })
                           );
                         }}
-                        className="rounded-lg px-2 py-1 text-left text-xs text-muted-foreground hover:bg-overlay/40 hover:text-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                        className={cn(SMALL_ACTION, 'justify-start py-1 text-left')}
                       >
                         + {q}
                       </button>
@@ -489,30 +471,27 @@ export default function PacketSection({
 
           <AiQuestions setData={setData} role={currentRole} packet={currentPacket} />
 
-          <div className="rounded-xl border border-foam/30 bg-foam/5 p-5">
-            <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h3 className="text-sm font-semibold text-foreground">Ready for the interview?</h3>
-                <p className="text-xs text-muted-foreground">
-                  The HUD shows your stories, keywords, and fallback story on one screen, for a last
-                  look before the call or a glance during it.
+          <div className="flex flex-col items-start gap-3 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <h3 className="text-lg font-semibold text-foreground">Ready for the interview?</h3>
+              <p className="max-w-prose text-sm text-muted-foreground">
+                Give the cheat sheet a last look before the call, or keep it open during it.
+              </p>
+              {missing.length > 0 && (
+                <p className="mt-1 text-sm text-foreground" data-testid="packet-hud-missing">
+                  Not on your cheat sheet yet: {listInWords(missing)}.
                 </p>
-                {missing.length > 0 && (
-                  <p className="mt-1 text-xs text-foreground" data-testid="packet-hud-missing">
-                    Not on your cheat sheet yet: {listInWords(missing)}.
-                  </p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={onLaunchHUD}
-                data-guide="packet-hud"
-                className="flex items-center gap-2 rounded-lg bg-foam px-4 py-2.5 text-sm font-semibold text-background shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
-              >
-                <TargetIcon className="h-4 w-4" />
-                Open the cheat sheet (HUD)
-              </button>
+              )}
             </div>
+            <Button
+              type="button"
+              className="min-h-11 shrink-0"
+              onClick={onLaunchHUD}
+              data-guide="packet-hud"
+            >
+              <TargetIcon className="h-4 w-4" />
+              Open the cheat sheet (HUD)
+            </Button>
           </div>
         </div>
       )}
@@ -520,83 +499,78 @@ export default function PacketSection({
       {mode === 'review' && (
         <div className="space-y-6">
           {packetStories.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border/40 p-8 text-center">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-foam/10">
-                <ClipboardIcon className="h-6 w-6 text-foam" />
-              </div>
-              <p className="text-sm font-medium text-foreground">No stories in the packet yet</p>
-              <p className="mt-1 text-sm text-muted-foreground">
+            <div className="space-y-1 border-y border-border py-6">
+              <h3 className="text-lg font-semibold text-foreground">
+                No stories in the packet yet
+              </h3>
+              <p className="text-sm text-muted-foreground">
                 Switch to Prep to add stories, or write one in Build stories.
               </p>
             </div>
           ) : (
             <>
-              <p className="text-xs text-muted-foreground">
+              <p className="max-w-prose text-sm text-muted-foreground">
                 To practice: read the question, answer out loud from the story's Trigger (its short
                 name), then check what you said against the Play and Proof.
               </p>
               {storiesBySkill.map(([skillId, skillStories]) => (
-                <div key={skillId} className="space-y-3">
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                <div key={skillId} className="space-y-4 border-t border-border pt-6">
+                  <h3 className="text-lg font-semibold text-foreground">
                     {storySkillName(skillId)}
                   </h3>
                   {skillStories.map((story) => (
-                    <div
-                      key={story.id}
-                      className="rounded-xl border border-border/30 bg-overlay/15 p-4"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-2 wrap-anywhere">
-                        <p className="font-medium text-foreground">{story.trigger || 'Untitled'}</p>
+                    <div key={story.id} className="max-w-prose space-y-2 wrap-anywhere">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <p className="font-display text-xl font-semibold text-foreground">
+                          {story.trigger || 'Untitled'}
+                        </p>
                         <ReadinessPips story={story} />
                       </div>
                       {story.questionPrompts.length > 0 && (
-                        <ul className="mt-2 space-y-1 rounded-lg bg-iris/8 p-2">
+                        <ul className="space-y-1">
                           {story.questionPrompts.map((q, i) => (
-                            <li key={i} className="text-sm text-iris">
+                            <li key={i} className="text-sm font-medium text-foreground">
                               Q: {resolveQuestionText(q)}
                             </li>
                           ))}
                         </ul>
                       )}
-                      <p className="mt-2 text-sm text-muted-foreground">{story.hook}</p>
+                      <p className="font-display text-muted-foreground">{story.hook}</p>
                       {story.play && (
-                        <p className="mt-2 text-sm text-foreground">
-                          <span className="font-semibold">Play:</span> {story.play}
+                        <p className="font-display text-lg leading-relaxed text-foreground">
+                          <span className="font-sans text-xs text-muted-foreground">Play:</span>{' '}
+                          {story.play}
                         </p>
                       )}
-                      {story.proof && (
-                        <p className="mt-1 text-sm text-foreground">
-                          <span className="font-semibold">Proof:</span> {story.proof}
+                      {(story.proof.trim() || story.proofSnippet.trim()) && (
+                        <p className="font-display text-lg leading-relaxed text-foreground">
+                          <span className="font-sans text-xs text-muted-foreground">Proof:</span>{' '}
+                          {story.proof.trim() || story.proofSnippet}
                         </p>
-                      )}
-                      {story.proofSnippet && (
-                        <p className="mt-2 text-sm font-medium text-foam">{story.proofSnippet}</p>
                       )}
                     </div>
                   ))}
                 </div>
               ))}
               {currentPacket.customQuestions.filter(Boolean).length > 0 && (
-                <div className="space-y-2">
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                    Questions to ask them
-                  </h3>
+                <div className="space-y-2 border-t border-border pt-6">
+                  <h3 className="text-lg font-semibold text-foreground">Questions to ask them</h3>
                   <ul className="space-y-1">
                     {currentPacket.customQuestions.filter(Boolean).map((q, i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm text-foreground">
-                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-iris" />
-                        {q}
+                      <li key={i} className="flex items-start gap-3 font-display text-foreground">
+                        <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-love" />
+                        <span className="min-w-0 wrap-anywhere">{q}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
               )}
               {currentPacket.panicAnswer && (
-                <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-destructive">
-                    Fallback story
-                  </h3>
-                  <p className="mt-2 text-sm text-foreground">{currentPacket.panicAnswer}</p>
+                <div className="max-w-prose space-y-2 border-t border-border pt-6">
+                  <h3 className="text-lg font-semibold text-foreground">Fallback story</h3>
+                  <p className="font-display text-lg leading-relaxed text-foreground">
+                    {currentPacket.panicAnswer}
+                  </p>
                 </div>
               )}
             </>
@@ -604,16 +578,17 @@ export default function PacketSection({
         </div>
       )}
 
-      <div className="flex flex-col items-center gap-1 pt-4">
-        <button
+      <div className="flex flex-col items-start gap-2 border-t border-border pt-6">
+        <Button
           type="button"
+          variant="outline"
+          className="min-h-11 sm:min-h-9"
           onClick={() => (onPrint ? onPrint() : window.print())}
           aria-describedby="packet-print-note"
-          className="flex items-center gap-2 rounded-lg border border-border/50 bg-overlay/30 px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-overlay/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
         >
           <PrinterIcon className="h-4 w-4" />
           Print or save as PDF
-        </button>
+        </Button>
         <p id="packet-print-note" className="text-xs text-muted-foreground">
           Prints the role, each story in full, your keywords, and your questions to ask.
         </p>

@@ -247,3 +247,35 @@ it('leaves Ctrl+P and Cmd+P to the browser instead of toggling the fallback stor
   expect(fireEvent.keyDown(dialog, { key: 'p' })).toBe(false);
   expect(screen.getByText(fallbackPacket.panicAnswer as string)).toBeInTheDocument();
 });
+
+it('writes the proof once in the review view, even when a short line of it was saved too', () => {
+  const story: Story = {
+    id: 'story',
+    createdAt: 1000,
+    updatedAt: 1000,
+    primarySkillId: '',
+    otherSkillIds: [],
+    trigger: 'Pantry sign-up fix',
+    hook: '',
+    play: 'I moved sign-ups to one form.',
+    proof: 'Missed shifts dropped from 5 a week to 1.',
+    proofSnippet: 'Missed shifts dropped from 5 a week to 1.',
+    confidence: 70,
+    questionPrompts: [],
+    tags: [],
+  };
+  const packed = { ...packet, topStoryIds: [story.id] };
+  render(
+    <PacketSection
+      data={{ ...data, stories: [story], packets: [packed] }}
+      setData={vi.fn()}
+      currentRole={role}
+      currentPacket={packed}
+      onLaunchHUD={vi.fn()}
+      onGoToStories={vi.fn()}
+      onGoToDecode={vi.fn()}
+    />
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+  expect(screen.getAllByText(/Missed shifts dropped/)).toHaveLength(1);
+});

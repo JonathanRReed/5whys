@@ -33,8 +33,9 @@ import {
 } from '../../lib/posting';
 import { cn } from '../../lib/utils';
 import Announcer, { useAnnouncer } from '../shared/Announcer';
+import { Button } from '../ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { PartyIcon } from './icons';
+import { PRIMARY_WHEN_READY, SMALL_ACTION } from './classes';
 import SkillSelect from './SkillSelect';
 
 type Props = {
@@ -280,7 +281,7 @@ export default function DecodeSection({
   };
 
   const inputClass =
-    'w-full rounded-lg border border-border/50 bg-overlay/30 px-3 py-2 text-foreground placeholder:text-muted-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2';
+    'w-full rounded-lg border border-border bg-overlay/30 px-3 py-2 text-foreground placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
 
   return (
     <div className="space-y-6">
@@ -292,7 +293,10 @@ export default function DecodeSection({
               value={currentRole?.id ?? undefined}
               onValueChange={(value) => value && setData(switchRole(data, value))}
             >
-              <SelectTrigger aria-label="Switch role" className="border-border/50 bg-overlay/30">
+              <SelectTrigger
+                aria-label="Switch role"
+                className="min-h-11 max-w-full border-border bg-overlay/30 data-[size=default]:h-auto sm:min-h-9"
+              >
                 <SelectValue placeholder="New role" />
               </SelectTrigger>
               <SelectContent className="border border-border/60 bg-popover">
@@ -306,13 +310,14 @@ export default function DecodeSection({
             </Select>
           )}
           {currentRole && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              className="min-h-11 sm:min-h-9"
               onClick={startNewRole}
-              className="rounded-lg border border-border/50 bg-overlay/30 px-3 py-2 text-sm text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
             >
               Decode another job
-            </button>
+            </Button>
           )}
         </div>
         <Announcer message={announcement} />
@@ -387,7 +392,7 @@ export default function DecodeSection({
         <label htmlFor="jd-text" className="mb-1 block text-sm font-medium text-foreground">
           Paste the job posting
         </label>
-        <p className="mb-1 text-xs text-muted-foreground">
+        <p className="mb-1 max-w-prose text-xs leading-relaxed text-muted-foreground">
           Paste the whole thing. Each line is sorted into required, nice to have, or a duty, the
           address, pay, and legal text are set aside, and each line gets a suggested skill.
         </p>
@@ -400,29 +405,30 @@ export default function DecodeSection({
           className={inputClass}
         />
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <button
+          <Button
             ref={parseButtonRef}
             type="button"
             onClick={parsePosting}
             data-guide="decode-parse"
             disabled={!fields.rawJdText.trim()}
-            className="min-h-11 rounded-lg border border-transparent bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2 disabled:border-border disabled:bg-transparent disabled:text-muted-foreground"
+            className={PRIMARY_WHEN_READY}
           >
             {bullets.length > 0 ? 'Parse again' : 'Parse the requirements'}
-          </button>
+          </Button>
           {!fields.rawJdText.trim() && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              className="min-h-11 sm:min-h-9"
               data-guide="decode-sample"
               onClick={() => {
                 commit({ rawJdText: SAMPLE_POSTING });
                 // This button goes away once there is text; the next step is Parse.
                 window.requestAnimationFrame(() => parseButtonRef.current?.focus());
               }}
-              className="rounded-lg border border-border/50 bg-overlay/30 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
             >
               Use a sample posting
-            </button>
+            </Button>
           )}
           {bullets.length > 0 && (
             <span className="text-xs text-muted-foreground">
@@ -433,7 +439,7 @@ export default function DecodeSection({
       </div>
 
       {bullets.length === 0 && fields.rawJdText.trim() === '' && (
-        <div className="border-t border-border/40 pt-4">
+        <div className="border-t border-border pt-4">
           <p className="max-w-prose text-sm text-muted-foreground">
             <span className="font-medium text-foreground">No posting decoded yet.</span> Paste a job
             posting above and press "Parse the requirements". The skills it asks for become the list
@@ -443,9 +449,9 @@ export default function DecodeSection({
       )}
 
       {repeatedTerms.length > 0 && (
-        <div className="border-t border-border/40 pt-4">
-          <h3 className="eyebrow mb-2">Repeated phrases</h3>
-          <p className="mb-3 text-xs text-muted-foreground">
+        <div className="border-t border-border pt-6">
+          <h3 className="mb-1 text-lg font-semibold text-foreground">Repeated phrases</h3>
+          <p className="mb-3 max-w-prose text-xs leading-relaxed text-muted-foreground">
             Phrases the posting keeps using, leaving out the employer's name and the job title. If a
             phrase repeats, expect a question about it and have a story ready.
           </p>
@@ -487,16 +493,16 @@ export default function DecodeSection({
               )}
               {setAsideLines.length > 0 && (
                 <details className="mt-1 text-xs text-muted-foreground" data-testid="set-aside">
-                  <summary className="cursor-pointer">
+                  <summary className="min-h-11 cursor-pointer content-center sm:min-h-6">
                     Set aside {setAsideLines.length} {setAsideLines.length === 1 ? 'line' : 'lines'}{' '}
                     as pay, benefits, legal text, or not a requirement
                   </summary>
                   <p className="mt-2">Bring one back if it is a real duty.</p>
-                  <ul className="mt-2 space-y-2">
+                  <ul className="mt-2 divide-y divide-border border-y border-border">
                     {setAsideLines.map((line) => (
                       <li
                         key={`${line.start}-${line.end}`}
-                        className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-border/30 p-2"
+                        className="flex flex-wrap items-start justify-between gap-2 py-2"
                       >
                         <span className="min-w-0 flex-1">
                           <span className="block text-sm text-foreground">{line.text}</span>
@@ -507,7 +513,7 @@ export default function DecodeSection({
                         <button
                           type="button"
                           onClick={() => bringBack(line)}
-                          className="rounded-lg border border-border/50 bg-overlay/30 px-3 py-1 text-xs text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                          className={cn(SMALL_ACTION, 'border border-border px-3 text-foreground')}
                         >
                           Bring back<span className="sr-only">: {shortText(line.text)}</span>
                         </button>
@@ -527,20 +533,21 @@ export default function DecodeSection({
                   onChange={(skillId) => skillId && handleBulkTag(skillId)}
                   placeholder="Tag all as..."
                   aria-label="Tag selected requirements"
-                  className="h-8 text-sm"
+                  className="text-sm"
                   resetAfterSelect
                 />
                 <button
                   type="button"
                   onClick={handleBulkIgnore}
-                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive transition-colors hover:bg-destructive/15 focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2"
+                  // Ignoring is undone with Restore, so it is not drawn as a delete.
+                  className={cn(SMALL_ACTION, 'border border-border px-4 text-foreground')}
                 >
                   Ignore <span className="sr-only">the {selectedBullets.size} selected</span>
                 </button>
               </div>
             )}
           </div>
-          <div className="max-h-96 divide-y divide-border/40 overflow-y-auto border-y border-border/40">
+          <div className="max-h-96 divide-y divide-border overflow-y-auto border-y border-border">
             {bullets.map((bullet) => (
               <div
                 key={bullet.id}
@@ -563,7 +570,7 @@ export default function DecodeSection({
                     else newSet.delete(bullet.id);
                     setSelectedBullets(newSet);
                   }}
-                  className="mt-1 h-4 w-4 shrink-0 rounded border-border accent-foam"
+                  className="mt-1 h-4 w-4 shrink-0 rounded border-border accent-love"
                 />
                 <div className="min-w-0 flex-1 space-y-2">
                   {bullet.section && (
@@ -607,7 +614,7 @@ export default function DecodeSection({
                       }
                       placeholder="Pick a skill..."
                       aria-label={`Skill this requirement tests: ${shortText(bullet.text)}`}
-                      className="h-8 text-xs"
+                      className="text-xs"
                       first={postingSkillIds}
                     />
                     {bullet.suggestion && bullet.suggestion.length > 0 && (
@@ -629,19 +636,22 @@ export default function DecodeSection({
                                 ? `Matched on ${s.matchedKeywords.join(', ')}`
                                 : undefined
                             }
-                            className="inline-flex min-h-6 max-w-full items-center rounded-md bg-foam/15 px-2 py-0.5 text-left text-xs wrap-anywhere text-foam underline-offset-2 transition-colors hover:underline focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                            className="inline-flex min-h-11 max-w-full items-center rounded-md bg-foam/15 px-2 py-0.5 text-left text-xs wrap-anywhere text-foam underline-offset-2 transition-colors hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:min-h-6"
                           >
                             {/* The name starts with the visible words, so voice control can say them. */}
                             <span className="sr-only">Tag as </span>
-                            {getSkillName(s.skillId)}
-                            {s.matchedKeywords && s.matchedKeywords.length > 0 && (
-                              <span className="text-foam">
-                                {' '}
-                                <span aria-hidden="true">&middot;</span> {s.matchedKeywords[0]}
-                                {s.matchedKeywords.length > 1 &&
-                                  ` +${s.matchedKeywords.length - 1}`}
-                              </span>
-                            )}
+                            {/* One run of text, so the spaces around the dot survive the flex box. */}
+                            <span className="min-w-0">
+                              {getSkillName(s.skillId)}
+                              {s.matchedKeywords && s.matchedKeywords.length > 0 && (
+                                <>
+                                  {' '}
+                                  <span aria-hidden="true">&middot;</span> {s.matchedKeywords[0]}
+                                  {s.matchedKeywords.length > 1 &&
+                                    ` +${s.matchedKeywords.length - 1}`}
+                                </>
+                              )}
+                            </span>
                           </button>
                         ))}
                       </div>
@@ -657,7 +667,7 @@ export default function DecodeSection({
                           )
                         );
                       }}
-                      className="ml-auto rounded-lg border border-border/50 bg-overlay/30 px-3 py-1 text-xs text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                      className={cn(SMALL_ACTION, 'ml-auto border border-border px-3 text-xs')}
                     >
                       {bullet.status === 'ignored' ? 'Restore' : 'Ignore'}
                       <span className="sr-only">: {shortText(bullet.text)}</span>
@@ -671,9 +681,9 @@ export default function DecodeSection({
       )}
 
       {bullets.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="min-w-0 border-t border-border/40 pt-4">
-            <h3 className="eyebrow mb-2">What this job tests</h3>
+        <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
+          <div className="min-w-0 border-t border-border pt-6">
+            <h3 className="mb-1 text-lg font-semibold text-foreground">What this job tests</h3>
             <p className="mb-3 text-xs text-muted-foreground" data-testid="tests-denominator">
               {requirementTotal > 0
                 ? `Counted over the ${requirementTotal} ${requirementTotal === 1 ? 'line' : 'lines'} sorted as required, nice to have, or a duty. One line can test several skills, so the counts do not add up to ${requirementTotal}.`
@@ -691,7 +701,7 @@ export default function DecodeSection({
                   </p>
                   <div className="h-2 rounded-full bg-overlay/40" aria-hidden="true">
                     <div
-                      className="forced-fill h-full rounded-full bg-foam"
+                      className="forced-fill h-full rounded-full bg-love"
                       style={{ width: `${(count / Math.max(1, requirementTotal)) * 100}%` }}
                     />
                   </div>
@@ -699,12 +709,10 @@ export default function DecodeSection({
               ))}
             </ul>
           </div>
-          <div className="min-w-0 border-t border-border/40 pt-4">
-            <h3 className="eyebrow mb-3">Skills with no story yet</h3>
+          <div className="min-w-0 border-t border-border pt-6">
+            <h3 className="mb-3 text-lg font-semibold text-foreground">Skills with no story yet</h3>
             {topGaps.length === 0 ? (
-              <p className="flex items-center gap-1 text-sm text-muted-foreground">
-                Every tagged skill has a story. <PartyIcon className="h-4 w-4" />
-              </p>
+              <p className="text-sm text-muted-foreground">Every tagged skill has a story.</p>
             ) : (
               <ul className="space-y-1" data-testid="decode-gaps">
                 {(showAllGaps ? topGaps : topGaps.slice(0, GAPS_SHOWN)).map((skillId) => (
@@ -720,7 +728,7 @@ export default function DecodeSection({
                 type="button"
                 aria-expanded={showAllGaps}
                 onClick={() => setShowAllGaps((open) => !open)}
-                className="mt-2 inline-flex min-h-6 items-center rounded px-1 text-sm text-foam underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                className={cn(SMALL_ACTION, 'mt-2 -ml-2 text-foam hover:text-foam')}
               >
                 {showAllGaps ? 'Show fewer' : `Show all ${topGaps.length}`}
               </button>
