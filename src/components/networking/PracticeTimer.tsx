@@ -65,7 +65,7 @@ export default function PracticeTimer({
           {statusAnnouncement}
         </div>
         <div
-          className="relative flex size-52 items-center justify-center"
+          className="relative flex aspect-square w-full max-w-52 items-center justify-center"
           role="progressbar"
           aria-label="Practice timer progress"
           aria-valuenow={Math.round(progress * 100)}
@@ -101,7 +101,7 @@ export default function PracticeTimer({
             )}
           </svg>
           <div
-            className="tnum relative flex flex-col items-center font-display text-4xl font-semibold"
+            className="tnum relative flex flex-col items-center font-display text-3xl font-semibold"
             role="timer"
             aria-live="off"
             aria-label="Time remaining"
