@@ -122,7 +122,8 @@ describe('finding 4: a malformed backup or store', () => {
     expect(
       screen.getByRole('button', { name: 'Clear everything on this device' })
     ).toBeInTheDocument();
-    expect(screen.getByText('Intern')).toBeInTheDocument();
+    // Listed under applications and again in the plate index.
+    expect(screen.getAllByText('Intern').length).toBeGreaterThan(0);
   });
 });
 

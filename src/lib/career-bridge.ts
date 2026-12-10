@@ -32,6 +32,8 @@ import {
   getDesk,
   type LetterDraft,
   loadApplicationDesks,
+  offerRange,
+  periodPhrase,
   type QualificationRow,
   stationsWithContent,
 } from './application-desk';
@@ -47,6 +49,7 @@ import {
 } from './applications';
 import { loadData as loadGlowUp } from './glowup-store';
 import { averageRating, computeNextStep, type Ratings } from './networking-advice';
+import { hasCents, money, moneyRange } from './pay-money';
 import { requirementsFromBullets } from './posting/saved-requirements';
 import type { PostingRequirement } from './posting/types';
 import { type CareerProfile, readProfile } from './profile';
@@ -289,7 +292,8 @@ interface GlowUpRaw {
     updatedAt?: number;
     bullets?: Array<{ status?: string }>;
   }>;
-  stories?: Array<{ id?: string; updatedAt?: number }>;
+  /** `words` is the story as the visitor opens it: its hook, else what they did. */
+  stories?: Array<{ id?: string; updatedAt?: number; words?: string }>;
   packets?: Array<{ roleId?: string; topStoryIds?: unknown[]; updatedAt?: number }>;
   /** Answers kept from the rehearsal room: written or spoken interview practice. */
   answers?: Array<{ roleId: string | null; updatedAt?: number }>;
@@ -327,6 +331,9 @@ function readGlowUpRaw(): GlowUpRaw | null {
     stories: records(data.stories).map((story) => ({
       id: textOr(story.id, undefined),
       updatedAt: timeOr(story.updatedAt, undefined),
+      words: [story.hook, story.play, story.trigger]
+        .map((part) => textOr(part, '').trim())
+        .find(Boolean),
     })),
     packets: records(data.packets).map((packet) => ({
       roleId: textOr(packet.roleId, undefined),
@@ -408,6 +415,8 @@ export interface NetworkingSummary {
   nextStep: string | null;
   /** An intro is drafted but no round has ever been saved. */
   draftedButUnpracticed: boolean;
+  /** The intro in the visitor's words: the draft, else what the newest round said. */
+  intro: { text: string; from: 'draft' | 'round' } | null;
 }
 
 function readNetworking(): NetworkingSummary | null {
@@ -453,6 +462,11 @@ function readNetworking(): NetworkingSummary | null {
         })
       : null,
     draftedButUnpracticed: list.length === 0 && hasDraft,
+    intro: hasDraft
+      ? { text: (draftText as string).trim(), from: 'draft' }
+      : latest?.script?.trim()
+        ? { text: latest.script.trim(), from: 'round' }
+        : null,
   };
 }
 
@@ -866,6 +880,13 @@ export interface CareerDashboardData {
   leftOff: LeftOff | null;
   recommendations: Recommendation[];
   nextActions: NextAction[];
+  /** One thing the visitor made in a tool, as they wrote it, for the dashboard index. */
+  specimens: {
+    /** The highest-scoring resume line, only while the scores match the resume. */
+    bullet: string | null;
+    story: string | null;
+    offer: { total: string; name: string } | null;
+  };
 }
 
 export function readCareerDashboard(): CareerDashboardData {
@@ -1274,7 +1295,63 @@ export function readCareerDashboard(): CareerDashboardData {
     leftOff: safely(() => findLeftOff(applications, recentActivity, glowRaw), null),
     recommendations: recommendations.slice(0, 4),
     nextActions,
+    specimens: {
+      bullet: resumeNeedsRescan ? null : safely(() => bestLine(resume?.bullets ?? []), null),
+      story: safely(() => latestStory(glowRaw), null),
+      offer: safely(() => latestOffer(applications, desks), null),
+    },
   };
+}
+
+function bestLine(bullets: ResumeBulletRecord[]): string | null {
+  const scored = (bullet: ResumeBulletRecord) => numberOr(bullet.improvedScore, 0);
+  const best = bullets.reduce<ResumeBulletRecord | null>(
+    (top, bullet) => (!top || scored(bullet) > scored(top) ? bullet : top),
+    null
+  );
+  return (best?.improved || best?.original || '').trim() || null;
+}
+
+function latestStory(glow: GlowUpRaw | null): string | null {
+  const written = (glow?.stories ?? []).filter((story) => story.words);
+  written.sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
+  return written[0]?.words ?? null;
+}
+
+const PAY_PER = { hour: 'an hour', week: 'a week', month: 'a month', year: 'a year' } as const;
+
+/**
+ * The total of the offer in focus, else of the one worked on last. A total
+ * that cannot be worked out yet shows the rate as typed instead.
+ */
+function latestOffer(
+  applications: ApplicationSummary[],
+  desks: ApplicationDeskData
+): { total: string; name: string } | null {
+  const withPay = applications.filter((app) => desks.desks[app.id]?.offer.basePay != null);
+  const app =
+    withPay.find((entry) => entry.isActive) ??
+    withPay.sort((a, b) => (b.payEditedAt ?? 0) - (a.payEditedAt ?? 0))[0];
+  const offer = app && desks.desks[app.id]?.offer;
+  if (!app || !offer || offer.basePay === null) return null;
+  const { low, high } = offerRange(offer);
+  const symbol = offer.currency ?? '$';
+  const total =
+    low.annualBase !== null
+      ? moneyRange(
+          low.annualBase,
+          high?.annualBase,
+          periodPhrase(offer),
+          symbol,
+          hasCents(low.annualBase, high?.annualBase)
+        )
+      : money(
+          offer.basePay,
+          offer.payPeriod ? PAY_PER[offer.payPeriod] : '',
+          symbol,
+          hasCents(offer.basePay)
+        ).trim();
+  return { total, name: applicationName(app) };
 }
 
 /**
