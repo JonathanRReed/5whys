@@ -22,6 +22,7 @@ import { loadData, openRole, saveData, updateRole } from '../lib/glowup-store';
 import { cn } from '../lib/utils';
 import { MarkSent, sendState } from './application-desk/SendStation';
 import SentControl from './application-desk/SentControl';
+import { QUIET_DISABLED } from './application-desk/styles';
 import Announcer, { useAnnouncer } from './shared/Announcer';
 import ConfirmButton from './shared/ConfirmButton';
 
@@ -39,7 +40,7 @@ type Props = {
 };
 
 const inputClass =
-  'w-full rounded-lg border border-border/50 bg-overlay/30 px-3 py-2 text-base text-foreground placeholder:text-muted-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2';
+  'w-full rounded-lg border border-border bg-overlay/30 px-3 py-2 text-base text-foreground placeholder:text-muted-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2';
 
 const deadlineTone = (days: number | null) =>
   days === null
@@ -204,7 +205,10 @@ export function NewApplicationForm({
         type="submit"
         disabled={!title.trim()}
         aria-describedby={title.trim() ? undefined : `${idPrefix}-needs`}
-        className="rounded-lg bg-foam px-4 py-2 text-sm font-semibold text-background transition-colors hover:bg-foam/90 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+        className={cn(
+          'min-h-11 rounded-lg bg-foam px-4 text-sm font-semibold text-background transition-colors hover:bg-foam/90 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2',
+          QUIET_DISABLED
+        )}
       >
         Track this application
       </button>
@@ -392,7 +396,7 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
           <button
             type="button"
             onClick={() => setFormOpen(true)}
-            className="rounded-lg border border-border/50 bg-overlay/30 px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+            className="rounded-lg border border-border bg-overlay/30 px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
           >
             Add an application
           </button>
@@ -418,7 +422,7 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
       )}
 
       {applications.length > 0 && (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-border border-y border-border">
           {applications.map((app) => {
             const link = workLink(app, readiness.storyCount);
             return (
@@ -426,7 +430,7 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
                 key={app.id}
                 id={`app-row-${app.id}`}
                 tabIndex={-1}
-                className="rounded-2xl border border-border/35 bg-overlay/20 p-4 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
+                className="py-4 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                   <p className="min-w-0 max-w-full font-medium wrap-anywhere text-foreground">
@@ -566,7 +570,7 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
                     <a
                       href={link.href}
                       onClick={() => openRole(app.roleId)}
-                      className="rounded-lg border border-border/50 bg-overlay/30 px-3 py-1.5 text-sm font-medium text-foam transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                      className="rounded-lg border border-border bg-overlay/30 px-3 py-1.5 text-sm font-medium text-foam transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
                     >
                       {link.label}
                     </a>
@@ -584,7 +588,7 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
                     <button
                       type="button"
                       onClick={() => setAside(app, null)}
-                      className="rounded-lg border border-border/50 px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-overlay/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
+                      className="rounded-lg border border-border px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-overlay/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
                     >
                       Back in play
                       <span className="sr-only">: {app.title}</span>
@@ -634,14 +638,14 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
                           aria-label={`Deadline for ${app.title}`}
                           value={app.deadline ?? ''}
                           onChange={(e) => saveDeadline(app.id, e.target.value || null)}
-                          className="rounded-lg border border-border/50 bg-overlay/30 px-2 py-1 text-xs text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
+                          className="rounded-lg border border-border bg-overlay/30 px-2 py-1 text-xs text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
                         />
                       </label>
                     </>
                   )}
                   <a
                     href={`/application/?id=${encodeURIComponent(app.id)}`}
-                    className="rounded-lg border border-border/50 px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-overlay/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
+                    className="rounded-lg border border-border px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-overlay/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
                   >
                     Open the desk
                   </a>
@@ -662,7 +666,7 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
                       });
                       focusFirstOf([`app-edit-title-${app.id}`]);
                     }}
-                    className="rounded-lg border border-border/50 px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-overlay/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
+                    className="rounded-lg border border-border px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-overlay/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
                   >
                     {editing?.id === app.id ? 'Cancel editing' : 'Edit'}
                     <span className="sr-only">: role and company of {app.title}</span>
@@ -683,7 +687,7 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
                       setAside(app, asideFor.reason);
                     }}
                     aria-label={`Not applying to ${app.title}`}
-                    className="mt-3 space-y-3 border-t border-border/30 pt-3"
+                    className="mt-3 space-y-3 border-t border-border pt-3"
                   >
                     <div>
                       <label
@@ -731,7 +735,7 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
                   <form
                     onSubmit={(event) => saveDetails(event, app)}
                     aria-label={`Role and company for ${app.title}`}
-                    className="mt-3 space-y-3 border-t border-border/30 pt-3"
+                    className="mt-3 space-y-3 border-t border-border pt-3"
                   >
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>

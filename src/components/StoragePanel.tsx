@@ -144,14 +144,15 @@ export default function StoragePanel({ revision = 0 }: { revision?: number }) {
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          className="rounded-lg border border-border/50 px-3 py-1.5 text-sm transition-colors hover:bg-overlay/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
+          className="min-h-11 rounded-lg border border-border px-4 text-sm transition-colors hover:bg-overlay/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
         >
           {open ? 'Hide' : 'Measure it'}
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/40 px-4 py-3">
-        <div className="min-w-0 flex-1 space-y-1 text-sm leading-relaxed text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* The basis sends the button to its own line before the words are squeezed. */}
+        <div className="min-w-0 max-w-[68ch] flex-1 basis-64 space-y-1 text-sm leading-relaxed text-muted-foreground">
           <p>
             On a shared or lab computer, the next person can see what you wrote. Clear everything
             before you leave, or use a private window.
@@ -173,13 +174,13 @@ export default function StoragePanel({ revision = 0 }: { revision?: number }) {
       {open && (
         <div className="space-y-3">
           {Object.keys(report).length > 0 && (
-            <ul className="divide-y divide-border/30 rounded-xl border border-border/40">
+            <ul className="divide-y divide-border border-y border-border">
               {rows.map((row) => {
                 if (!row.result && !measured) return null;
                 return (
                   <li
                     key={row.label}
-                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3"
+                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3"
                   >
                     <div className="min-w-0">
                       <p className="text-sm text-foreground">{row.label}</p>

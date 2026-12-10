@@ -304,7 +304,7 @@ export default function HomeSpecimen() {
                     onChange={() => chooseSample(entry.id)}
                     className="peer absolute inset-0 cursor-pointer opacity-0"
                   />
-                  <span className="inline-flex min-h-11 items-center rounded-lg border border-border/50 px-3 text-sm text-muted-foreground transition-colors peer-checked:border-foam peer-checked:bg-foam/12 peer-checked:text-foreground peer-hover:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                  <span className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm text-muted-foreground transition-colors peer-checked:border-foam peer-checked:bg-foam/12 peer-checked:text-foreground peer-hover:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
                     {entry.label}
                   </span>
                 </label>
@@ -326,7 +326,7 @@ export default function HomeSpecimen() {
               <button
                 type="button"
                 onClick={reset}
-                className="inline-flex min-h-11 items-center rounded-lg border border-border/60 px-4 text-sm transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Put it back
               </button>
@@ -354,7 +354,7 @@ export default function HomeSpecimen() {
                 setPasteClipped(false);
                 setOwn((current) => (current === null ? '' : null));
               }}
-              className="inline-flex min-h-11 items-center rounded-lg border border-border/60 px-4 text-sm transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               {own === null ? 'Try your own posting' : 'Use the sample'}
             </button>
@@ -420,7 +420,7 @@ export default function HomeSpecimen() {
             ))}
         </ul>
         {asks.length > 0 && (
-          <div className="space-y-2 border-t border-border/40 pt-4" data-testid="home-asks">
+          <div className="space-y-2 border-t border-border pt-4" data-testid="home-asks">
             <p className="text-sm font-medium text-foreground">
               <span className="underline decoration-madder decoration-wavy decoration-1 underline-offset-4">
                 Worth asking about
@@ -473,7 +473,7 @@ export default function HomeSpecimen() {
           aria-label={own === null ? 'Sample posting' : 'Your posting, sorted'}
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must take focus to be scrolled by keyboard
           tabIndex={0}
-          className="rounded-xl sm:max-h-[30rem] sm:overflow-y-auto border border-border/50 bg-card/60 p-5 text-sm leading-7 whitespace-pre-wrap sm:p-6 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded-md sm:max-h-[30rem] sm:overflow-y-auto border border-border bg-card/60 p-5 text-sm leading-7 whitespace-pre-wrap sm:p-6 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           style={{ viewTransitionName: 'home-specimen' }}
           data-testid="home-specimen"
         >
