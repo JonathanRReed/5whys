@@ -213,14 +213,7 @@ describe('the room', () => {
     };
     localStorage.setItem('interview-glow-up-data', JSON.stringify(data));
     render(<RehearsalRoom />);
-    fireEvent.click(
-      await screen.findByRole(
-        'button',
-        { name: 'Start with the first question' },
-        { timeout: 8000 }
-      )
-    );
-    const first = await screen.findByTestId('rehearsal-question');
+    const first = await screen.findByTestId('rehearsal-question', {}, { timeout: 8000 });
     expect(first).toHaveTextContent('Tell me about yourself.');
     expect(screen.queryByRole('button', { name: 'Hear it again' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Skip to the next question' }));
@@ -245,13 +238,8 @@ describe('the room', () => {
     vi.stubGlobal('navigator', { language: 'en-US', mediaDevices: { getUserMedia } });
     render(<RehearsalRoom />);
     fireEvent.click(
-      await screen.findByRole(
-        'button',
-        { name: 'Start with the first question' },
-        { timeout: 8000 }
-      )
+      await screen.findByRole('button', { name: 'Record my answer' }, { timeout: 8000 })
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Record my answer' }));
     expect(screen.getByRole('button', { name: 'Opening microphone' })).toBeDisabled();
     await waitFor(() => expect(getUserMedia).toHaveBeenCalledOnce());
     fireEvent.click(screen.getByRole('button', { name: 'Type this answer instead' }));
@@ -261,7 +249,7 @@ describe('the room', () => {
     expect(screen.queryByRole('button', { name: 'Stop and review' })).not.toBeInTheDocument();
   }, 15_000);
 
-  it('offers the terms questions on the setup screen', async () => {
+  it('offers the terms questions under the room settings', async () => {
     render(<RehearsalRoom />);
     const salary = await screen.findByRole('checkbox', {
       name: 'What are your salary expectations?',

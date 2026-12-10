@@ -31,16 +31,17 @@ import { hiringCondition } from '../../lib/posting/conditions';
 import type { RecordedAudio, SpeechRecorder } from '../../lib/speech';
 import { recorderMimeType } from '../../lib/speech/capabilities';
 import { MAX_CAPTURE_SECONDS, MICROPHONE_OPEN_MS } from '../../lib/speech/recorder';
-import { cn, focusWhenReady } from '../../lib/utils';
+import { focusWhenReady } from '../../lib/utils';
+import { ReadinessPips } from '../interview-glow-up/ReadinessPips';
 import { formatBytes } from '../StoragePanel';
 import Announcer, { useAnnouncer } from '../shared/Announcer';
 import ConfirmButton from '../shared/ConfirmButton';
 import SavedRecordings from '../shared/SavedRecordings';
 import { Button } from '../ui/button';
-import { Textarea } from '../ui/textarea';
+import RuledAnswer from './RuledAnswer';
 import TakeReview, { type Take } from './TakeReview';
 
-type Phase = 'setup' | 'asking' | 'review' | 'done';
+type Phase = 'asking' | 'review' | 'done';
 
 /** The posting's line about work authorization or sponsorship, verbatim, if it has one. */
 export function workAuthorizationLine(role: DecodedRole | null): string | null {
@@ -107,9 +108,12 @@ export function roomTarget(
 const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
+const BIG = 'h-auto min-h-11 max-w-full whitespace-normal py-2';
+
 /**
- * The rehearsal room: one interview question at a time, answered out loud or
- * in writing, then played back and described. The microphone is only asked
+ * The rehearsal room: one interview question at a time, answered in writing or
+ * out loud, then played back and described. It opens on the first question;
+ * the rest of the room's choices wait in one disclosure below it. The microphone is only asked
  * for when the visitor presses record, recordings stay in memory unless they
  * choose to keep one, and nothing is sent anywhere.
  */
@@ -145,9 +149,12 @@ export default function RehearsalRoom() {
   // The visitor's saved stories, read once. The room never writes them.
   const [stories, setStories] = React.useState<Story[]>([]);
   const [showStory, setShowStory] = React.useState(false);
-  const [phase, setPhase] = React.useState<Phase>('setup');
+  const [phase, setPhase] = React.useState<Phase>('asking');
   const [index, setIndex] = React.useState(0);
-  const [mode, setMode] = React.useState<AnswerMode>('speak');
+  // Unchosen until the first answer; the choice then holds for the visit.
+  const [mode, setMode] = React.useState<AnswerMode | null>(null);
+  // Whether this question has been read aloud, for the button's wording.
+  const [heard, setHeard] = React.useState(false);
   const [canRecord, setCanRecord] = React.useState(false);
   const [voices, setVoices] = React.useState<SpeechSynthesisVoice[]>([]);
   const [voiceURI, setVoiceURI] = React.useState<string | null>(null);
@@ -468,8 +475,6 @@ export default function RehearsalRoom() {
       transcription.current?.abort();
       transcription.current = null;
       setTranscribing(false);
-      modelDownload.current?.abort();
-      voicePreparation.current?.abort();
       speech.current?.abort();
       setIndex(next);
       setTake(null);
@@ -483,7 +488,9 @@ export default function RehearsalRoom() {
       focusWhenReady('rehearsal-question');
       announce(`Question ${next + 1} of ${questions.length}.`);
       const text = questions[next]?.question;
-      if (text && readAloud && (hasVoice || prepared?.has(text))) void speak(text);
+      const read = Boolean(text && readAloud && (hasVoice || prepared?.has(text)));
+      setHeard(read);
+      if (text && read) void speak(text);
     },
     [questions, readAloud, hasVoice, prepared, speak, announce]
   );
@@ -541,7 +548,7 @@ export default function RehearsalRoom() {
       setPrepared(clips);
     } catch {
       if (!controller.signal.aborted)
-        setNotice('Could not prepare the voice. You can start with the questions on screen.');
+        setNotice('Could not prepare the voice. You can carry on with the questions on screen.');
     } finally {
       voicePreparation.current = null;
       setPreparing(null);
@@ -599,6 +606,12 @@ export default function RehearsalRoom() {
   const typeInstead = () => {
     cancelRecording();
     setMode('type');
+    focusWhenReady('rehearsal-answer');
+  };
+
+  const recordInstead = () => {
+    setMode('speak');
+    void startRecording();
   };
 
   const finishWith = async (audio: RecordedAudio | null, text: string, seconds: number) => {
@@ -718,355 +731,6 @@ export default function RehearsalRoom() {
     return <p className="text-sm text-muted-foreground">Setting up the room.</p>;
   }
 
-  if (phase === 'setup') {
-    return (
-      <div className="max-w-3xl space-y-8" data-guide="rehearsal-setup">
-        <div className="space-y-2">
-          <h2 className="text-2xl font-semibold">
-            {questions.length} questions
-            {role
-              ? ` for ${role.jobTitle || 'your role'}${role.company ? ` at ${role.company}` : ''}`
-              : ''}
-          </h2>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {!role
-              ? 'These are common first-interview questions. Decode a posting on the Application Desk and the room will ask about that job instead.'
-              : requirementCount > 0
-                ? 'Most of these come from what the posting asks for, and each of those shows the requirement it is testing.'
-                : 'None of the lines in this posting is sorted as a requirement yet, so these are common questions. Parse the posting again in the workspace and the room will ask about its requirements.'}
-          </p>
-          {audience === 'career-changer' && (
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              You said you are changing careers, so the room also asks why you are changing fields,
-              about leaving your last job, and about the time since.
-            </p>
-          )}
-        </div>
-
-        <fieldset className="mx-0 min-w-0 space-y-2 border-0 p-0">
-          <legend className="font-display text-lg font-semibold">How will you answer?</legend>
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                ['speak', 'Out loud', 'Records on this device so you can listen back.'],
-                ['type', 'In writing', 'No microphone needed.'],
-              ] as const
-            ).map(([value, label, hint]) => (
-              <label key={value} className="relative">
-                <input
-                  type="radio"
-                  name="answer-mode"
-                  checked={mode === value}
-                  disabled={value === 'speak' && !canRecord}
-                  onChange={() => setMode(value)}
-                  className="peer absolute inset-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
-                />
-                <span
-                  className={cn(
-                    'flex min-h-14 flex-col justify-center rounded-xl border border-border/50 px-4 py-2 text-left transition-colors',
-                    'peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:opacity-50',
-                    'peer-checked:border-love peer-checked:bg-love/10'
-                  )}
-                >
-                  <span className="text-sm font-medium text-foreground">{label}</span>
-                  <span className="text-xs text-muted-foreground">{hint}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-          {!canRecord && (
-            <p className="text-xs text-muted-foreground">
-              This browser cannot record audio, so answers are written here.
-            </p>
-          )}
-          {mode === 'speak' && canRecord && (
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              The browser asks for the microphone when you press record. Recordings stay in this tab
-              unless you choose to keep one, and none is ever sent anywhere.
-            </p>
-          )}
-        </fieldset>
-
-        <fieldset className="mx-0 min-w-0 space-y-2 border-0 p-0" data-guide="rehearsal-extras">
-          <legend className="font-display text-lg font-semibold">
-            Other questions that often come up
-          </legend>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Add any that could be asked of you: a change of field, a gap, the terms of the job.
-          </p>
-          {optionalQuestionIds(audience).map((id) => {
-            const question = getQuestionById(id);
-            if (!question) return null;
-            const fromPosting = id === 'q-work-authorization' && planBase?.workAuthorizationLine;
-            return (
-              <label key={id} className="flex cursor-pointer items-start gap-3 text-sm">
-                <input
-                  type="checkbox"
-                  checked={Boolean(fromPosting) || extras.includes(id)}
-                  disabled={Boolean(fromPosting)}
-                  onChange={(event) =>
-                    setExtras((current) =>
-                      event.target.checked
-                        ? [...current, id]
-                        : current.filter((value) => value !== id)
-                    )
-                  }
-                  className="mt-0.5 h-4 w-4 accent-[hsl(var(--love))]"
-                />
-                <span>
-                  {question.text}
-                  {fromPosting && (
-                    <span className="block text-xs text-muted-foreground">
-                      Included, because the posting mentions work authorization.
-                    </span>
-                  )}
-                </span>
-              </label>
-            );
-          })}
-        </fieldset>
-
-        {packetLines.length > 0 && (
-          <fieldset
-            className="mx-0 min-w-0 space-y-2 border-0 p-0"
-            data-testid="rehearsal-packet-questions"
-          >
-            <legend className="font-display text-lg font-semibold">From your packet</legend>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              The likely questions you saved in Pack the proof, and the questions attached to your
-              packed stories. Tick the ones to ask first.
-            </p>
-            {packetLines.map((line) => (
-              <label key={line} className="flex cursor-pointer items-start gap-3 text-sm">
-                <input
-                  type="checkbox"
-                  checked={picked.includes(line)}
-                  onChange={(event) =>
-                    setPicked((current) =>
-                      event.target.checked
-                        ? [...current, line]
-                        : current.filter((value) => value !== line)
-                    )
-                  }
-                  className="mt-0.5 h-4 w-4 accent-[hsl(var(--love))]"
-                />
-                <span className="min-w-0 wrap-anywhere">{line}</span>
-              </label>
-            ))}
-          </fieldset>
-        )}
-
-        {hasVoice || prepared?.size ? (
-          <div className="space-y-3">
-            <label className="flex cursor-pointer items-start gap-3 text-sm">
-              <input
-                type="checkbox"
-                checked={readAloud}
-                onChange={(event) => setReadAloud(event.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-[hsl(var(--love))]"
-              />
-              <span>
-                Read each question aloud
-                <span className="block text-xs text-muted-foreground">
-                  {prepared?.size
-                    ? 'Uses the questions you prepared on this device.'
-                    : 'Uses a voice already on this device.'}
-                </span>
-              </span>
-            </label>
-            {readAloud && hasVoice && (
-              <div className="flex flex-wrap items-end gap-2">
-                <label className="min-w-0 space-y-1">
-                  <span className="block text-sm text-muted-foreground">Voice</span>
-                  <select
-                    value={voiceURI ?? ''}
-                    onChange={(event) => {
-                      setVoiceURI(event.target.value);
-                      void loadFeature(import('../../lib/speech'))
-                        .then(({ saveVoiceChoice }) => saveVoiceChoice(event.target.value))
-                        .catch(reportFeatureFailure);
-                    }}
-                    className="h-9 max-w-full rounded-md border border-border/50 bg-transparent px-2 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {voices.map((voice) => (
-                      <option key={voice.voiceURI} value={voice.voiceURI}>
-                        {voice.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => speak('Tell me about a time you solved a problem.')}
-                >
-                  Hear a sample
-                </Button>
-              </div>
-            )}
-          </div>
-        ) : null}
-
-        {models.length > 0 && (
-          <section
-            aria-labelledby="extras-title"
-            className="space-y-3 border-t border-border/40 pt-6"
-          >
-            <h3 id="extras-title" className="text-lg font-semibold">
-              Optional downloads
-            </h3>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              These run entirely on this device and are downloaded from this site only when you ask.
-              You can delete them from the dashboard.
-            </p>
-            <ul className="space-y-2">
-              {models.map((model) => (
-                <li
-                  key={model.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/40 p-4"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground">
-                      {model.purpose === 'transcription'
-                        ? 'A written transcript of what you say'
-                        : 'A more natural interviewer voice'}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {model.displayName}, {formatBytes(model.downloadBytes)}
-                    </p>
-                  </div>
-                  {downloadResult?.id === model.id && (
-                    <p role="status" className="text-xs text-muted-foreground">
-                      {downloadResult.message}
-                    </p>
-                  )}
-                  {model.state === 'ready' ? (
-                    model.id === 'kokoro' && !voicePrepared ? (
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={prepareVoice}
-                          disabled={Boolean(preparing)}
-                        >
-                          {preparing ? 'Preparing' : 'Prepare the questions'}
-                        </Button>
-                        {preparing && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => voicePreparation.current?.abort()}
-                          >
-                            Stop
-                          </Button>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="text-xs font-medium text-foam">Ready</span>
-                    )
-                  ) : (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={Boolean(downloading)}
-                        onClick={() => void download(model.id)}
-                      >
-                        Download {formatBytes(model.downloadBytes)}
-                      </Button>
-                      {downloading?.id === model.id && (
-                        <>
-                          <span role="status" className="text-xs text-muted-foreground">
-                            Downloading {Math.round(downloading.fraction * 100)} percent
-                          </span>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => modelDownload.current?.abort()}
-                          >
-                            Cancel
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-            {kokoroReady && !voicePrepared && !preparing && (
-              <p className="text-xs text-muted-foreground">
-                The natural voice takes a while to speak, so the questions are prepared before you
-                start.
-              </p>
-            )}
-            <p role="status" className="min-h-4 text-xs text-muted-foreground">
-              {preparing}
-            </p>
-          </section>
-        )}
-
-        <p role="status" className="min-h-5 text-sm text-foreground">
-          {notice}
-        </p>
-        <Button
-          type="button"
-          size="lg"
-          onClick={() => ask(0)}
-          className="h-auto min-h-10 max-w-full whitespace-normal py-2 text-left"
-        >
-          Start with the first question
-        </Button>
-        {keptAnswers.length > 0 && (
-          <section
-            aria-labelledby="kept-answers-title"
-            className="space-y-3"
-            data-testid="kept-answers"
-          >
-            <h3 id="kept-answers-title" className="text-lg font-semibold">
-              Answers you kept
-            </h3>
-            <ul className="divide-y divide-border/30 rounded-xl border border-border/40">
-              {keptAnswers.map((answer) => {
-                const short =
-                  answer.question.length > 60
-                    ? `${answer.question.slice(0, 57).trimEnd()}...`
-                    : answer.question;
-                return (
-                  <li key={answer.id} className="space-y-2 px-4 py-3">
-                    <p className="text-sm font-medium text-foreground">{answer.question}</p>
-                    <p className="line-clamp-3 text-sm text-muted-foreground">{answer.text}</p>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button asChild size="sm" variant="outline">
-                        <a href={storyDraftHref(answer.id)}>
-                          Use as a story draft<span className="sr-only">: {short}</span>
-                        </a>
-                      </Button>
-                      <ConfirmButton
-                        confirmLabel="Delete this answer?"
-                        onConfirm={() => forget(answer.id)}
-                        className="px-3 py-1.5 text-xs"
-                      >
-                        Delete<span className="sr-only">: {short}</span>
-                      </ConfirmButton>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
-        {/* With a tracked application in view, only its own recordings. */}
-        <SavedRecordings tool="interview-glow-up" applicationId={applicationId ?? undefined} />
-        <Announcer message={announcement} />
-      </div>
-    );
-  }
-
   if (phase === 'done') {
     const answeredAt = Object.keys(sessionTakes)
       .map(Number)
@@ -1100,7 +764,7 @@ export default function RehearsalRoom() {
               They are gone when you leave this page, unless you keep them. A kept answer stays on
               this device, and you can turn it into a story.
             </p>
-            <ul className="divide-y divide-border/30 rounded-xl border border-border/40">
+            <ul className="divide-y divide-border/30 border-y border-border/40">
               {answeredAt.map((at) => {
                 const answer = sessionTakes[at];
                 const question = questions[at];
@@ -1108,7 +772,7 @@ export default function RehearsalRoom() {
                 const keptEntry = keptByIndex[at];
                 const keptId = keptEntry && keptEntry.text === answer.text.trim();
                 return (
-                  <li key={at} className="space-y-2 px-4 py-3" data-testid="session-answer">
+                  <li key={at} className="space-y-2 py-3" data-testid="session-answer">
                     <p className="text-sm font-medium text-foreground">{question.question}</p>
                     {hasText ? (
                       <p className="line-clamp-3 text-sm text-muted-foreground">{answer.text}</p>
@@ -1226,16 +890,30 @@ export default function RehearsalRoom() {
     );
   }
 
+  // The questions can change only before the first one is answered or passed,
+  // so an answer never ends up under a different question.
+  const fresh = index === 0 && Object.keys(sessionTakes).length === 0;
+  const forRole = role
+    ? `for ${role.jobTitle || 'your role'}${role.company ? ` at ${role.company}` : ''}`
+    : '';
+  const answerable = /[\p{L}\p{N}]/u.test(typed);
+  const canHear = Boolean(readAloud && current && (hasVoice || prepared?.has(current.question)));
+
   return (
     <div className="max-w-3xl space-y-8">
       <div className="space-y-3">
-        <p className="font-mono text-xs tabular-nums text-muted-foreground">
-          Question {index + 1} of {questions.length}
-        </p>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <p className="font-mono text-xs tabular-nums text-muted-foreground">
+            Question {index + 1} of {questions.length}
+          </p>
+          <p className="min-w-0 text-xs wrap-anywhere text-muted-foreground">
+            {role ? `Questions ${forRole}` : 'Common first-interview questions'}
+          </p>
+        </div>
         <h2
           id="rehearsal-question"
           tabIndex={-1}
-          className="text-balance text-3xl font-semibold leading-tight focus-visible:outline-hidden sm:text-4xl"
+          className="text-balance font-display text-3xl font-semibold leading-tight focus-visible:outline-hidden sm:text-4xl"
           data-testid="rehearsal-question"
         >
           {current?.question}
@@ -1256,15 +934,19 @@ export default function RehearsalRoom() {
                 {storyMatch.story.trigger || 'Untitled story'}
               </span>
             </p>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              aria-expanded={showStory}
-              onClick={() => setShowStory((open) => !open)}
-            >
-              {showStory ? 'Hide my story' : 'Show my story'}
-            </Button>
+            <div className="flex flex-wrap items-center gap-x-3">
+              <ReadinessPips story={storyMatch.story} />
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="min-h-11"
+                aria-expanded={showStory}
+                onClick={() => setShowStory((open) => !open)}
+              >
+                {showStory ? 'Hide my story' : 'Show my story'}
+              </Button>
+            </div>
             {showStory && (
               <p className="leading-relaxed text-foreground">
                 {storyMatch.story.hook || storyMatch.story.play}
@@ -1272,111 +954,501 @@ export default function RehearsalRoom() {
             )}
           </div>
         )}
-        {/* Only offered when the question was read aloud in the first place. */}
-        {readAloud && current && (hasVoice || prepared?.has(current.question)) && (
-          <Button type="button" size="sm" variant="ghost" onClick={() => speak(current.question)}>
-            Hear it again
+        {/* Only offered once the visitor asked for questions to be read aloud. */}
+        {canHear && current && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setHeard(true);
+              void speak(current.question);
+            }}
+          >
+            {heard ? 'Hear it again' : 'Hear the question'}
           </Button>
         )}
       </div>
 
-      {mode === 'speak' ? (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-4">
-            {recording ? (
-              <Button type="button" size="lg" onClick={stopRecording}>
-                Stop and review
-              </Button>
-            ) : (
-              <Button type="button" size="lg" onClick={startRecording} disabled={mic !== 'idle'}>
-                {mic === 'opening'
-                  ? 'Opening microphone'
-                  : mic === 'stopping'
-                    ? 'Finishing recording'
-                    : 'Record my answer'}
-              </Button>
-            )}
-            <span className="font-mono text-2xl tabular-nums text-foreground" aria-live="off">
-              {clock(elapsed)}
-            </span>
-            {recording && (
-              <span
-                className="h-2 w-28 overflow-hidden rounded-full bg-foreground/10"
-                role="img"
-                aria-label="Microphone level"
-              >
-                <span
-                  className="block h-full origin-left rounded-full bg-love transition-transform duration-100 motion-reduce:transition-none"
-                  style={{ transform: `scaleX(${Math.min(1, level * 1.4)})` }}
-                />
-              </span>
-            )}
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Recording stops after {MAX_CAPTURE_SECONDS / 60} minutes.
-          </p>
-          <p className="sr-only" role="status">
-            {mic === 'opening'
-              ? 'Opening microphone.'
-              : mic === 'stopping'
-                ? 'Finishing recording.'
-                : recording
-                  ? 'Recording.'
-                  : ''}
-          </p>
-          {!recording && (
-            <Button type="button" size="sm" variant="ghost" onClick={typeInstead}>
-              Type this answer instead
+      <div className="space-y-4" data-guide="rehearsal-start" data-guide-path={mode ?? undefined}>
+        {mode === null && (
+          <div className="flex flex-wrap gap-3">
+            <Button
+              type="button"
+              size="lg"
+              className={BIG}
+              onClick={() => {
+                setMode('type');
+                focusWhenReady('rehearsal-answer');
+              }}
+            >
+              Write answer
             </Button>
-          )}
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <label className="block space-y-1">
-            <span className="block text-sm text-muted-foreground">Your answer</span>
-            <Textarea
-              rows={8}
+            <Button
+              type="button"
+              size="lg"
+              variant="outline"
+              className={BIG}
+              onClick={recordInstead}
+            >
+              Record my answer
+            </Button>
+          </div>
+        )}
+        {mode === 'speak' && (
+          <>
+            <div className="flex flex-wrap items-center gap-4">
+              {recording ? (
+                <Button type="button" size="lg" className={BIG} onClick={stopRecording}>
+                  Stop and review
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  size="lg"
+                  className={BIG}
+                  variant={mic === 'idle' ? 'default' : 'outline'}
+                  onClick={startRecording}
+                  disabled={mic !== 'idle'}
+                >
+                  {mic === 'opening'
+                    ? 'Opening microphone'
+                    : mic === 'stopping'
+                      ? 'Finishing recording'
+                      : 'Record my answer'}
+                </Button>
+              )}
+              <span className="font-mono text-2xl tabular-nums text-foreground" aria-live="off">
+                {clock(elapsed)}
+              </span>
+              {recording && (
+                <span
+                  className="h-2 w-28 overflow-hidden rounded-full bg-foreground/10"
+                  role="img"
+                  aria-label="Microphone level"
+                >
+                  <span
+                    className="block h-full origin-left rounded-full bg-love transition-transform duration-100 motion-reduce:transition-none"
+                    style={{ transform: `scaleX(${Math.min(1, level * 1.4)})` }}
+                  />
+                </span>
+              )}
+            </div>
+            <p className="sr-only" role="status">
+              {mic === 'opening'
+                ? 'Opening microphone.'
+                : mic === 'stopping'
+                  ? 'Finishing recording.'
+                  : recording
+                    ? 'Recording.'
+                    : ''}
+            </p>
+            {!recording && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="min-h-11"
+                onClick={typeInstead}
+              >
+                Type this answer instead
+              </Button>
+            )}
+          </>
+        )}
+        {mode === 'type' && (
+          <div className="space-y-3">
+            <RuledAnswer
+              id="rehearsal-answer"
+              label="Your answer"
               value={typed}
               onFocus={() => {
                 if (!typed) startTyping();
               }}
-              onChange={(event) => setTyped(event.target.value)}
+              onChange={setTyped}
               placeholder="Write it the way you would say it."
-              className="text-base"
             />
-          </label>
-          <Button
-            type="button"
-            size="lg"
-            disabled={!/[\p{L}\p{N}]/u.test(typed)}
-            aria-describedby="typed-answer-needs"
-            onClick={() =>
-              finishWith(null, typed, Math.max(0, (performance.now() - startedAt.current) / 1000))
-            }
-          >
-            Review my answer
-          </Button>
-          {!/[\p{L}\p{N}]/u.test(typed) && (
-            <p id="typed-answer-needs" className="text-sm text-muted-foreground">
-              {typed.trim()
-                ? 'Write your answer in words to review it.'
-                : 'Write an answer to review it. One sentence is enough to start.'}
-            </p>
-          )}
-        </div>
-      )}
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                size="lg"
+                className={BIG}
+                variant={answerable ? 'default' : 'outline'}
+                disabled={!answerable}
+                aria-describedby="typed-answer-needs"
+                onClick={() =>
+                  finishWith(
+                    null,
+                    typed,
+                    Math.max(0, (performance.now() - startedAt.current) / 1000)
+                  )
+                }
+              >
+                Review my answer
+              </Button>
+              {/* Not offered over typed words, which a recording would replace. */}
+              {canRecord && !typed.trim() && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="min-h-11"
+                  onClick={recordInstead}
+                >
+                  Record my answer instead
+                </Button>
+              )}
+            </div>
+            {!answerable && (
+              <p id="typed-answer-needs" className="text-sm text-muted-foreground">
+                {typed.trim()
+                  ? 'Write your answer in words to review it.'
+                  : 'Write an answer to review it. One sentence is enough to start.'}
+              </p>
+            )}
+          </div>
+        )}
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {!canRecord
+            ? 'This browser cannot record audio, so answers are written here.'
+            : `The browser asks for the microphone when you press record. Recording stops after ${MAX_CAPTURE_SECONDS / 60} minutes. Recordings stay in this tab unless you keep one, and none is ever sent anywhere.`}
+        </p>
+      </div>
 
-      {!recording && (
-        <div className="border-t border-border/40 pt-4">
-          <Button type="button" size="sm" variant="ghost" onClick={skip}>
+      <div className="space-y-2">
+        <p role="status" className="min-h-5 text-sm text-foreground">
+          {notice}
+        </p>
+        {!recording && (
+          <Button type="button" size="sm" variant="ghost" className="-ml-3 min-h-11" onClick={skip}>
             {index + 1 < questions.length ? 'Skip to the next question' : 'Skip and finish'}
           </Button>
-        </div>
-      )}
+        )}
+      </div>
 
-      <p role="status" className="min-h-5 text-sm text-foreground">
-        {notice}
-      </p>
+      {/* Out of the way while the microphone is on, so nothing plays into the take. */}
+      <details
+        className="group border-y border-border/40"
+        data-testid="rehearsal-setup"
+        hidden={mic !== 'idle'}
+      >
+        <summary className="flex min-h-12 cursor-pointer flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+          <span className="inline-flex items-center gap-2 text-sm font-medium text-foreground">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              className="size-4 shrink-0 text-love transition-transform duration-200 ease-out group-open:rotate-90 motion-reduce:transition-none"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+            >
+              <path d="m6 3.5 4.5 4.5L6 12.5" />
+            </svg>
+            Questions, voice and saved answers
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {downloading
+              ? `Downloading ${Math.round(downloading.fraction * 100)} percent`
+              : keptAnswers.length > 0
+                ? `${keptAnswers.length} ${keptAnswers.length === 1 ? 'answer' : 'answers'} kept`
+                : ''}
+          </span>
+        </summary>
+        <div className="space-y-8 pb-8 pt-4">
+          <div className="space-y-2">
+            <h3 className="font-display text-lg font-semibold">
+              {questions.length} questions {forRole}
+            </h3>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {!role
+                ? 'These are common first-interview questions. Decode a posting on the Application Desk and the room will ask about that job instead.'
+                : requirementCount > 0
+                  ? 'Most of these come from what the posting asks for, and each of those shows the requirement it is testing.'
+                  : 'None of the lines in this posting is sorted as a requirement yet, so these are common questions. Parse the posting again in the workspace and the room will ask about its requirements.'}
+            </p>
+            {audience === 'career-changer' && (
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                You said you are changing careers, so the room also asks why you are changing
+                fields, about leaving your last job, and about the time since.
+              </p>
+            )}
+            {!fresh && (
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                The list of questions can be changed when you start the next run.
+              </p>
+            )}
+          </div>
+          {fresh && (
+            <>
+              <fieldset
+                className="mx-0 min-w-0 space-y-2 border-0 p-0"
+                data-guide="rehearsal-extras"
+              >
+                <legend className="font-display text-lg font-semibold">
+                  Other questions that often come up
+                </legend>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Add any that could be asked of you: a change of field, a gap, the terms of the
+                  job.
+                </p>
+                {optionalQuestionIds(audience).map((id) => {
+                  const question = getQuestionById(id);
+                  if (!question) return null;
+                  const fromPosting =
+                    id === 'q-work-authorization' && planBase?.workAuthorizationLine;
+                  return (
+                    <label key={id} className="flex cursor-pointer items-start gap-3 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(fromPosting) || extras.includes(id)}
+                        disabled={Boolean(fromPosting)}
+                        onChange={(event) =>
+                          setExtras((current) =>
+                            event.target.checked
+                              ? [...current, id]
+                              : current.filter((value) => value !== id)
+                          )
+                        }
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--love))]"
+                      />
+                      <span>
+                        {question.text}
+                        {fromPosting && (
+                          <span className="block text-xs text-muted-foreground">
+                            Included, because the posting mentions work authorization.
+                          </span>
+                        )}
+                      </span>
+                    </label>
+                  );
+                })}
+              </fieldset>
+              {packetLines.length > 0 && (
+                <fieldset
+                  className="mx-0 min-w-0 space-y-2 border-0 p-0"
+                  data-testid="rehearsal-packet-questions"
+                >
+                  <legend className="font-display text-lg font-semibold">From your packet</legend>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    The likely questions you saved in Pack the proof, and the questions attached to
+                    your packed stories. Tick the ones to ask first.
+                  </p>
+                  {packetLines.map((line) => (
+                    <label key={line} className="flex cursor-pointer items-start gap-3 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={picked.includes(line)}
+                        onChange={(event) =>
+                          setPicked((current) =>
+                            event.target.checked
+                              ? [...current, line]
+                              : current.filter((value) => value !== line)
+                          )
+                        }
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--love))]"
+                      />
+                      <span className="min-w-0 wrap-anywhere">{line}</span>
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+            </>
+          )}
+          {hasVoice || prepared?.size ? (
+            <div className="space-y-3">
+              <label className="flex cursor-pointer items-start gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  checked={readAloud}
+                  onChange={(event) => setReadAloud(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--love))]"
+                />
+                <span>
+                  Read each question aloud
+                  <span className="block text-xs text-muted-foreground">
+                    {prepared?.size
+                      ? 'Uses the questions you prepared on this device.'
+                      : 'Uses a voice already on this device.'}
+                  </span>
+                </span>
+              </label>
+              {readAloud && hasVoice && (
+                <div className="flex flex-wrap items-end gap-2">
+                  <label className="min-w-0 space-y-1">
+                    <span className="block text-sm text-muted-foreground">Voice</span>
+                    <select
+                      value={voiceURI ?? ''}
+                      onChange={(event) => {
+                        setVoiceURI(event.target.value);
+                        void loadFeature(import('../../lib/speech'))
+                          .then(({ saveVoiceChoice }) => saveVoiceChoice(event.target.value))
+                          .catch(reportFeatureFailure);
+                      }}
+                      className="h-9 max-w-full rounded-lg border border-border/50 bg-transparent px-2 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {voices.map((voice) => (
+                        <option key={voice.voiceURI} value={voice.voiceURI}>
+                          {voice.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => speak('Tell me about a time you solved a problem.')}
+                  >
+                    Hear a sample
+                  </Button>
+                </div>
+              )}
+            </div>
+          ) : null}
+          {models.length > 0 && (
+            <section
+              aria-labelledby="extras-title"
+              className="space-y-3 border-t border-border/40 pt-6"
+            >
+              <h3 id="extras-title" className="text-lg font-semibold">
+                Optional downloads
+              </h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                These run entirely on this device and are downloaded from this site only when you
+                ask. You can delete them from the dashboard.
+              </p>
+              <ul className="divide-y divide-border/30 border-y border-border/40">
+                {models.map((model) => (
+                  <li
+                    key={model.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-foreground">
+                        {model.purpose === 'transcription'
+                          ? 'A written transcript of what you say'
+                          : 'A more natural interviewer voice'}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {model.displayName}, {formatBytes(model.downloadBytes)}
+                      </p>
+                    </div>
+                    {downloadResult?.id === model.id && (
+                      <p role="status" className="text-xs text-muted-foreground">
+                        {downloadResult.message}
+                      </p>
+                    )}
+                    {model.state === 'ready' ? (
+                      model.id === 'kokoro' && !voicePrepared ? (
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={prepareVoice}
+                            disabled={Boolean(preparing)}
+                          >
+                            {preparing ? 'Preparing' : 'Prepare the questions'}
+                          </Button>
+                          {preparing && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => voicePreparation.current?.abort()}
+                            >
+                              Stop
+                            </Button>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs font-medium text-foam">Ready</span>
+                      )
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={Boolean(downloading)}
+                          onClick={() => void download(model.id)}
+                        >
+                          Download {formatBytes(model.downloadBytes)}
+                        </Button>
+                        {downloading?.id === model.id && (
+                          <>
+                            <span role="status" className="text-xs text-muted-foreground">
+                              Downloading {Math.round(downloading.fraction * 100)} percent
+                            </span>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => modelDownload.current?.abort()}
+                            >
+                              Cancel
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {kokoroReady && !voicePrepared && !preparing && (
+                <p className="text-xs text-muted-foreground">
+                  The natural voice takes a while to speak, so the questions are prepared before you
+                  start.
+                </p>
+              )}
+              <p role="status" className="min-h-4 text-xs text-muted-foreground">
+                {preparing}
+              </p>
+            </section>
+          )}
+          {keptAnswers.length > 0 && (
+            <section
+              aria-labelledby="kept-answers-title"
+              className="space-y-3"
+              data-testid="kept-answers"
+            >
+              <h3 id="kept-answers-title" className="text-lg font-semibold">
+                Answers you kept
+              </h3>
+              <ul className="divide-y divide-border/30 border-y border-border/40">
+                {keptAnswers.map((answer) => {
+                  const short =
+                    answer.question.length > 60
+                      ? `${answer.question.slice(0, 57).trimEnd()}...`
+                      : answer.question;
+                  return (
+                    <li key={answer.id} className="space-y-2 py-3">
+                      <p className="text-sm font-medium text-foreground">{answer.question}</p>
+                      <p className="line-clamp-3 text-sm text-muted-foreground">{answer.text}</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button asChild size="sm" variant="outline">
+                          <a href={storyDraftHref(answer.id)}>
+                            Use as a story draft<span className="sr-only">: {short}</span>
+                          </a>
+                        </Button>
+                        <ConfirmButton
+                          confirmLabel="Delete this answer?"
+                          onConfirm={() => forget(answer.id)}
+                          className="px-3 py-1.5 text-xs"
+                        >
+                          Delete<span className="sr-only">: {short}</span>
+                        </ConfirmButton>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+          {/* With a tracked application in view, only its own recordings. */}
+          <SavedRecordings tool="interview-glow-up" applicationId={applicationId ?? undefined} />
+        </div>
+      </details>
       <Announcer message={announcement} />
     </div>
   );

@@ -156,11 +156,11 @@ test('a written answer is kept, survives a reload, and becomes a story draft', a
   await waitForHydration(page);
 
   // The packet's saved questions are offered, unticked.
+  await page.getByText('Questions, voice and saved answers').click();
   const fromPacket = page.getByTestId('rehearsal-packet-questions');
   await expect(fromPacket.getByRole('checkbox', { name: 'Why this core lab?' })).not.toBeChecked();
 
-  await page.getByRole('radio', { name: /In writing/ }).check();
-  await page.getByRole('button', { name: 'Start with the first question' }).click();
+  await page.getByRole('button', { name: 'Write answer' }).click();
   await page
     .getByLabel('Your answer')
     .fill('I want to be a research technician. Last spring I ran every gel for our teaching lab.');
@@ -173,6 +173,8 @@ test('a written answer is kept, survives a reload, and becomes a story draft', a
 
   await page.reload();
   await waitForHydration(page);
+  await expect(page.getByText('1 answer kept')).toBeVisible();
+  await page.getByText('Questions, voice and saved answers').click();
   const kept = page.getByTestId('kept-answers');
   await expect(kept).toContainText('Last spring I ran every gel');
   await kept.getByRole('link', { name: /Use as a story draft/ }).click();

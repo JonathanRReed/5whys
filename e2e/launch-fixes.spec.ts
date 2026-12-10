@@ -102,15 +102,14 @@ test.describe('guide after a reload', () => {
     await page.goto('/interview-glow-up/rehearse/?guide=1');
     await waitForHydration(page);
     const coach = page.locator('aside[aria-label="Guide"]');
-    await page.getByRole('radio', { name: /In writing/ }).check();
-    await page.getByRole('button', { name: 'Start with the first question' }).click();
+    await page.getByRole('button', { name: 'Write answer' }).click();
     await page.getByLabel('Your answer').fill('I ran the volunteer schedule for my campus pantry.');
     await page.getByRole('button', { name: 'Review my answer' }).click();
     await expect(coach).toContainText('Step 3 of 5');
 
     await page.reload();
     await waitForHydration(page);
-    await expect(page.getByText('How will you answer?')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Write answer' })).toBeVisible();
     await expect(coach).toContainText('Step 1 of 5');
   });
 

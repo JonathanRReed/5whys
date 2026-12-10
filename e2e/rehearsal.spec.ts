@@ -20,9 +20,11 @@ test('a question is answered in writing and reviewed with counts, not a grade', 
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
 
-  await page.getByRole('radio', { name: /In writing/ }).check();
-  await page.getByRole('button', { name: 'Start with the first question' }).click();
+  // The first question and a way to answer it, before any choosing.
   await expect(page.getByTestId('rehearsal-question')).not.toBeEmpty();
+  await expect(page.getByRole('checkbox', { name: /salary/ })).toBeHidden();
+  await page.getByRole('button', { name: 'Write answer' }).click();
+  await expect(page.getByRole('textbox', { name: 'Your answer' })).toBeFocused();
   // The announcer for screen readers says the same words: read the line on screen.
   await expect(page.locator('p.font-mono', { hasText: /^Question 1 of/ })).toBeVisible();
 
@@ -67,7 +69,6 @@ test('an answer is recorded on the device, played back, and kept only when asked
   });
   await page.goto('/interview-glow-up/rehearse/');
   await waitForHydration(page);
-  await page.getByRole('button', { name: 'Start with the first question' }).click();
   await page.getByRole('button', { name: 'Record my answer' }).click();
   await expect(page.getByRole('button', { name: 'Stop and review' })).toBeVisible();
   await page.waitForTimeout(1500);
@@ -81,6 +82,23 @@ test('an answer is recorded on the device, played back, and kept only when asked
   await page.getByLabel('Count pace, pauses and repeated words').uncheck();
   await expect(page.getByText('Pace', { exact: true })).toHaveCount(0);
   await expect(page.getByTestId('take-length')).toBeVisible();
+
+  // Each counted word gets a note on its own line, beside it on a wide screen.
+  await page.getByLabel('Count pace, pauses and repeated words').check();
+  await page
+    .getByLabel('What you said')
+    .fill('I ran the pantry schedule.\n\nThen, um, I moved it online.');
+  const note = page.getByTestId('margin-notes').getByText('said “um”');
+  await expect(note).toBeVisible();
+  if ((page.viewportSize()?.width ?? 0) >= 640) {
+    const marked = page.locator('[data-mark="filler"]');
+    await expect
+      .poll(async () => {
+        const [a, b] = await Promise.all([note.boundingBox(), marked.boundingBox()]);
+        return a && b ? Math.abs(a.y + a.height / 2 - (b.y + b.height / 2)) : 99;
+      })
+      .toBeLessThan(16);
+  }
 
   // Nothing is stored until the visitor says so.
   const stored = () =>
