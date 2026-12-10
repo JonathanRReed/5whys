@@ -97,8 +97,11 @@ const paths = guideTool
       <span class="h-px w-8 shrink-0 bg-plate-accent" aria-hidden="true"></span>
       <span class="eyebrow text-plate-accent">{plate ? plateTag(plate) : tag}</span>
     </div>
+    {/* On a phone the measure is set in ems, so a long title always takes two
+        balanced lines and a short one always takes one, whatever the screen
+        width and whether or not the web font has arrived. */}
     <h1
-      class="max-w-2xl text-balance text-3xl font-semibold leading-9 tracking-[-0.02em] text-foreground [grid-area:title] sm:text-4xl sm:leading-10"
+      class="plate-title max-w-[8em] text-balance text-4xl font-semibold leading-10 tracking-[-0.02em] text-foreground [grid-area:title] sm:max-w-2xl"
     >
       {title}
     </h1>

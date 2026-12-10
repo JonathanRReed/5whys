@@ -109,15 +109,18 @@ const footerLink = 'text-muted-foreground transition-colors hover:text-foregroun
         updateChrome();
         new MutationObserver(updateChrome).observe(root, { attributeFilter: ['data-theme'] });
 
-        // The saved reading font is much wider than the default faces.
+        // The saved reading font is much wider than the default faces, so its
+        // text and heading weights are asked for before anything is laid out.
         if (root.dataset.font === 'dyslexic') {
-          const regular = document.createElement('link');
-          regular.rel = 'preload';
-          regular.as = 'font';
-          regular.type = 'font/woff2';
-          regular.crossOrigin = 'anonymous';
-          regular.href = '/fonts/OpenDyslexic-400-normal-latin.woff2';
-          document.head.appendChild(regular);
+          for (const weight of [400, 700]) {
+            const font = document.createElement('link');
+            font.rel = 'preload';
+            font.as = 'font';
+            font.type = 'font/woff2';
+            font.crossOrigin = 'anonymous';
+            font.href = `/fonts/OpenDyslexic-${weight}-normal-latin.woff2`;
+            document.head.appendChild(font);
+          }
         }
       })();
     </script>
