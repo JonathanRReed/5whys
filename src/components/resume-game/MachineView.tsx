@@ -14,7 +14,8 @@ import {
   toDocx,
   toPrintModel,
 } from '../../lib/resume-doc';
-import { cn } from '../../lib/utils';
+import { pageColumns } from '../../lib/resume-doc/layout';
+import { cn, scrollBehavior } from '../../lib/utils';
 import { withViewTransition } from '../../lib/view-transition';
 import { Button } from '../ui/button';
 import { DOCX_TYPE, downloadBytes, usePrintResume } from './ResumeFile';
@@ -119,6 +120,74 @@ const MAX_PINNED_LINES = 3;
 
 const baseName = (name: string) => name.replace(/\.[^.]+$/, '') || 'resume';
 
+/** A pointer crossing the list on its way elsewhere should not move anything. */
+const HOVER_INTENT_MS = 120;
+
+/** One claim, however many lines it was read on. */
+type FindingGroup = {
+  key: string;
+  /** Supplies the wording and the repair; one press repairs the whole copy. */
+  lead: ResumeFinding;
+  severity: ResumeFinding['severity'];
+  count: number;
+  lineIds: string[];
+  /** About the layout of the whole page rather than particular lines. */
+  wide: boolean;
+};
+
+/** Repairs that act on one line or one heading keep their own card. */
+const PER_FINDING = new Set(['replace-line', 'rename-heading']);
+
+/**
+ * A finding about the page as a whole. Tinting its lines would tint nearly
+ * everything and point nowhere.
+ */
+function isWide(finding: ResumeFinding, total: number): boolean {
+  if (finding.detector === 'columns' || finding.detector === 'reading-order') return true;
+  return finding.lineIds.length > MAX_PINNED_LINES && finding.lineIds.length > total / 2;
+}
+
+const groupKey = (finding: ResumeFinding) =>
+  finding.repairId && PER_FINDING.has(finding.repairId)
+    ? finding.id
+    : `${finding.detector}|${finding.claim}`;
+
+function groupFindings(findings: ResumeFinding[], total: number): FindingGroup[] {
+  const groups = new Map<string, FindingGroup>();
+  for (const finding of findings) {
+    const key = groupKey(finding);
+    const group = groups.get(key);
+    if (!group) {
+      groups.set(key, {
+        key,
+        lead: finding,
+        severity: finding.severity,
+        count: 1,
+        lineIds: [...finding.lineIds],
+        wide: isWide(finding, total),
+      });
+      continue;
+    }
+    group.count += 1;
+    group.lineIds = [...new Set([...group.lineIds, ...finding.lineIds])];
+    group.wide ||= isWide(finding, total);
+    if (finding.severity === 'fix') group.severity = 'fix';
+    if (!group.lead.repairId && finding.repairId) group.lead = finding;
+  }
+  return [...groups.values()];
+}
+
+/** Bring a line into view inside its own scroller, leaving the page where it is. */
+function scrollWithin(container: HTMLElement | null, target: HTMLElement | null | undefined) {
+  if (!container || !target) return;
+  const box = container.getBoundingClientRect();
+  const item = target.getBoundingClientRect();
+  if (item.top >= box.top && item.bottom <= box.bottom) return;
+  const top = container.scrollTop + item.top - box.top - (container.clientHeight - item.height) / 2;
+  if (container.scrollTo) container.scrollTo({ top, behavior: scrollBehavior() });
+  else container.scrollTop = top;
+}
+
 /**
  * The machine view: the resume as our extractor read it, in reading order,
  * with each finding pinned to the lines it concerns. Findings describe what
@@ -135,7 +204,18 @@ export default function MachineView({
 }: Props) {
   const current = React.useMemo(() => text === undefined || docMatchesText(doc, text), [doc, text]);
   const rewriteCount = React.useMemo(() => countRewrites(doc, rewrites), [doc, rewrites]);
+  // Pressed holds the highlight; pointing or focusing shows it while it lasts.
   const [activeFinding, setActiveFinding] = React.useState<string | null>(null);
+  const [pointed, setPointed] = React.useState<string | null>(null);
+  const intent = React.useRef(0);
+  const listRef = React.useRef<HTMLOListElement>(null);
+  const pageRef = React.useRef<HTMLDivElement>(null);
+  const point = (key: string | null, delay = 0) => {
+    window.clearTimeout(intent.current);
+    if (delay) intent.current = window.setTimeout(() => setPointed(key), delay);
+    else setPointed(key);
+  };
+  React.useEffect(() => () => window.clearTimeout(intent.current), []);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [exporting, setExporting] = React.useState(false);
   // The copy before the last repair, so one tap takes the repair back.
@@ -172,10 +252,24 @@ export default function MachineView({
     }
     return map;
   }, [doc.findings]);
-  const activeLines = React.useMemo(
-    () => new Set(doc.findings.find((f) => f.id === activeFinding)?.lineIds ?? []),
-    [doc.findings, activeFinding]
+  const groups = React.useMemo(
+    () => groupFindings(doc.findings, doc.lines.length),
+    [doc.findings, doc.lines.length]
   );
+  const shown = groups.find((group) => group.key === (pointed ?? activeFinding)) ?? null;
+  // Columns cover every line on the page, so they are drawn, not highlighted.
+  const activeLines = React.useMemo(
+    () => new Set(shown && shown.lead.detector !== 'columns' ? shown.lineIds : []),
+    [shown]
+  );
+  const firstActive = ordered.find((line) => activeLines.has(line.id))?.id;
+  React.useEffect(() => {
+    if (!firstActive) return;
+    const find = (root: HTMLElement | null) =>
+      root?.querySelector<HTMLElement>(`[data-line="${CSS.escape(firstActive)}"]`);
+    scrollWithin(listRef.current, find(listRef.current));
+    scrollWithin(pageRef.current, find(pageRef.current));
+  }, [firstActive]);
 
   const pagesWithGeometry = doc.pages.filter((page) => page.width && page.height);
 
@@ -188,6 +282,7 @@ export default function MachineView({
       withViewTransition(() => onChange(repaired));
       setUndo({ doc, label: done });
       setActiveFinding(null);
+      point(null);
       setEditing(null);
       setNotice(done);
     } catch (error) {
@@ -295,48 +390,87 @@ export default function MachineView({
 
       <div
         className={cn(
-          'grid gap-6',
-          pagesWithGeometry.length > 0 && 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'
+          'grid gap-6 lg:items-start',
+          pagesWithGeometry.length > 0
+            ? 'lg:grid-cols-[minmax(0,4fr)_minmax(0,4fr)_minmax(0,5fr)]'
+            : doc.findings.length > 0 && 'lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]'
         )}
       >
         {pagesWithGeometry.length > 0 && (
-          <div className="space-y-3">
+          <div className="min-w-0 space-y-3 lg:sticky lg:top-24">
             <h3 className="text-sm font-medium text-muted-foreground">The page</h3>
-            <div className="space-y-4 lg:sticky lg:top-24">
+            <div
+              ref={pageRef}
+              className="space-y-4 lg:max-h-[calc(100dvh-14rem)] lg:overflow-y-auto"
+            >
               {pagesWithGeometry.map((page) => (
                 <PageSpecimen
                   key={page.index}
                   width={page.width as number}
                   height={page.height as number}
-                  lines={doc.lines.filter((line) => line.pageIndex === page.index && line.box)}
+                  lines={ordered.filter((line) => line.pageIndex === page.index && line.box)}
+                  columns={
+                    doc.findings.some((f) => f.id === `columns:${page.index}`)
+                      ? pageColumns(doc, page.index)
+                      : null
+                  }
                   orderIndex={orderIndex}
                   findingsByLine={findingsByLine}
-                  activeLines={activeLines}
+                  activeLines={shown && !shown.wide ? activeLines : NO_LINES}
+                  layoutShown={Boolean(shown?.wide)}
+                  total={doc.lines.length}
                   label={`Page ${page.index + 1}`}
                 />
               ))}
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Each bar is a line of text where it sits on the page. The number is the order it was
-                read in.
-              </p>
             </div>
+            <ul
+              aria-label="Key to the page"
+              className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
+            >
+              <li className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-1.5 w-4 rounded-[2px] bg-love/60" />
+                Fix
+              </li>
+              <li className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-1.5 w-4 rounded-[2px] bg-gold/60" />
+                Check
+              </li>
+              <li className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-px w-4 bg-foreground/50" />
+                Reading order
+              </li>
+              {doc.findings.some((f) => f.detector === 'columns') && (
+                <li className="inline-flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className="h-3 w-0 border-l-2 border-dashed border-gold"
+                  />
+                  Column gap
+                </li>
+              )}
+            </ul>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Each bar is a line of text where it sits on the page. The number is the order it was
+              read in.
+            </p>
           </div>
         )}
 
-        <div className="min-w-0 space-y-3">
+        <div className="min-w-0 space-y-3 lg:sticky lg:top-24">
           <h3 className="text-sm font-medium text-muted-foreground">What was read, in order</h3>
           {ordered.length === 0 ? (
-            <p className="rounded-xl border border-border/40 p-4 text-sm text-muted-foreground">
+            <p className="rounded-md border border-border p-4 text-sm text-muted-foreground">
               No text could be read from this file.
             </p>
           ) : (
             <ol
-              className="max-h-[32rem] overflow-y-auto rounded-xl border border-border/40 bg-overlay/15 py-2 text-sm"
+              ref={listRef}
+              className="max-h-[32rem] overflow-y-auto rounded-md border border-border bg-card py-2 text-sm lg:max-h-[calc(100dvh-11rem)]"
               style={{ viewTransitionName: 'machine-read-order' }}
             >
               {ordered.map((line, index) => {
                 // A finding about the whole layout would repeat on every line; those
-                // are shown through "Show the lines" instead.
+                // are shown through their own button instead.
                 const pinned = findingsByLine
                   .get(line.id)
                   ?.filter((finding) => finding.lineIds.length <= MAX_PINNED_LINES);
@@ -345,9 +479,11 @@ export default function MachineView({
                 return (
                   <li
                     key={line.id}
+                    data-line={line.id}
+                    data-active={active ? '' : undefined}
                     className={cn(
-                      'grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-2 px-3 py-1 transition-colors',
-                      active && 'bg-gold/15'
+                      'grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-2 px-3 py-1 transition-colors duration-150',
+                      active && 'bg-gold/20'
                     )}
                   >
                     <span className="pt-0.5 text-right font-mono text-xs tabular-nums text-muted-foreground">
@@ -374,7 +510,7 @@ export default function MachineView({
                         <button
                           key={finding.id}
                           type="button"
-                          onClick={() => setActiveFinding(finding.id)}
+                          onClick={() => setActiveFinding(groupKey(finding))}
                           className={cn(
                             'mt-1 block rounded-md px-2 py-0.5 text-left text-xs',
                             finding.severity === 'fix'
@@ -392,97 +528,141 @@ export default function MachineView({
             </ol>
           )}
         </div>
-      </div>
 
-      {doc.findings.length > 0 && (
-        <div className="space-y-3">
-          <h3 className="text-sm font-medium text-muted-foreground">Findings</h3>
-          <ul className="grid gap-3 md:grid-cols-2">
-            {doc.findings.map((finding) => {
-              const repair = finding.repairId ? REPAIRS[finding.repairId] : undefined;
-              const active = activeFinding === finding.id;
-              return (
-                <li
-                  key={finding.id}
-                  className={cn(
-                    'space-y-2 rounded-xl border p-4 transition-colors',
-                    active ? 'border-gold/70 bg-gold/8' : 'border-border/40'
-                  )}
-                >
-                  <p
+        {groups.length > 0 && (
+          <div className="min-w-0 space-y-3">
+            <h3 className="text-sm font-medium text-muted-foreground">Findings</h3>
+            <ul className="space-y-3">
+              {groups.map((group) => {
+                const finding = group.lead;
+                const repair = finding.repairId ? REPAIRS[finding.repairId] : undefined;
+                const pressed = activeFinding === group.key;
+                const heading = headingKindOf(finding);
+                return (
+                  <li
+                    key={group.key}
+                    data-finding={finding.detector}
+                    onMouseEnter={() => point(group.key, HOVER_INTENT_MS)}
+                    onMouseLeave={() => point(null)}
+                    onFocus={() => point(group.key)}
+                    onBlur={(event) => {
+                      if (!event.currentTarget.contains(event.relatedTarget)) point(null);
+                    }}
                     className={cn(
-                      'text-xs font-medium',
-                      finding.severity === 'fix' ? 'text-love' : 'text-gold'
+                      'space-y-2 rounded-xl border p-4 transition-colors duration-150',
+                      shown?.key === group.key ? 'border-gold bg-gold/8' : 'border-border'
                     )}
                   >
-                    {finding.severity === 'fix' ? 'Fix' : 'Check'}
-                  </p>
-                  <p className="font-medium text-foreground">{finding.claim}</p>
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    {finding.explanation}
-                  </p>
-                  {finding.citation && (
-                    <p className="text-xs text-muted-foreground">
-                      Source:{' '}
-                      <a
-                        className="underline underline-offset-2 hover:text-foreground"
-                        href={finding.citation.url}
-                        rel="noreferrer noopener"
-                        target="_blank"
-                      >
-                        {finding.citation.label}
-                      </a>
+                    <p
+                      className={cn(
+                        'eyebrow',
+                        group.severity === 'fix' ? 'text-love' : 'text-gold'
+                      )}
+                    >
+                      {group.severity === 'fix' ? 'Fix' : 'Check'}
                     </p>
-                  )}
-                  {finding.repairId === 'replace-line' && finding.lineIds[0] && (
-                    <LineEditor
-                      findingId={finding.id}
-                      original={linesById.get(finding.lineIds[0])?.text ?? ''}
-                      editing={editing?.findingId === finding.id ? editing.text : null}
-                      onStart={(value) => setEditing({ findingId: finding.id, text: value })}
-                      onType={(value) => setEditing({ findingId: finding.id, text: value })}
-                      onCancel={() => setEditing(null)}
-                      onSave={() => replaceLine(finding)}
-                    />
-                  )}
-                  {finding.repairId === 'rename-heading' &&
-                    headingKindOf(finding) &&
-                    candidates.length > 0 && (
+                    <p className="break-words font-medium text-foreground">{finding.claim}</p>
+                    {group.count > 1 && !group.wide && group.lineIds.length > 0 && (
+                      <ul className="divide-y divide-border/40 border-y border-border/40">
+                        {group.lineIds.map((id) => (
+                          <li
+                            key={id}
+                            className="grid grid-cols-[2rem_minmax(0,1fr)] gap-2 py-1.5 text-sm"
+                          >
+                            <span className="num-index text-xs text-muted-foreground">
+                              {orderIndex.get(id)}
+                            </span>
+                            <span className="break-words font-display text-foreground">
+                              {linesById.get(id)?.text}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      {finding.explanation}
+                    </p>
+                    {finding.citation && (
+                      <p className="text-xs text-muted-foreground">
+                        Source:{' '}
+                        <a
+                          className="underline underline-offset-2 hover:text-foreground"
+                          href={finding.citation.url}
+                          rel="noreferrer noopener"
+                          target="_blank"
+                        >
+                          {finding.citation.label}
+                        </a>
+                      </p>
+                    )}
+                    {finding.repairId === 'replace-line' && finding.lineIds[0] && (
+                      <LineEditor
+                        findingId={finding.id}
+                        original={linesById.get(finding.lineIds[0])?.text ?? ''}
+                        editing={editing?.findingId === finding.id ? editing.text : null}
+                        onStart={(value) => setEditing({ findingId: finding.id, text: value })}
+                        onType={(value) => setEditing({ findingId: finding.id, text: value })}
+                        onCancel={() => setEditing(null)}
+                        onSave={() => replaceLine(finding)}
+                      />
+                    )}
+                    {finding.repairId === 'rename-heading' && heading && candidates.length > 0 && (
                       <HeadingPicker
                         findingId={finding.id}
-                        kind={headingKindOf(finding) as HeadingKind}
+                        kind={heading}
                         candidates={candidates}
                         value={picked[finding.id] ?? ''}
                         onPick={(lineId) =>
                           setPicked((current) => ({ ...current, [finding.id]: lineId }))
                         }
-                        onRename={() => nameHeading(finding, headingKindOf(finding) as HeadingKind)}
+                        onRename={() => nameHeading(finding, heading)}
                       />
                     )}
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {repair && (
-                      <Button type="button" size="sm" onClick={() => applyRepair(finding)}>
-                        {repair.label}
-                      </Button>
-                    )}
-                    {finding.lineIds.length > 0 && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        aria-pressed={active}
-                        onClick={() => setActiveFinding(active ? null : finding.id)}
-                      >
-                        {active ? 'Hide the lines' : 'Show the lines'}
-                      </Button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {repair && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => applyRepair(finding)}
+                        >
+                          {repair.label}
+                        </Button>
+                      )}
+                      {group.lineIds.length > 0 && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          aria-pressed={pressed}
+                          onClick={() => {
+                            setActiveFinding(pressed ? null : group.key);
+                            if (pressed) point(null);
+                            // On a narrow screen what it points at is above, out of sight.
+                            else {
+                              const target = finding.detector === 'columns' ? pageRef : listRef;
+                              target.current?.scrollIntoView?.({ block: 'nearest' });
+                            }
+                          }}
+                          className="underline decoration-border underline-offset-4"
+                        >
+                          {finding.detector === 'columns'
+                            ? pressed
+                              ? 'Stop showing'
+                              : 'Show on the page'
+                            : pressed
+                              ? 'Hide the lines'
+                              : 'Show the lines'}
+                        </Button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      </div>
 
       <div className="space-y-3 border-t border-border/40 pt-5">
         <h3 className="text-sm font-medium text-muted-foreground">Take it with you</h3>
@@ -567,69 +747,146 @@ export default function MachineView({
   );
 }
 
+const NO_LINES: Set<string> = new Set();
+
 type SpecimenProps = {
   width: number;
   height: number;
+  /** This page's lines with a position, in the order they were read. */
   lines: ResumeLine[];
+  /** The two columns found on this page, or null when it reads as one. */
+  columns: ResumeLine[][] | null;
   orderIndex: Map<string, number>;
   findingsByLine: Map<string, ResumeFinding[]>;
   activeLines: Set<string>;
+  /** A finding about the whole layout is being pointed at. */
+  layoutShown: boolean;
+  total: number;
   label: string;
 };
+
+/** Where the gap between two columns runs, in page points. */
+function gutterOf(columns: ResumeLine[][] | null) {
+  if (!columns || columns.length < 2) return null;
+  const left = columns[0].flatMap((line) => (line.box ? [line.box] : []));
+  const right = columns[1].flatMap((line) => (line.box ? [line.box] : []));
+  if (!left.length || !right.length) return null;
+  const boxes = [...left, ...right];
+  const top = Math.min(...boxes.map((box) => box.y));
+  return {
+    x:
+      (Math.max(...left.map((box) => box.x + box.width)) + Math.min(...right.map((box) => box.x))) /
+      2,
+    top,
+    height: Math.max(...boxes.map((box) => box.y + box.height)) - top,
+  };
+}
 
 /** A page drawn from geometry alone: one bar per line, where the line sits. */
 function PageSpecimen({
   width,
   height,
   lines,
+  columns,
   orderIndex,
   findingsByLine,
   activeLines,
+  layoutShown,
+  total,
   label,
 }: SpecimenProps) {
+  const gutter = gutterOf(columns);
   return (
     <figure className="m-0">
       <div
         role="img"
-        aria-label={`${label}: ${lines.length} lines of text shown where they sit on the page`}
-        className="relative w-full overflow-hidden rounded-lg border border-border/50 bg-card"
+        aria-label={`${label}: ${lines.length} lines of text shown where they sit on the page${
+          gutter ? ', in two columns' : ''
+        }`}
+        className="@container relative w-full overflow-hidden rounded-md border border-border bg-card"
         style={{ aspectRatio: `${width} / ${height}` }}
       >
-        {lines.map((line) => {
-          const box = line.box;
-          if (!box) return null;
-          const flagged = findingsByLine.get(line.id);
-          const severity = flagged?.some((f) => f.severity === 'fix')
-            ? 'fix'
-            : flagged
-              ? 'check'
-              : null;
-          return (
+        {/* Inset, so the numbers have a margin of their own and never clip. */}
+        <div className="absolute inset-y-2 right-3 left-7">
+          <svg
+            aria-hidden="true"
+            className="absolute inset-0 size-full overflow-visible"
+            viewBox={`0 0 ${width} ${height}`}
+            preserveAspectRatio="none"
+          >
+            <polyline
+              data-testid="read-order-line"
+              points={lines
+                .flatMap((line) =>
+                  line.box ? [`${line.box.x},${line.box.y + line.box.height / 2}`] : []
+                )
+                .join(' ')}
+              fill="none"
+              stroke={layoutShown ? 'hsl(var(--gold))' : 'hsl(var(--foreground) / 0.4)'}
+              strokeWidth={layoutShown ? 2 : 1}
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+          {gutter && (
             <span
-              key={line.id}
               aria-hidden="true"
+              data-testid="column-gutter"
               className={cn(
-                'absolute flex items-center rounded-[2px] transition-colors',
-                severity === 'fix'
-                  ? 'bg-love/55'
-                  : severity === 'check'
-                    ? 'bg-gold/55'
-                    : 'bg-foreground/22',
-                activeLines.has(line.id) && 'bg-gold ring-2 ring-gold/60'
+                'absolute -translate-x-1/2 border-gold border-dashed',
+                layoutShown ? 'border-l-4' : 'border-l-2'
               )}
               style={{
-                left: `${(box.x / width) * 100}%`,
-                top: `${(box.y / height) * 100}%`,
-                width: `${Math.max((box.width / width) * 100, 1)}%`,
-                height: `${Math.max((box.height / height) * 100, 0.6)}%`,
+                left: `${(gutter.x / width) * 100}%`,
+                top: `${(gutter.top / height) * 100}%`,
+                height: `${(gutter.height / height) * 100}%`,
               }}
-            >
-              <span className="-translate-x-full pr-1 font-mono text-[0.65rem] leading-none tabular-nums text-muted-foreground">
-                {orderIndex.get(line.id)}
+            />
+          )}
+          {lines.map((line) => {
+            const box = line.box;
+            if (!box) return null;
+            const flagged = findingsByLine.get(line.id)?.filter((f) => !isWide(f, total));
+            const severity = flagged?.some((f) => f.severity === 'fix')
+              ? 'fix'
+              : flagged?.length
+                ? 'check'
+                : null;
+            const active = activeLines.has(line.id);
+            return (
+              <span
+                key={line.id}
+                aria-hidden="true"
+                data-line={line.id}
+                data-severity={severity ?? undefined}
+                className={cn(
+                  'absolute rounded-[2px] transition-colors duration-150',
+                  severity === 'fix'
+                    ? 'bg-love/60'
+                    : severity === 'check'
+                      ? 'bg-gold/60'
+                      : 'bg-foreground/20',
+                  active && 'bg-gold ring-2 ring-gold/60'
+                )}
+                style={{
+                  left: `${(box.x / width) * 100}%`,
+                  top: `${(box.y / height) * 100}%`,
+                  width: `${Math.max((box.width / width) * 100, 1)}%`,
+                  height: `${Math.max((box.height / height) * 100, 0.6)}%`,
+                }}
+              >
+                <span
+                  data-order
+                  className={cn(
+                    'absolute top-1/2 right-full mr-0.5 -translate-y-1/2 rounded-[2px] bg-card px-0.5 font-mono text-[clamp(0.5rem,2.6cqw,0.65rem)] leading-none tabular-nums',
+                    active ? 'font-semibold text-gold' : 'text-muted-foreground'
+                  )}
+                >
+                  {orderIndex.get(line.id)}
+                </span>
               </span>
-            </span>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
       <figcaption className="mt-1 text-xs text-muted-foreground">{label}</figcaption>
     </figure>
@@ -686,7 +943,7 @@ function LineEditor({
       />
       <p className="text-xs text-muted-foreground">Was read as: {original}</p>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="sm" disabled={!editing.trim()}>
+        <Button type="submit" size="sm" variant="outline" disabled={!editing.trim()}>
           Use this wording
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
