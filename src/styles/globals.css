@@ -1396,3 +1396,29 @@ body:has([data-guide-spacer]) .pay-bar {
 [data-desk]:not([data-desk-sendable]) .desk-name-sent {
   display: none;
 }
+
+/* A thumb needs 44px. On a phone every control in the desk, Pay and the
+   dashboard gets it here, including the ones the shared primitives draw at 32
+   or 36. A link that looks like a button carries data-press, which also gives
+   it the press. */
+@media (max-width: 639px) {
+  [data-touch]
+    :is(
+      button:not([role="checkbox"]):not([data-word-help] button),
+      input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+      select,
+      label:has(> input[type="checkbox"]),
+      a[data-press]
+    ) {
+    min-height: 2.75rem;
+  }
+
+  [data-touch] a[data-press] {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  [data-touch] summary {
+    padding-block: 0.75rem;
+  }
+}

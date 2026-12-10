@@ -36,7 +36,7 @@ const noScriptContext = [
       description="Everything you've saved on this device across the tools, plus what to work on next. Nothing here comes from a server."
       accent="foam"
     />
-    <div data-applications-key={APPLICATIONS_KEY} data-work-keys={workKeys.join(',')}>
+    <div data-applications-key={APPLICATIONS_KEY} data-work-keys={workKeys.join(',')} data-touch>
       <EarlyInput />
       <script is:inline>
         // Runs before the dashboard is painted. With work saved on this device,

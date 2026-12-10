@@ -34,7 +34,7 @@ const noScript = [
       <GuideCoach client:load tool="application" slot="guide" />
     </PlateHeader>
     {/* Room held for the tool, so the footer does not jump when it loads. */}
-    <section class="mx-auto min-h-[70svh] w-full max-w-6xl" data-applications-key={APPLICATIONS_KEY}>
+    <section class="mx-auto min-h-[70svh] w-full max-w-6xl" data-applications-key={APPLICATIONS_KEY} data-touch>
       <EarlyInput />
       <script is:inline>
         // Runs before this section is painted. With an application saved, the
