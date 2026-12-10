@@ -104,7 +104,7 @@ export default function Career5Whys({
     if (!isBrowser()) return true;
     try {
       localStorage.setItem(HISTORY_KEY, JSON.stringify(entries));
-      setHistoryError(null);
+      setHistoryError((error) => (error?.location === location ? null : error));
       return true;
     } catch (err) {
       console.warn('Unable to persist why snapshot history', err);
@@ -197,7 +197,7 @@ export default function Career5Whys({
     setHistory(latest.slice(0, limit));
     setHistoryLimit(limit);
     setPendingLimit(null);
-    setHistoryError(null);
+    setHistoryError((error) => (error?.location === 'history' ? null : error));
     if (approvedTrim > 0) focusWhenReady('history-limit');
   };
 

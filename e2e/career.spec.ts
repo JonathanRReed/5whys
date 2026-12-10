@@ -140,6 +140,10 @@ test('a snapshot write failure stays visible until a retry succeeds', async ({ p
   await page.clock.fastForward(4000);
   await expect(failure).toBeVisible();
   expect(await readStorage(page, 'career-why-history')).toBeNull();
+  await page.locator('#history-limit').click();
+  await page.getByRole('option', { name: '24', exact: true }).click();
+  await expect(page.locator('#history-limit')).toHaveText('24');
+  await expect(failure).toBeVisible();
   await blockWrite(page, null);
   await save.click();
   await expect(failure).toHaveCount(0);
