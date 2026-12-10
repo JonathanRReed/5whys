@@ -67,7 +67,7 @@ export default function ShareScoreCard({ bullets }: Props) {
     if (!cardRef.current || downloadPending.current) return;
     downloadPending.current = true;
     setDownloading(true);
-    const id = startOperation('Making the image...');
+    const id = startOperation('Making the image');
     try {
       const { toPng } = await loadFeature(import('html-to-image'));
       if (!cardRef.current) return;
@@ -88,7 +88,7 @@ export default function ShareScoreCard({ bullets }: Props) {
   };
 
   const handleCopyText = async () => {
-    const id = startOperation('Copying...');
+    const id = startOperation('Copying');
     const text = `Resume Game: ${strongCount} of ${total} lines strong. ${summary}`;
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
@@ -122,14 +122,14 @@ export default function ShareScoreCard({ bullets }: Props) {
   if (!allStrong) return null;
 
   return (
-    <section className="space-y-4 border-t border-border/40 pt-8">
-      <h2 className="text-xl font-semibold">Share this</h2>
+    <section className="space-y-4 border-t border-border pt-8">
+      <h2 className="text-2xl font-semibold">Share this</h2>
       <div
         ref={cardRef}
         className="max-w-md rounded-md border border-border bg-card p-6 text-center"
       >
         <p className="eyebrow text-muted-foreground">Resume Game</p>
-        <p className="mt-2 text-5xl font-bold text-foam">
+        <p className="mt-2 font-display text-5xl font-semibold tabular-nums text-foam">
           {strongCount} of {total}
         </p>
         <p className="text-sm text-muted-foreground">lines strong</p>
@@ -138,7 +138,7 @@ export default function ShareScoreCard({ bullets }: Props) {
       </div>
       <div className="flex flex-wrap gap-3">
         <Button type="button" variant="outline" onClick={handleDownload} disabled={downloading}>
-          {downloading ? 'Downloading...' : 'Download image'}
+          {downloading ? 'Downloading' : 'Download image'}
         </Button>
         <Button type="button" variant="outline" onClick={handleCopyText}>
           {copied ? 'Copied' : 'Copy text'}

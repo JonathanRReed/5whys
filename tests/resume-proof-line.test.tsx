@@ -38,3 +38,19 @@ it('renders a resume pasted on one long line without allocating a word matrix', 
   expect(screen.getByRole('textbox', { name: 'Before' })).toHaveValue(original);
   expect(screen.getByRole('textbox', { name: 'After' })).toHaveValue(current);
 });
+
+it('draws a bracket once, not again on each key typed in its word', () => {
+  const original = 'Helped at the library desk';
+  const typing = 'Organized returns for the librar';
+  const typed = `${typing}y`;
+  const lastBracket = () =>
+    [...screen.getByTestId('proof-line').querySelectorAll('[data-bracket="work"]')].at(-1);
+
+  const { rerender } = render(
+    <ProofLine original={original} current={typing} parts={scoreParts(typing)} />
+  );
+  const drawn = lastBracket();
+  expect(drawn).toBeDefined();
+  rerender(<ProofLine original={original} current={typed} parts={scoreParts(typed)} />);
+  expect(lastBracket()).toBe(drawn);
+});

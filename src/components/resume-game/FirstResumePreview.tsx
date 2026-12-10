@@ -76,7 +76,7 @@ export default function FirstResumePreview({ draft, text }: { draft: ResumeDraft
 function PreviewSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-2">
-      <h4 className="border-b border-border/40 pb-1 font-sans text-sm font-semibold text-muted-foreground">
+      <h4 className="border-b border-border pb-1 font-sans text-sm font-semibold text-muted-foreground">
         {title}
       </h4>
       {children}

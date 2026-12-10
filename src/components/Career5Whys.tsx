@@ -147,7 +147,11 @@ export default function Career5Whys({
     readLimit();
     const stored = readStoredHistory();
     if (stored) showHistory(stored);
-    else setHistoryError({ location: 'history', message: 'Could not load snapshot history.' });
+    else
+      setHistoryError({
+        location: 'history',
+        message: 'Could not load snapshot history. Check your browser settings, then reload.',
+      });
 
     const onStorage = (event: StorageEvent) => {
       if (event.key === null || event.key === HISTORY_LIMIT_KEY) {
@@ -403,7 +407,7 @@ export default function Career5Whys({
   };
 
   return (
-    <div className={cn('relative text-foreground', className)}>
+    <div className={cn('tool-touch relative text-foreground', className)}>
       <div className={cn('mx-auto w-full max-w-6xl space-y-8 px-4 py-8', !showHeader && 'py-6')}>
         <div aria-live="polite" aria-atomic="true" className="sr-only">
           {status ? status : ''}
@@ -499,7 +503,7 @@ export default function Career5Whys({
           onDeleteSnapshot={handleDeleteSnapshot}
         />
         {showFooter && (
-          <footer className="border-t border-border/50 pt-8 text-center text-sm text-muted-foreground">
+          <footer className="border-t border-border pt-8 text-center text-sm text-muted-foreground">
             <p>Insight is cumulative. Revisit your entries whenever your path evolves.</p>
           </footer>
         )}

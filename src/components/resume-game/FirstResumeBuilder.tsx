@@ -53,7 +53,7 @@ type Props = {
 };
 
 const INPUT =
-  'min-h-11 border-border/50 bg-overlay/30 text-base text-foreground placeholder:text-muted-foreground/80 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2';
+  'min-h-11 border-border bg-background dark:bg-background text-base text-foreground placeholder:text-muted-foreground/80 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2';
 
 const KIND_ORDER = Object.keys(EXPERIENCE_KINDS) as ExperienceKind[];
 
@@ -85,11 +85,6 @@ function Field({
         {label}
         {optional && <span className="font-normal text-muted-foreground"> (optional)</span>}
       </Label>
-      {hint && (
-        <p id={`${id}-hint`} className="text-xs leading-relaxed text-muted-foreground">
-          {hint}
-        </p>
-      )}
       <Input
         id={id}
         aria-invalid={error ? true : undefined}
@@ -97,6 +92,12 @@ function Field({
         className={INPUT}
         {...input}
       />
+      {/* Under the box, so two fields side by side stay level. */}
+      {hint && (
+        <p id={`${id}-hint`} className="text-xs leading-relaxed text-muted-foreground">
+          {hint}
+        </p>
+      )}
       {error && (
         <p id={`${id}-error`} className="text-sm text-love">
           {error}
@@ -220,7 +221,6 @@ export default function FirstResumeBuilder({
     <section aria-labelledby="first-resume-title" className="space-y-6" data-guide="first-resume">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="max-w-[62ch] space-y-2">
-          <p className="eyebrow text-muted-foreground">Start from nothing</p>
           <h2
             id="first-resume-title"
             ref={titleRef}
@@ -473,7 +473,7 @@ export default function FirstResumeBuilder({
               </div>
             )}
 
-            <div className="flex flex-col-reverse gap-3 border-t border-border/40 pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-col gap-2 sm:flex-row">
                 {stepIndex > 0 && (
                   <Button
@@ -488,7 +488,7 @@ export default function FirstResumeBuilder({
                 <ConfirmButton
                   tone="neutral"
                   confirmLabel="Clear everything typed here?"
-                  className="min-h-11"
+                  className="min-h-11 border-transparent bg-transparent text-muted-foreground not-data-armed:hover:bg-overlay/40 not-data-armed:hover:text-foreground"
                   onConfirm={() => {
                     moved.current = true;
                     setAttempted(false);
@@ -561,7 +561,7 @@ function ExperienceFields({
     experience.lines.some((line) => line.verb || line.task || line.impact);
   const kindId = fieldId.kind(index);
   return (
-    <div className={cn(index > 0 && 'border-t border-border/40 pt-6')}>
+    <div className={cn(index > 0 && 'border-t border-border pt-6')}>
       <fieldset className="min-w-0 space-y-5">
         <legend className="mb-5 text-base font-semibold">
           {count > 1 ? `Experience ${index + 1}` : 'Your experience'}
@@ -575,7 +575,7 @@ function ExperienceFields({
           >
             <SelectTrigger
               id={kindId}
-              className="min-h-11 w-full border-border/50 bg-overlay/30 text-base sm:w-72"
+              className="min-h-11 w-full border-border bg-background text-base sm:w-72 dark:bg-background"
             >
               <SelectValue />
             </SelectTrigger>
@@ -683,7 +683,7 @@ function ExperienceFields({
             <ConfirmButton
               tone="neutral"
               confirmLabel={`Remove experience ${index + 1} and its lines?`}
-              className="min-h-11"
+              className="min-h-11 border-border bg-transparent not-data-armed:hover:bg-overlay/40"
               onConfirm={onRemove}
             >
               Remove experience {index + 1}
@@ -754,7 +754,7 @@ function LineFields({
     }
   };
   return (
-    <div className="border-t border-border/30 pt-4">
+    <div className="border-t border-border pt-4">
       <fieldset className="min-w-0 space-y-3">
         <legend className="mb-3 text-sm font-medium">Line {lineIndex + 1}</legend>
         <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,5fr)]">
@@ -832,7 +832,7 @@ function LineFields({
             <ConfirmButton
               tone="neutral"
               confirmLabel={`Remove line ${lineIndex + 1}?`}
-              className="min-h-11"
+              className="min-h-11 border-border bg-transparent not-data-armed:hover:bg-overlay/40"
               onConfirm={onRemove}
             >
               Remove line {lineIndex + 1}

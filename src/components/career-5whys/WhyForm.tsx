@@ -41,7 +41,7 @@ export default function WhyForm({
   // focus, never on blur, so a press on a button below never moves it.
   const [focused, setFocused] = React.useState<number | null>(null);
   return (
-    <ol className="m-0 list-none border-t border-border/60 p-0">
+    <ol className="m-0 list-none p-0">
       {responses.map((response, index) => {
         const prompt = prompts[index];
         const locked = index > sequentialCount;
@@ -52,12 +52,12 @@ export default function WhyForm({
           return (
             <li
               key={index}
-              className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 border-b border-border/40 py-3 text-muted-foreground"
+              className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 border-b border-border py-3 text-muted-foreground"
               data-depth="locked"
             >
               <span className="num-index text-xs leading-5">{number(index)}</span>
               <span className="min-w-0">
-                <span className="block truncate text-sm leading-5">{prompt}</span>
+                <span className="line-clamp-2 text-sm leading-5 sm:line-clamp-1">{prompt}</span>
                 <span className="sr-only">
                   Answer depth {index} first. This question is built from it.
                 </span>
@@ -92,7 +92,7 @@ export default function WhyForm({
               'grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3',
               working
                 ? 'my-3 -mx-3 rounded-xl border border-foam/50 bg-card px-3 py-4 sm:-mx-4 sm:px-4'
-                : 'border-b border-border/40 py-4'
+                : 'border-b border-border py-4'
             )}
           >
             <span
@@ -116,8 +116,14 @@ export default function WhyForm({
                 >
                   {prompt}
                 </p>
+                {/* Above the question on a phone, where it has no room beside it. */}
                 <span
-                  className={cn('eyebrow shrink-0', working ? 'text-muted-foreground' : 'sr-only')}
+                  className={cn(
+                    'eyebrow shrink-0',
+                    working
+                      ? 'text-muted-foreground max-sm:order-first max-sm:basis-full'
+                      : 'sr-only'
+                  )}
                 >
                   {statusLabel}
                 </span>

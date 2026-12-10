@@ -32,7 +32,7 @@ export default function WhyOutcome({ answers, root, outcome, fromExperience, onC
   return (
     <section
       aria-labelledby="why-outcome-title"
-      className="space-y-5 border-t border-border/40 pt-5"
+      className="space-y-5 border-t border-border pt-6"
       data-guide="why-outcome"
     >
       <div className="space-y-1">
@@ -63,7 +63,7 @@ export default function WhyOutcome({ answers, root, outcome, fromExperience, onC
                       ).slice(0, LIMIT)
                     )
                   }
-                  className="max-w-full rounded-lg border border-border/50 px-3 py-1.5 text-left text-sm leading-snug break-words text-foreground transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foam aria-pressed:bg-foam/10"
+                  className="max-w-full rounded-lg border border-border px-3 py-1.5 text-left text-sm leading-snug break-words text-foreground transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foam aria-pressed:bg-foam/10"
                 >
                   <span className="num-index mr-1.5 text-xs text-muted-foreground">
                     {phrase.depth + 1}
@@ -84,11 +84,11 @@ export default function WhyOutcome({ answers, root, outcome, fromExperience, onC
           maxLength={LIMIT}
           onChange={(event) => onChange('statement', event.target.value)}
           placeholder={root || 'Press a phrase above, or write it here.'}
-          className="min-h-[88px] border-border/50 bg-overlay/30 text-foreground"
+          className="min-h-22 border-border bg-card text-foreground dark:bg-card"
         />
       </div>
 
-      <div className="space-y-1">
+      <div className="space-y-1 pt-3">
         <h3 className="font-display text-lg font-semibold text-foreground">
           What it means for a job
         </h3>
@@ -105,7 +105,7 @@ export default function WhyOutcome({ answers, root, outcome, fromExperience, onC
             maxLength={LIMIT}
             onChange={(event) => onChange('mustOffer', event.target.value)}
             placeholder="For example: time with the people I help, a lead who explains why"
-            className="min-h-[72px] border-border/50 bg-overlay/30 text-foreground"
+            className="min-h-18 border-border bg-card text-foreground dark:bg-card"
           />
         </div>
         <div className="grid gap-2">
@@ -116,12 +116,12 @@ export default function WhyOutcome({ answers, root, outcome, fromExperience, onC
             maxLength={LIMIT}
             onChange={(event) => onChange('canGiveUp', event.target.value)}
             placeholder="For example: a big company name, working close to home"
-            className="min-h-[72px] border-border/50 bg-overlay/30 text-foreground"
+            className="min-h-18 border-border bg-card text-foreground dark:bg-card"
           />
         </div>
       </div>
 
-      <div className="space-y-3 border-t border-border/40 pt-4" data-guide="why-next">
+      <div className="space-y-3 border-t border-border pt-5" data-guide="why-next">
         <p className="eyebrow text-muted-foreground">Use it next</p>
         <ul className="space-y-2 text-sm leading-relaxed">
           <li>
@@ -168,7 +168,6 @@ export default function WhyOutcome({ answers, root, outcome, fromExperience, onC
           variant="outline"
           disabled={!text}
           onClick={() => handleCopy(text, 'why-outcome')}
-          className="border-border/60"
         >
           {copied ? 'Copied' : 'Copy statement and lists'}
         </Button>

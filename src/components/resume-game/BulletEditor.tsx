@@ -86,9 +86,9 @@ export default function BulletEditor({
     <section className="min-w-0 space-y-6">
       <div className="space-y-1">
         <Announcer message={scoreMessage} />
-        <h2 className="text-xl font-semibold">Structured rewrite</h2>
+        <h2 className="text-2xl font-semibold">Structured rewrite</h2>
         {bullet && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm tabular-nums text-muted-foreground">
             {bullet.edited
               ? `Started at ${bullet.baselineScore}/100, now ${bullet.improvedScore}/100`
               : `Scores ${bullet.baselineScore}/100 as written. Fill a field to see it move.`}
@@ -99,7 +99,7 @@ export default function BulletEditor({
         <>
           {wording && wording.terms.length > 0 && (
             <div
-              className="space-y-1.5 border-l-2 border-foam pl-3 text-sm"
+              className="space-y-1.5 rounded-md bg-foam/10 p-3 text-sm"
               data-testid="wording-hint"
               tabIndex={-1}
               id="wording-hint"
@@ -186,7 +186,7 @@ export default function BulletEditor({
             </div>
           </div>
           {suggestions.length > 0 ? (
-            <div className="border-t border-border/40 pt-4">
+            <div className="border-t border-border pt-4">
               <p className="eyebrow text-gold">Suggestions</p>
               <ul className="mt-3 space-y-3">
                 {suggestions.map((suggestion) => {
@@ -200,7 +200,7 @@ export default function BulletEditor({
                         )}
                       </p>
                       {example && (
-                        <p className="border-l border-border pl-3 text-xs">
+                        <p className="border-l border-border pl-3 text-[0.8125rem]">
                           <span className="mr-1 font-medium text-gold">Example</span>
                           {example}
                         </p>
@@ -211,7 +211,7 @@ export default function BulletEditor({
               </ul>
             </div>
           ) : (
-            <p className="border-t border-border/40 pt-4 text-sm text-muted-foreground">
+            <p className="border-t border-border pt-4 text-sm text-muted-foreground">
               No writing flags from this checklist. Read the line out loud, check that every claim
               is accurate, and make sure it fits the role.
             </p>
@@ -227,7 +227,7 @@ export default function BulletEditor({
           />
         </>
       ) : (
-        <div className="border-y border-border/40 py-10">
+        <div className="border-y border-border py-10">
           <p className="text-sm text-foreground">No line selected</p>
           <p className="mt-1 max-w-xs text-xs text-muted-foreground">
             Pick a line from the list to rewrite it one part at a time. The score updates as you
