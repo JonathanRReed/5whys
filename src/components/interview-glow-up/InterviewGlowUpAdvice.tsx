@@ -3,7 +3,7 @@ import type * as React from 'react';
 /** One idea: its heading stays in the left column while the prose scrolls past. */
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="grid gap-x-14 gap-y-4 border-t border-border/40 pt-10 lg:grid-cols-[0.8fr_1.2fr]">
+    <section className="grid gap-x-14 gap-y-4 border-t border-border pt-10 lg:grid-cols-[0.8fr_1.2fr]">
       <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground lg:sticky lg:top-24 lg:self-start">
         {title}
       </h2>
@@ -17,7 +17,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 /** Terms and what they mean, divided by hairlines. */
 function Terms({ items }: { items: readonly (readonly [string, string])[] }) {
   return (
-    <dl className="divide-y divide-border/40 border-y border-border/40">
+    <dl className="divide-y divide-border/40 border-y border-border">
       {items.map(([term, meaning]) => (
         <div key={term} className="grid gap-x-4 gap-y-1 py-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
           <dt className="font-semibold text-foreground">{term}</dt>
@@ -28,7 +28,7 @@ function Terms({ items }: { items: readonly (readonly [string, string])[] }) {
   );
 }
 
-const CALLOUT = 'rounded-xl border border-border/60 bg-card/50 p-5 text-foreground';
+const CALLOUT = 'border-y border-border py-5 text-foreground';
 
 const STORY_PARTS = [
   ['Trigger', 'A short name that reminds you which story this is, like "holiday schedule".'],
@@ -105,7 +105,7 @@ export default function InterviewGlowUpAdvice() {
     <article className="space-y-10" data-editorial>
       {/* The things the tool does come first; the advice below can wait. */}
       <div className="space-y-5 pt-2">
-        <p className="font-display text-3xl leading-tight font-semibold text-foreground sm:text-4xl">
+        <p className="font-display text-2xl leading-tight font-semibold text-foreground sm:text-3xl">
           Got an interview tomorrow?{' '}
           <span className="block text-muted-foreground">Build your cheat sheet tonight.</span>
         </p>
@@ -124,9 +124,9 @@ export default function InterviewGlowUpAdvice() {
           </a>
         </div>
         <p className="max-w-prose text-sm text-muted-foreground">
-          Paste a job posting to see what questions are likely to come up and line up stories for
-          them, or jump straight into practicing answers out loud or in writing. The notes below are
-          optional. Nothing you write leaves this browser; it saves on this device.
+          Paste a job posting to see the likely questions and line up stories for them, or go
+          straight to practicing answers out loud or in writing. The notes below are optional.
+          Nothing you write leaves this browser.
         </p>
       </div>
 
@@ -204,7 +204,7 @@ export default function InterviewGlowUpAdvice() {
           line into required items, nice to haves, and day-to-day duties so you can see them
           clearly.
         </p>
-        <ul className="divide-y divide-border/40 border-y border-border/40">
+        <ul className="divide-y divide-border/40 border-y border-border">
           {POSTINGS.map((posting) => (
             <li key={posting.from} className="py-4">
               <p className="text-sm">{posting.from}</p>
