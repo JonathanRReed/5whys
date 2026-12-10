@@ -23,6 +23,7 @@ export {
   type EvidenceOptions,
   type EvidenceState,
   findRequirementEvidence,
+  matchRequirementEvidence,
   parseYears,
   type RequirementAnalysis,
   type RequirementAsk,

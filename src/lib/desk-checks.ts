@@ -6,7 +6,6 @@ import type { LetterDraft, QualificationRow } from './application-desk';
 import type { PostingRequirement } from './posting';
 import {
   analyzeRequirement,
-  extractRequirementTerms,
   findTermMatches,
   hiringCondition,
   requirementsFromBullets,
@@ -407,7 +406,7 @@ export function runSendChecks({
     requirements.filter((r) => r.status === 'confirmed')
   ).requirements;
   const used = confirmed.filter(
-    (r) => findTermMatches(extractRequirementTerms(r.text), text).length > 0
+    (r) => findTermMatches(analyzeRequirement(r.text).terms, text).length > 0
   ).length;
 
   // What is copied and sent also carries the greeting and the signature.

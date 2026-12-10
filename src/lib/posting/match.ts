@@ -318,7 +318,12 @@ export function tokenize(text: string): Token[] {
 }
 
 function isAcronym(token: Token): boolean {
-  return /^[A-Z][A-Z&]{1,5}s?$/.test(token.text) && !NOT_A_TOOL.has(token.lower);
+  return (
+    /^[A-Z][A-Z&]{1,5}s?$/.test(token.text) &&
+    !NOT_A_TOOL.has(token.lower) &&
+    !isWeakWord(token.lower) &&
+    (token.text === 'IT' || !isGenericWord(token.lower))
+  );
 }
 
 /**
@@ -546,13 +551,14 @@ export function splitClauses(text: string, tokens: Token[] = tokenize(text)): So
  * another language"), not counting "30 or more", "18 or older", "or a
  * related field", or "or equivalent".
  */
-export function offersAlternatives(clause: string): boolean {
-  return /\bor\b/i.test(
-    clause.replace(
-      /\bor\s+(?:more|older|higher|above|greater|later|less|fewer|equivalent|similar|related|a\s+related|other|another\s+related)\b/gi,
-      ' '
-    )
+export function alternativeJoins(clause: string): RegExpStringIterator<RegExpExecArray> {
+  return clause.matchAll(
+    /\bor\b(?!\s+(?:more|older|higher|above|greater|later|less|fewer|equivalent|similar|related|a\s+related|other|another\s+related)\b)/gi
   );
+}
+
+export function offersAlternatives(clause: string): boolean {
+  return !alternativeJoins(clause).next().done;
 }
 
 export interface ExtractedTerms {

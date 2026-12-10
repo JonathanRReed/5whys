@@ -25,7 +25,7 @@ import WordingHelp, { type WordingHint } from './WordingHelp';
 const STATE_LABEL: Record<CoverageState, { text: string; tone: string }> = {
   evidence: { text: 'Shown', tone: 'text-foam' },
   partial: { text: 'Partly shown', tone: 'text-gold' },
-  none: { text: 'Not mentioned yet', tone: 'text-muted-foreground' },
+  none: { text: 'Not shown yet', tone: 'text-muted-foreground' },
   'not-checkable': { text: 'For you to judge', tone: 'text-muted-foreground' },
 };
 
@@ -167,7 +167,7 @@ export default function PostingMatch({ resumeText, onRewriteLine }: Props) {
         <p className="text-sm text-foreground" data-testid="match-breakdown">
           {[
             partly > 0 && `${partly} partly shown`,
-            missing > 0 && `${missing} not mentioned yet`,
+            missing > 0 && `${missing} not shown yet`,
             coverage.notCheckableCount > 0 && `${coverage.notCheckableCount} for you to judge`,
           ]
             .filter(Boolean)
@@ -177,8 +177,8 @@ export default function PostingMatch({ resumeText, onRewriteLine }: Props) {
             ` ${maybe === 1 ? 'One of those' : `${maybe} of those`} may already be in your resume in other words.`}
         </p>
         <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-          Shown means a line of your resume names what the requirement asks for. A low count is
-          common when your experience is real but worded differently
+          Shown means your resume gives the evidence the requirement asks for. A low count is common
+          when your experience is real but worded differently
           {maybe > 0 ? ': look for "This might be the same work" below' : ''}. Use the posting's
           words only where they are true of what you did.
         </p>
@@ -231,10 +231,6 @@ export default function PostingMatch({ resumeText, onRewriteLine }: Props) {
                       <dd className="inline text-muted-foreground">{parts.notShown.join('; ')}.</dd>
                     </div>
                   </dl>
-                )}
-
-                {row.state === 'none' && row.nearMisses.length === 0 && (
-                  <p className="text-muted-foreground">Nothing in your resume mentions this yet.</p>
                 )}
 
                 {row.state === 'not-checkable' && (

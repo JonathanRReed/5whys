@@ -5,6 +5,101 @@ import { extractRequirementTerms, findVariant } from '../src/lib/posting/match';
 const evidence = (need: string, have: string) =>
   findRequirementEvidence(need, `Experience\n${have}`);
 
+describe('distinguishing evidence', () => {
+  it('requires Python or R when data analysis is the purpose', () => {
+    const requirement = 'Python or R for data analysis';
+    const result = findRequirementEvidence(
+      requirement,
+      'Cleaned survey data in Excel and built pivot tables for a faculty study'
+    );
+    expect(result.state).toBe('none');
+    expect(result.excerpts).toEqual([]);
+    expect(result.parts.map((part) => part.label)).toEqual(['Python or R']);
+    expect(
+      findRequirementEvidence(requirement, 'Built a Python script to analyze survey data').state
+    ).toBe('evidence');
+    expect(evidence(requirement, 'Analyzed survey data in R.').state).toBe('evidence');
+  });
+
+  it.each([
+    [
+      'Build dashboards using Tableau or Power BI',
+      'Built dashboards in Excel for the campus food pantry.',
+      'Built dashboards in Tableau for the campus food pantry.',
+    ],
+    [
+      'Experience with Photoshop or Illustrator for social media posts',
+      'Designed social media posts in Canva for the student newspaper.',
+      'Designed social media posts in Illustrator for the student newspaper.',
+    ],
+    [
+      'Use Python or R to analyze survey data',
+      'Analyzed survey data with pivot tables for my capstone.',
+      'Analyzed survey data using Python for my capstone.',
+    ],
+    [
+      'Python or R (data analysis)',
+      'Analyzed survey data in Excel for my capstone.',
+      'Analyzed survey results in R for my capstone.',
+    ],
+    [
+      'Use Python or R scripting',
+      'Automated lab backups with Bash scripting.',
+      'Automated lab backups with a Python script.',
+    ],
+  ])('requires a listed option for "%s"', (requirement, unrelated, matching) => {
+    expect(evidence(requirement, unrelated).state).toBe('none');
+    expect(evidence(requirement, matching).state).toBe('evidence');
+  });
+
+  it('credits a peer skill as an explicit alternative to a named credential', () => {
+    expect(
+      evidence('Healthcare billing or HIPAA', 'Helped with healthcare billing as a volunteer.')
+        .state
+    ).toBe('evidence');
+  });
+
+  it('does not substitute a library or framework for a named language', () => {
+    expect(
+      evidence('Python or R for data analysis', 'Used pandas to clean survey data.').state
+    ).toBe('none');
+    expect(evidence('Experience with JavaScript', 'Built a club website in React.').state).toBe(
+      'none'
+    );
+    expect(evidence('Experience with JavaScript', 'Wrote JS for the club website.').state).toBe(
+      'evidence'
+    );
+  });
+
+  it('keeps a separate named ask required alongside alternatives', () => {
+    const requirement = 'Experience with Excel and Tableau or Power BI';
+    expect(
+      evidence(requirement, 'Built a Tableau dashboard for the campus food pantry.').state
+    ).toBe('partial');
+    expect(
+      evidence(requirement, 'Used Microsoft Excel and Power BI for the campus food pantry.').state
+    ).toBe('evidence');
+  });
+
+  it('does not show a duty that names both Excel and SQL from Excel alone', () => {
+    const requirement = 'Use Excel and SQL';
+    expect(evidence(requirement, 'Used Excel for the student newspaper.').state).toBe('partial');
+    expect(evidence(requirement, 'Used Excel and SQL for the student newspaper.').state).toBe(
+      'evidence'
+    );
+  });
+
+  it('does not give credit for generic nouns standing alone', () => {
+    for (const word of ['data', 'analysis', 'team', 'work']) {
+      for (const requirement of [word, word.toUpperCase()]) {
+        expect(evidence(requirement, `Handled ${word} for the campus food pantry.`).state).toBe(
+          'not-checkable'
+        );
+      }
+    }
+  });
+});
+
 describe('SQL is its own skill', () => {
   it('does not read NoSQL or MongoDB as SQL', () => {
     expect(evidence('Experience with SQL.', 'Used NoSQL for a school project.').state).toBe('none');
