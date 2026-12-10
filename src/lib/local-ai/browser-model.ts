@@ -15,6 +15,7 @@
  *
  * Nothing here runs at module load. Every global is read inside a function.
  */
+import { abortable } from '../abortable';
 import type {
   BrowserModelCapability,
   GenerateOptions,
@@ -97,11 +98,14 @@ function lookupApi(): ApiLookup {
  * What the browser's model can do right now. Never downloads, never throws.
  * 'downloadable' means a click on an explicit download button can fetch it.
  */
-export async function getBrowserModelCapability(): Promise<BrowserModelCapability> {
+export async function getBrowserModelCapability(
+  signal = AbortSignal.timeout(4_000)
+): Promise<BrowserModelCapability> {
   const lookup = lookupApi();
   if (!lookup.api) return { state: 'unsupported', reason: lookup.reason };
   try {
-    const availability = await lookup.api.availability(capabilityOptions());
+    signal.throwIfAborted();
+    const availability = await abortable(lookup.api.availability(capabilityOptions()), signal);
     switch (availability) {
       case 'available':
       case 'downloadable':
@@ -121,45 +125,66 @@ export type DownloadBrowserModelOptions = {
   signal?: AbortSignal;
 };
 
-/**
- * Ask the browser to fetch its model. Call this only from a click on a
- * button that says the browser downloads the model from its maker: creating
- * a session is what starts the download, and the browser requires a user
- * gesture for it. The session made for the download is destroyed at once.
- *
- * Resolves to the capability afterwards. Never throws; a failure resolves to
- * whatever state the browser reports next.
- */
+let downloading = false;
+
+/** Starts only on an explicit press. The browser owns the download and its cache. */
 export async function downloadBrowserModel(
   options: DownloadBrowserModelOptions = {}
 ): Promise<BrowserModelCapability> {
-  const before = await getBrowserModelCapability();
-  if (before.state === 'unsupported' || before.state === 'available') return before;
+  if (downloading) throw new Error('The browser model is already downloading.');
   const lookup = lookupApi();
-  if (!lookup.api) return before;
-  let session: LanguageModelSession | null = null;
+  if (!lookup.api) return { state: 'unsupported', reason: lookup.reason };
+  const stall = new AbortController();
+  const signal = options.signal ? AbortSignal.any([options.signal, stall.signal]) : stall.signal;
+  signal.throwIfAborted();
+  downloading = true;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let progress = 0;
+  const resetStall = () => {
+    clearTimeout(timer);
+    timer = setTimeout(
+      () => stall.abort(new DOMException('Browser model download stalled.', 'TimeoutError')),
+      30_000
+    );
+  };
+  resetStall();
   try {
-    session = await lookup.api.create({
+    const before = await getBrowserModelCapability(
+      AbortSignal.any([signal, AbortSignal.timeout(4_000)])
+    );
+    signal.throwIfAborted();
+    if (before.state === 'unsupported' || before.state === 'available') return before;
+    const created = lookup.api.create({
       ...capabilityOptions(),
-      signal: options.signal,
+      signal,
       monitor(monitor) {
         monitor.addEventListener('downloadprogress', (event) => {
           const loaded = Number(event?.loaded);
-          if (!Number.isFinite(loaded)) return;
+          if (signal.aborted || !Number.isFinite(loaded)) return;
+          const fraction = Math.min(1, Math.max(0, loaded));
+          if (fraction > progress) {
+            progress = fraction;
+            resetStall();
+          }
           try {
-            options.onProgress?.(Math.min(1, Math.max(0, loaded)));
+            options.onProgress?.(fraction);
           } catch {
-            // A broken progress callback must not cancel the download.
+            // A progress callback must not interrupt the download.
           }
         });
       },
     });
-  } catch {
-    // Aborted, refused without a user gesture, or failed. Report the state.
+    await abortable(created.then(destroyQuietly), signal);
+    const after = await getBrowserModelCapability(
+      AbortSignal.any([signal, AbortSignal.timeout(4_000)])
+    );
+    signal.throwIfAborted();
+    return after;
   } finally {
-    destroyQuietly(session);
+    clearTimeout(timer);
+    downloading = false;
+    stall.abort();
   }
-  return getBrowserModelCapability();
 }
 
 function destroyQuietly(session: LanguageModelSession | null): void {
@@ -218,14 +243,31 @@ export function createBrowserModelProvider(): TextGenerationProvider {
     async generate(prompt: ModelPrompt, options: GenerateOptions): Promise<string> {
       const lookup = lookupApi();
       if (!lookup.api) throw new Error('The browser has no built-in model.');
-      const availability = await lookup.api.availability(capabilityOptions());
+      const signal = options.signal;
+      signal?.throwIfAborted();
+      const probe = lookup.api.availability(capabilityOptions());
+      const availability = await (signal ? abortable(probe, signal) : probe);
+      signal?.throwIfAborted();
       if (availability !== 'available') throw new Error('The browser model is not on this device.');
-      const session = await lookup.api.create({
+      const created = lookup.api.create({
         ...capabilityOptions(),
         initialPrompts: [{ role: 'system', content: prompt.system }],
         signal: options.signal,
       });
+      const session = await (signal
+        ? abortable(
+            created.then((session) => {
+              if (signal.aborted) destroyQuietly(session);
+              return session;
+            }),
+            signal
+          )
+        : created);
       live.add(session);
+      const release = () => {
+        if (live.delete(session)) destroyQuietly(session);
+      };
+      signal?.addEventListener('abort', release, { once: true });
       try {
         const promptOptions = {
           signal: options.signal,
@@ -243,8 +285,8 @@ export function createBrowserModelProvider(): TextGenerationProvider {
         }
         return text;
       } finally {
-        live.delete(session);
-        destroyQuietly(session);
+        signal?.removeEventListener('abort', release);
+        release();
       }
     },
     dispose() {

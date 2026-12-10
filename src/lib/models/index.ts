@@ -1,3 +1,4 @@
+import { abortable } from '../abortable';
 import { MODEL_CACHE_PREFIX } from '../local-db/models';
 import { hostedModelsSupported } from './device';
 import {
@@ -33,7 +34,8 @@ export type ModelErrorReason =
   | 'busy'
   | 'integrity'
   | 'network'
-  | 'aborted';
+  | 'aborted'
+  | 'timeout';
 export class ModelError extends Error {
   constructor(
     public readonly reason: ModelErrorReason,
@@ -50,23 +52,47 @@ const downloads = new Map<ModelId, { controller: AbortController; done: Promise<
 /** Set by the build. Undefined in tests and the dev server, where the request is still made. */
 declare const __HOSTED_MODELS__: boolean | undefined;
 
+async function readManifest(signal: AbortSignal): Promise<ModelManifest | null> {
+  const response = await fetch(`${BASE}manifest.json`, {
+    redirect: 'error',
+    credentials: 'same-origin',
+    signal,
+  });
+  if (!response.ok || signal.aborted) {
+    void response.body?.cancel().catch(() => {});
+    return null;
+  }
+  if (!response.body) return null;
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let text = '';
+  try {
+    while (true) {
+      const { value, done } = await abortable(reader.read(), signal);
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > 1_000_000) return null;
+      text += decoder.decode(value, { stream: true });
+    }
+    return parseManifest(JSON.parse(text + decoder.decode()));
+  } finally {
+    void reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
+
 async function manifest(): Promise<ModelManifest | null> {
   if (typeof __HOSTED_MODELS__ !== 'undefined' && !__HOSTED_MODELS__) return null;
-  if (!manifestPromise)
-    manifestPromise = (async () => {
-      try {
-        const response = await fetch(`${BASE}manifest.json`, {
-          redirect: 'error',
-          credentials: 'same-origin',
-        });
-        if (!response.ok) return null;
-        const text = await response.text();
-        if (text.length > 1_000_000) return null;
-        return parseManifest(JSON.parse(text));
-      } catch {
-        return null;
-      }
-    })();
+  if (!manifestPromise) {
+    const signal = AbortSignal.timeout(5_000);
+    manifestPromise = abortable(readManifest(signal), signal)
+      .catch(() => null)
+      .then((data) => {
+        if (!data) manifestPromise = undefined;
+        return data;
+      });
+  }
   return manifestPromise;
 }
 /** One small, memoized same-origin manifest request. Never fetches model bytes. */
@@ -89,7 +115,7 @@ async function cacheName(id: ModelId, data: ModelManifest): Promise<string> {
 }
 const urlFor = (path: string) => new URL(`${BASE}${path}`, location.origin).href;
 function abort(signal?: AbortSignal) {
-  if (signal?.aborted) throw new ModelError('aborted', 'Model operation cancelled.');
+  signal?.throwIfAborted();
 }
 
 export async function getModelState(id: ModelId): Promise<ModelState> {
@@ -97,51 +123,63 @@ export async function getModelState(id: ModelId): Promise<ModelState> {
   if (!data) return 'not-hosted';
   if (downloads.has(id)) return 'downloading';
   try {
-    const name = await cacheName(id, data);
-    if (!(await caches.has(name))) return 'not-downloaded';
-    const cache = await caches.open(name);
-    for (const path of data.models[id]) {
-      const response = await cache.match(urlFor(path));
-      if (!response || Number(response.headers.get('content-length')) !== data.files[path].bytes)
-        return 'not-downloaded';
-    }
-    return 'ready';
+    return (await cacheIsReady(id, data, await cacheName(id, data))) ? 'ready' : 'not-downloaded';
   } catch {
     return 'not-downloaded';
   }
 }
 
+async function cacheIsReady(id: ModelId, data: ModelManifest, name: string): Promise<boolean> {
+  if (!(await caches.has(name))) return false;
+  const cache = await caches.open(name);
+  for (const path of data.models[id]) {
+    const response = await cache.match(urlFor(path));
+    if (!response || Number(response.headers.get('content-length')) !== data.files[path].bytes)
+      return false;
+  }
+  return true;
+}
+
 /** Fetch bounded chunks and verify both chunk and assembled hashes before returning bytes. */
 async function assembleFile(
   file: ModelFile,
-  options: DownloadOptions = {}
+  signal: AbortSignal,
+  onBytes: (loaded: number) => void
 ): Promise<Uint8Array<ArrayBuffer>> {
   const output = new Uint8Array(file.bytes);
   let offset = 0;
   for (const part of file.parts) {
-    abort(options.signal);
-    const response = await fetch(urlFor(part.path), {
-      signal: options.signal,
+    abort(signal);
+    const request = fetch(urlFor(part.path), {
+      signal,
       redirect: 'error',
       credentials: 'same-origin',
       cache: 'no-store',
     });
+    const response = await abortable(
+      request.then((response) => {
+        if (signal.aborted || !response.ok) void response.body?.cancel().catch(() => {});
+        signal.throwIfAborted();
+        return response;
+      }),
+      signal
+    );
     if (!response.ok || !response.body) throw new ModelError('network', 'Model download failed.');
     const reader = response.body.getReader();
     const start = offset;
     try {
       while (true) {
-        const { value, done } = await reader.read();
+        const { value, done } = await abortable(reader.read(), signal);
         if (done) break;
-        abort(options.signal);
+        abort(signal);
         if (offset + value.length > start + part.bytes)
           throw new ModelError('integrity', 'Model chunk size mismatch.');
         output.set(value, offset);
         offset += value.length;
-        options.onProgress?.({ loaded: offset, total: file.bytes });
+        if (value.length) onBytes(offset);
       }
     } finally {
-      await reader.cancel().catch(() => {});
+      void reader.cancel().catch(() => {});
       reader.releaseLock();
     }
     if (
@@ -152,36 +190,52 @@ async function assembleFile(
   }
   if (offset !== file.bytes || (await sha256(output)) !== file.sha256)
     throw new ModelError('integrity', 'Model integrity failure.');
-  abort(options.signal);
+  abort(signal);
   return output;
 }
 
 /** The sole model-byte network path. Call only after a visitor accepts the displayed size. */
 export async function downloadModel(id: ModelId, options: DownloadOptions = {}): Promise<void> {
-  abort(options.signal);
+  if (options.signal?.aborted) throw new ModelError('aborted', 'Model download cancelled.');
   if (!hostedModelsSupported().supported)
     throw new ModelError('unsupported', 'Hosted models require a supported desktop browser.');
-  const data = await manifest();
-  if (!data) throw new ModelError('not-hosted', 'This site does not host models.');
-  if (downloads.has(id)) throw new ModelError('busy', 'This model is already downloading.');
+  if (downloads.size) throw new ModelError('busy', 'A model is already downloading.');
+
   const controller = new AbortController();
-  const cancel = () => controller.abort();
+  const { signal } = controller;
+  const cancel = () => controller.abort(options.signal?.reason);
   options.signal?.addEventListener('abort', cancel, { once: true });
-  if (options.signal?.aborted) controller.abort();
+  let stall: ReturnType<typeof setTimeout> | undefined;
+  const resetStall = () => {
+    clearTimeout(stall);
+    stall = setTimeout(
+      () => controller.abort(new DOMException('Model download stalled.', 'TimeoutError')),
+      30_000
+    );
+  };
+  resetStall();
+
   const done = (async () => {
-    const name = await cacheName(id, data);
-    const cache = await caches.open(name);
+    const data = await abortable(manifest(), signal);
+    if (!data) throw new ModelError('not-hosted', 'This site does not host models.');
+    const name = await abortable(cacheName(id, data), signal);
+    const alreadyReady = await abortable(cacheIsReady(id, data, name), signal);
+    if (alreadyReady) return;
+
     let completed = false;
     try {
+      signal.throwIfAborted();
+      const cache = await caches.open(name);
+      signal.throwIfAborted();
       const total = data.models[id].reduce((n, path) => n + data.files[path].bytes, 0);
       let loaded = 0;
       options.onProgress?.({ loaded, total });
       for (const path of data.models[id]) {
-        abort(controller.signal);
-        const bytes = await assembleFile(data.files[path], {
-          signal: controller.signal,
-          onProgress: (p) => options.onProgress?.({ loaded: loaded + p.loaded, total }),
+        const bytes = await assembleFile(data.files[path], signal, (fileBytes) => {
+          resetStall();
+          options.onProgress?.({ loaded: loaded + fileBytes, total });
         });
+        signal.throwIfAborted();
         await cache.put(
           urlFor(path),
           new Response(bytes, {
@@ -197,21 +251,26 @@ export async function downloadModel(id: ModelId, options: DownloadOptions = {}):
         );
         loaded += bytes.length;
       }
-      abort(controller.signal);
+      signal.throwIfAborted();
       completed = true;
     } finally {
       if (!completed) await caches.delete(name);
     }
-  })();
+  })().finally(() => {
+    downloads.delete(id);
+    clearTimeout(stall);
+    options.signal?.removeEventListener('abort', cancel);
+  });
   downloads.set(id, { controller, done });
   try {
-    await done;
+    await abortable(done, signal);
   } catch (error) {
-    if (controller.signal.aborted) throw new ModelError('aborted', 'Model download cancelled.');
+    if (signal.aborted) {
+      if (signal.reason?.name === 'TimeoutError')
+        throw new ModelError('timeout', 'Model download stalled.');
+      throw new ModelError('aborted', 'Model download cancelled.');
+    }
     throw error;
-  } finally {
-    downloads.delete(id);
-    options.signal?.removeEventListener('abort', cancel);
   }
 }
 

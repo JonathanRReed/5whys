@@ -74,6 +74,7 @@ function installFakeModel({
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe('capability report', () => {
@@ -172,10 +173,41 @@ describe('downloadBrowserModel', () => {
     expect(destroy).toHaveBeenCalledTimes(1);
   });
 
-  it('never throws when creation fails, and reports the state after', async () => {
+  it('reports a creation failure to the caller', async () => {
     const { api } = installFakeModel({ availability: 'downloadable' });
     api.create.mockRejectedValueOnce(new Error('NotAllowedError: needs a user gesture'));
-    expect(await downloadBrowserModel()).toEqual({ state: 'downloadable' });
+    await expect(downloadBrowserModel()).rejects.toThrow('needs a user gesture');
+  });
+
+  it('cancels a pending creation and disposes of a session delivered late', async () => {
+    const { api, destroy } = installFakeModel({ availability: 'downloadable' });
+    let finish: (session: { prompt: () => Promise<string>; destroy: () => void }) => void =
+      () => {};
+    api.create.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+    );
+    const controller = new AbortController();
+    const pending = downloadBrowserModel({ signal: controller.signal });
+    await vi.waitFor(() => expect(api.create).toHaveBeenCalledTimes(1));
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    finish({ prompt: async () => '', destroy });
+    await vi.waitFor(() => expect(destroy).toHaveBeenCalledTimes(1));
+  }, 1000);
+
+  it('fails a stalled download and allows another press', async () => {
+    const { api } = installFakeModel({ availability: 'downloadable' });
+    api.create.mockReturnValueOnce(new Promise(() => {}));
+    vi.useFakeTimers();
+    const result = expect(downloadBrowserModel()).rejects.toMatchObject({ name: 'TimeoutError' });
+    await vi.advanceTimersByTimeAsync(30_001);
+    await result;
+    expect(api.create.mock.calls[0][0].signal?.aborted).toBe(true);
+    expect(await downloadBrowserModel()).toMatchObject({ state: 'downloadable' });
+    expect(api.create).toHaveBeenCalledTimes(2);
   });
 
   it('survives a progress callback that throws', async () => {
