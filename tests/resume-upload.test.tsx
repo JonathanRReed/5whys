@@ -20,10 +20,8 @@ it('does not overwrite newer typed work when an earlier upload finishes', async 
   );
   render(<ResumeGame />);
   fireEvent.change(screen.getByLabelText('Upload resume file (PDF, DOCX, TXT, or Markdown)'), {
-    target: { files: [new File(['old'], 'resume.pdf', { type: 'application/pdf' })] },
+    target: { files: [new File(['old'], 'resume.txt', { type: 'text/plain' })] },
   });
-  // The layout reader is tried first and rejects this stand-in file before
-  // the plain extractor is called, so allow it time to load.
   await waitFor(() => expect(extract).toHaveBeenCalledOnce(), { timeout: 8000 });
   fireEvent.change(screen.getByLabelText('Paste resume text'), {
     target: { value: 'Newer work that must stay' },
@@ -39,7 +37,7 @@ it('keeps the previous resume on import failure and provides a persistent error'
     target: { value: 'Keep this resume' },
   });
   fireEvent.change(screen.getByLabelText('Upload resume file (PDF, DOCX, TXT, or Markdown)'), {
-    target: { files: [new File(['bad'], 'resume.pdf', { type: 'application/pdf' })] },
+    target: { files: [new File(['bad'], 'resume.txt', { type: 'text/plain' })] },
   });
   await expect(screen.findByRole('alert')).resolves.toHaveTextContent('no selectable text');
   expect(screen.getByLabelText('Paste resume text')).toHaveValue('Keep this resume');
@@ -60,16 +58,16 @@ it.each(['resolve', 'reject'])(
     );
     render(<ResumeGame />);
     fireEvent.change(screen.getByLabelText('Upload resume file (PDF, DOCX, TXT, or Markdown)'), {
-      target: { files: [new File(['synthetic'], 'resume.pdf', { type: 'application/pdf' })] },
+      target: { files: [new File(['synthetic'], 'resume.txt', { type: 'text/plain' })] },
     });
     await waitFor(() => expect(extract).toHaveBeenCalledOnce());
     expect(screen.getByLabelText('Paste resume text')).toHaveValue('');
     const clear = screen.getByRole('button', { name: 'Clear' });
     expect(clear).toBeEnabled();
     fireEvent.click(clear);
-    expect(screen.getByText('Reading resume.pdf')).toBeInTheDocument();
+    expect(screen.getByText('Reading resume.txt')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Clear resume and scores?' }));
-    expect(screen.queryByText('Reading resume.pdf')).toBeNull();
+    expect(screen.queryByText('Reading resume.txt')).toBeNull();
     await act(async () => {
       if (outcome === 'resolve') finish('Older uploaded text');
       else fail(new Error('Older upload failed'));

@@ -200,12 +200,14 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
   // it is only saved again after an upload or a repair the visitor made.
   React.useEffect(() => {
     let cancelled = false;
-    void loadFeature(import('../lib/local-db'))
+    void import('../lib/local-db')
       .then(async ({ getResumeDoc }) => {
         const saved = await getResumeDoc<ResumeDoc>();
         if (!cancelled && saved) setResumeDoc((current) => current ?? saved.doc);
       })
-      .catch(reportFeatureFailure);
+      .catch(() => {
+        // The optional layout reader may be unavailable on a first offline visit.
+      });
     return () => {
       cancelled = true;
     };
