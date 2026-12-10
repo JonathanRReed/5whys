@@ -42,7 +42,8 @@ export default function WhySummary({
         <h2 id="why-summary-title" className="text-2xl font-semibold">
           Why Statement
         </h2>
-        <p className="text-sm text-muted-foreground" role="status">
+        {/* Heard, not shown: the root's caption and the line below already say it. */}
+        <p className="sr-only" role="status">
           {isComplete
             ? 'Chain complete: all 5 layers answered'
             : `Depth progress: ${sequentialCount} of ${WHY_COUNT} layers answered`}
@@ -51,7 +52,7 @@ export default function WhySummary({
           className={cn(
             'max-w-[60ch] break-words leading-relaxed',
             isComplete
-              ? 'pt-2 font-display text-xl text-foreground'
+              ? 'font-display text-lg text-pretty text-foreground sm:text-xl'
               : 'text-sm text-muted-foreground'
           )}
         >
@@ -72,11 +73,11 @@ export default function WhySummary({
             The last answer is not always the deepest one. Pick the line that names what you
             actually want, and the statement above will use it.
           </p>
-          <div className="border-t border-border/60">
+          <div className="border-t border-border">
             {answers.map((answer, index) =>
               answer.trim() ? (
                 // biome-ignore lint/suspicious/noArrayIndexKey: five fixed layers
-                <label key={index} className="relative block border-b border-border/40">
+                <label key={index} className="relative block border-b border-border">
                   <input
                     type="radio"
                     name="why-root"
@@ -84,7 +85,7 @@ export default function WhySummary({
                     onChange={() => onRootChange(index)}
                     className="peer absolute inset-0 cursor-pointer opacity-0"
                   />
-                  <span className="flex items-baseline gap-3 rounded-md px-2 py-2.5 text-sm leading-relaxed text-muted-foreground transition-colors duration-150 peer-checked:bg-foam/10 peer-checked:text-foreground peer-hover:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                  <span className="flex min-h-11 items-baseline gap-3 rounded-md px-2 py-2.5 text-sm leading-relaxed text-muted-foreground transition-colors duration-150 peer-hover:bg-overlay/40 peer-hover:text-foreground peer-active:bg-overlay/60 peer-checked:bg-foam/10 peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
                     <span
                       aria-hidden="true"
                       className={cn(

@@ -1,3 +1,4 @@
+import { cn } from '../../lib/utils';
 import ConfirmButton from '../shared/ConfirmButton';
 import { Button } from '../ui/button';
 
@@ -28,7 +29,7 @@ export default function ExportActions({
   snapshotError,
 }: ExportActionsProps) {
   return (
-    <div className="space-y-3">
+    <div className={cn('space-y-3', canExport && 'border-t border-border pt-5')}>
       {!canExport && (
         <p className="text-sm text-muted-foreground">
           Answer the first four questions to save a snapshot.

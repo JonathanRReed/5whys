@@ -100,7 +100,7 @@ export default function CareerHeader({
             onChange={(event) => onTopicChange(event.target.value)}
             placeholder={topicPlaceholder ?? activeTrack.topicPlaceholder}
             aria-describedby={readsAs ? 'career-topic-reads-as' : undefined}
-            className="mt-1 h-12 rounded-none border-0 border-b border-border bg-transparent px-0 font-display text-2xl text-foreground placeholder:font-sans placeholder:text-base placeholder:text-muted-foreground focus-visible:border-foam focus-visible:ring-0 md:text-2xl dark:bg-transparent"
+            className="mt-1 h-12 rounded-none border-0 border-b border-border bg-transparent px-0 font-display text-xl text-foreground placeholder:font-sans placeholder:text-base placeholder:text-muted-foreground focus-visible:border-foam focus-visible:ring-0 sm:text-2xl md:text-2xl dark:bg-transparent"
           />
           {readsAs && (
             <p id="career-topic-reads-as" className="mt-2 text-xs text-muted-foreground">

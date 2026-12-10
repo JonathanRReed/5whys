@@ -29,6 +29,7 @@ export default function SharperWhy({ track, topic, answers }: Props) {
   React.useEffect(() => () => request.current?.abort(), []);
 
   const ask = async () => {
+    if (busy) return;
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
@@ -55,7 +56,9 @@ export default function SharperWhy({ track, topic, answers }: Props) {
         size="sm"
         variant="outline"
         onClick={() => void runFeature(ask, () => setBusy(false))}
-        disabled={busy}
+        // Busy, not disabled: a disabled button drops the keyboard focus.
+        aria-disabled={busy || undefined}
+        className="aria-disabled:opacity-60"
       >
         {busy ? 'Thinking' : result ? 'Ask another' : 'Ask me a sharper why'}
       </Button>

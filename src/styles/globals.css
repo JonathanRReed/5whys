@@ -1275,7 +1275,26 @@ button[aria-disabled="true"] {
 @media (prefers-reduced-motion: no-preference) {
   .why-grow {
     stroke-dasharray: 1 1;
-    animation: why-grow 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: why-grow 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  /* The side root and the words arrive once the root has reached them. */
+  .why-after {
+    animation: fade-in 200ms ease-out 160ms both;
+  }
+  .why-tip {
+    animation: fade-in 250ms ease-out 260ms both;
+  }
+  /* On a phone the whole root appears at once, so it draws from the surface down. */
+  @media (max-width: 63.99rem) {
+    .why-grow {
+      animation-delay: calc(var(--depth) * 90ms);
+    }
+    .why-after {
+      animation-delay: calc(var(--depth) * 90ms + 160ms);
+    }
+    .why-tip {
+      animation-delay: 620ms;
+    }
   }
 }
 
@@ -1298,6 +1317,20 @@ button[aria-disabled="true"] {
   from {
     opacity: 0;
     transform: scaleX(0.6);
+  }
+}
+
+/* Every control in these two tools is a full touch target on a phone. */
+@media (pointer: coarse) {
+  .tool-touch
+    :is(
+      button,
+      select,
+      summary,
+      a[data-slot="button"],
+      input:not([type="checkbox"], [type="radio"], [type="file"])
+    ) {
+    min-height: 2.75rem;
   }
 }
 

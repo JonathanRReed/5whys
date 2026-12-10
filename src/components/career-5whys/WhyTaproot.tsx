@@ -1,3 +1,4 @@
+import type * as React from 'react';
 import { cn } from '../../lib/utils';
 import { WHY_COUNT } from './shared';
 
@@ -90,7 +91,7 @@ export default function WhyTaproot({
           {Array.from({ length: WHY_COUNT }, (_, index) => {
             const reached = index < sequentialCount;
             return (
-              <g key={index}>
+              <g key={index} style={{ '--depth': index } as React.CSSProperties}>
                 {/* Where the root has not gone yet. */}
                 <path d={segment(index)} stroke="hsl(var(--border))" strokeDasharray="2 5" />
                 {/* Always in the page, so a drawn segment never draws twice. */}
@@ -101,6 +102,7 @@ export default function WhyTaproot({
                     strokeWidth="1.5"
                     strokeLinecap="round"
                     opacity="0.7"
+                    className={grown.has(index) ? 'why-after' : undefined}
                   />
                   <path
                     d={segment(index)}
@@ -129,7 +131,7 @@ export default function WhyTaproot({
               cy={nodeY(WHY_COUNT - 1)}
               r="15"
               fill="hsl(var(--gold) / 0.24)"
-              className={lit ? 'motion-safe:animate-fade-in' : undefined}
+              className={lit ? 'why-tip' : undefined}
             />
           )}
         </svg>
@@ -165,11 +167,18 @@ export default function WhyTaproot({
                 </span>
                 <span
                   className="absolute left-[5.5rem] right-0 flex items-center"
-                  style={{ top: nodeY(index) - PITCH / 2, height: PITCH }}
+                  style={
+                    {
+                      top: nodeY(index) - PITCH / 2,
+                      height: PITCH,
+                      '--depth': index,
+                    } as React.CSSProperties
+                  }
                 >
                   <span
                     className={cn(
                       'line-clamp-2 break-words leading-snug',
+                      grown.has(index) && 'why-after',
                       reached
                         ? 'font-display text-sm text-foreground'
                         : 'text-xs text-muted-foreground'
@@ -185,16 +194,14 @@ export default function WhyTaproot({
       </div>
 
       {complete && why && (
-        <div
-          className={cn('mt-2 border-t border-gold/50 pt-4', lit && 'motion-safe:animate-fade-in')}
-        >
+        <div className={cn('mt-2 border-t border-gold/50 pt-4', lit && 'why-tip')}>
           <p className="eyebrow text-gold">Your why</p>
           <p className="mt-2 line-clamp-6 break-words font-display text-2xl leading-snug text-foreground">
             {why}
           </p>
         </div>
       )}
-      <figcaption className="mt-4 flex justify-between gap-3 border-t border-border/50 pt-2">
+      <figcaption className="mt-4 flex justify-between gap-3 border-t border-border pt-2">
         <span className="eyebrow">Fig. 1</span>
         <span className="eyebrow text-right text-muted-foreground">
           {sequentialCount} of {WHY_COUNT} down
