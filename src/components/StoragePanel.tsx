@@ -143,6 +143,7 @@ export default function StoragePanel({ revision = 0 }: { revision?: number }) {
         <button
           type="button"
           aria-expanded={open}
+          data-early="measure"
           onClick={() => setOpen((value) => !value)}
           className="min-h-11 rounded-lg border border-border px-4 text-sm transition-colors hover:bg-overlay/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
         >

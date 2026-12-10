@@ -1,9 +1,11 @@
 ---
 import ApplicationDesk from '../components/application-desk/ApplicationDesk';
+import EarlyInput from '../components/dashboard/EarlyInput.astro';
 import PlateHeader from '../components/PlateHeader.astro';
 import ErrorBoundary from '../components/shared/ErrorBoundary';
 import GuideCoach from '../components/shared/GuideCoach';
 import Base from '../layouts/Base.astro';
+import { APPLICATIONS_KEY } from '../lib/applications';
 
 const noScript = [
   "The Application Desk takes one job application from start to finish. You paste the posting once, and the desk sorts out what's required, what's nice to have, and what the day-to-day work looks like, keeping each item linked to the original sentence so you can verify it.",
@@ -32,7 +34,38 @@ const noScript = [
       <GuideCoach client:load tool="application" slot="guide" />
     </PlateHeader>
     {/* Room held for the tool, so the footer does not jump when it loads. */}
-    <section class="mx-auto min-h-[70svh] w-full max-w-6xl">
+    <section class="mx-auto min-h-[70svh] w-full max-w-6xl" data-applications-key={APPLICATIONS_KEY}>
+      <EarlyInput />
+      <script is:inline>
+        // Runs before this section is painted. With an application saved, the
+        // desk's outline and its name show instead of the first-visit page.
+        // It only reads.
+        (() => {
+          const section = document.currentScript.parentElement;
+          try {
+            const saved = JSON.parse(
+              window.localStorage.getItem(section.dataset.applicationsKey) || 'null'
+            );
+            const list = saved?.applications;
+            if (!list?.length) return;
+            const wanted = new URLSearchParams(window.location.search).get('id');
+            const open =
+              list.find((a) => a.id === wanted) ??
+              list.find((a) => a.id === saved.activeId) ??
+              list[0];
+            const css = (text) =>
+              `"${String(text).replace(/\s+/g, ' ').replace(/["\\]/g, '\\$&')}"`;
+            section.dataset.desk = 'work';
+            section.style.setProperty('--desk-title', css(open.title));
+            if (open.company) section.style.setProperty('--desk-company', css(` at ${open.company}`));
+            if (open.deadline && !open.sentOn) section.dataset.deskDue = '';
+            if (list.length > 1) section.dataset.deskSwitch = '';
+            if (open.roleId || open.sentOn) section.dataset.deskSendable = '';
+          } catch {
+            // Blocked or unreadable storage: the first-visit page stays.
+          }
+        })();
+      </script>
       <ErrorBoundary client:load>
         <ApplicationDesk client:load />
       </ErrorBoundary>

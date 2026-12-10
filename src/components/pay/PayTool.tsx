@@ -34,6 +34,7 @@ import {
 } from '../../lib/applications';
 import { readPostingFor, readReflectionReason } from '../../lib/career-bridge';
 import { onDeviceCleared } from '../../lib/device-events';
+import { replayEarlyInput } from '../../lib/early-input';
 import {
   createPayLoaders,
   createTitleSearch,
@@ -290,6 +291,7 @@ export default function PayTool() {
 
   const [applications, setApplications] = React.useState<TrackedApplication[]>([]);
   const [appId, setAppId] = React.useState('');
+  React.useEffect(() => replayEarlyInput(), []);
   const [desks, setDesks] = React.useState<ApplicationDeskData>(createDefaultDeskData);
   const [scratch, setScratch] = React.useState<OfferWorksheet>(() => createEmptyDesk().offer);
 
