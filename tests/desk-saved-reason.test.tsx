@@ -98,7 +98,8 @@ describe('the saved reason in Before you send', () => {
     openAt('/application/?id=a&station=send');
     render(<ApplicationDesk />);
     const station = await sendStation();
-    expect(within(station).getByText(/The last two only you can answer\./)).toBeInTheDocument();
+    // No letter yet, so the only boxes are the questions the visitor answers.
+    expect(within(station).getAllByRole('checkbox')).toHaveLength(2);
     expect(within(station).queryByLabelText(SAYS_WHY.label)).toBeNull();
     expect(within(station).queryByTestId('saved-reason')).toBeNull();
     expect(station).not.toHaveTextContent('Five Whys');
@@ -132,7 +133,7 @@ describe('the saved reason in Before you send', () => {
     const station = await sendStation();
     const check = await within(station).findByLabelText(SAYS_WHY.label);
     expect(check).not.toBeChecked();
-    expect(within(station).getByText(/The last three only you can answer\./)).toBeInTheDocument();
+    expect(within(station).getAllByRole('checkbox')).toHaveLength(3);
 
     const fold = within(station).getByTestId('saved-reason') as HTMLDetailsElement;
     expect(fold.open).toBe(false);

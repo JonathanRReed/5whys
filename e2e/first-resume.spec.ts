@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { useStudentProfile, waitForHydration, watchConsoleErrors } from './helpers';
+import { nameTheJob, useStudentProfile, waitForHydration, watchConsoleErrors } from './helpers';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -12,6 +12,7 @@ test('a student with no resume builds one, sees it scored, and tailors it on the
   // The Desk's Resume station, with no resume yet, offers to build one.
   await page.goto('/application/');
   await waitForHydration(page);
+  await nameTheJob(page);
   await page.getByLabel('Role').fill('Program Assistant');
   await page.getByLabel('Company or organization').fill('Harbor Street Food Bank');
   await page.getByRole('button', { name: 'Start this application' }).click();

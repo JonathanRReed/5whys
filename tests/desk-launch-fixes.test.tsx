@@ -318,7 +318,8 @@ describe('per-application drafts (findings 7, 10, 11)', () => {
       target: { value: 'c' },
     });
     expect(screen.queryByRole('button', { name: 'Letter copied' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Copy the letter' })).toBeDisabled();
+    // Nothing is written for this one, so there is no letter to copy at all.
+    expect(screen.queryByRole('button', { name: 'Copy the letter' })).toBeNull();
   });
 });
 

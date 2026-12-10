@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { singleColumnPdf } from '../tests/fixtures/resume-doc';
-import { useStudentProfile, waitForHydration } from './helpers';
+import { nameTheJob, useStudentProfile, waitForHydration } from './helpers';
 
 test('an application keeps its own selection of bullets from the one resume', async ({ page }) => {
   await useStudentProfile(page);
   await page.goto('/application/');
   await waitForHydration(page);
+  await nameTheJob(page);
   await page.getByLabel('Role').fill('Program Assistant');
   await page.getByLabel('Company or organization').fill('Harbor Street Food Bank');
   await page.getByRole('button', { name: 'Start this application' }).click();

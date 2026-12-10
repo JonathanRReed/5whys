@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { useStudentProfile, waitForHydration } from './helpers';
+import { nameTheJob, useStudentProfile, waitForHydration } from './helpers';
 
 const resume = readFileSync(
   new URL('../tests/fixtures/postings/student-resume.txt', import.meta.url),
@@ -20,6 +20,7 @@ test('a posting is pasted once and worked through the desk, and it survives a re
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
 
+  await nameTheJob(page);
   await page.getByLabel('Role').fill('Data Analytics Intern');
   await page.getByLabel('Company or organization').fill('Larkspur Transit Authority');
   await page.getByRole('button', { name: 'Start this application' }).click();
@@ -91,6 +92,7 @@ test('the highlighted posting gets keyboard focus and scrolls with Page Down', a
   await useStudentProfile(page);
   await page.goto('/application/');
   await waitForHydration(page);
+  await nameTheJob(page);
   await page.getByLabel('Role').fill('Data Analytics Intern');
   await page.getByRole('button', { name: 'Start this application' }).click();
   await page.getByLabel('Job description').fill(posting);
@@ -132,6 +134,7 @@ test('Before you send asks whether the letter says why, and keeps the saved reas
   }, reason);
   await page.goto('/application/');
   await waitForHydration(page);
+  await nameTheJob(page);
   await page.getByLabel('Role').fill('Cashier');
   await page.getByRole('button', { name: 'Start this application' }).click();
   await page.getByRole('tab', { name: /Before you send/ }).click();
@@ -163,6 +166,7 @@ test('a denied clipboard leaves the removed Desk text selectable', async ({ page
   });
   await page.goto('/application/');
   await waitForHydration(page);
+  await nameTheJob(page);
   await page.getByLabel('Role', { exact: true }).fill('Library assistant');
   await page.getByRole('button', { name: 'Start this application' }).click();
   await page
