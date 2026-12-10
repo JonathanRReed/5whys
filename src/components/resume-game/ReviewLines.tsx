@@ -33,7 +33,7 @@ export default function ReviewLines({ bullets, onApply }: Props) {
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border border-border/40 bg-card/65 p-6">
+    <section className="space-y-4 border-y border-border/40 py-6">
       <div className="space-y-2">
         <Label htmlFor="review-achievement-lines">Achievement lines to review</Label>
         <p id="review-lines-help" className="text-sm text-muted-foreground">

@@ -27,11 +27,12 @@ test('a pasted student resume is scored honestly and a rewrite moves the score',
   await page.locator('input[id$="-verb"]').fill('Wrote');
   await page.locator('input[id$="-quantifier"]').fill('3 posts a week');
 
-  const after = page.getByText(/Started at \d+\/100, now \d+\/100/);
+  // The visible line has no full stop; the screen reader announcement does.
+  const after = page.getByText(/Started at \d+\/100, now \d+\/100$/);
   await expect(after).toBeVisible();
   const now = Number((await after.textContent())?.match(/now (\d+)\/100/)?.[1]);
   expect(now).toBeGreaterThan(before);
 
   // Skills are context-gated: "Spring 2024" is not the Spring framework.
-  await expect(page.getByText('spring', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('definition').filter({ hasText: /\bspring\b/i })).toHaveCount(0);
 });

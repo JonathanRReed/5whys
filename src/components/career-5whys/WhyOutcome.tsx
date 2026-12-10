@@ -121,8 +121,8 @@ export default function WhyOutcome({ answers, root, outcome, fromExperience, onC
         </div>
       </div>
 
-      <div className="space-y-3 rounded-xl border border-border/50 p-4" data-guide="why-next">
-        <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Use it next</p>
+      <div className="space-y-3 border-t border-border/40 pt-4" data-guide="why-next">
+        <p className="eyebrow text-muted-foreground">Use it next</p>
         <ul className="space-y-2 text-sm leading-relaxed">
           <li>
             <a

@@ -438,6 +438,27 @@ export function resultKind(line: string): ResultKind {
   return purposeKind(text) ?? 'none';
 }
 
+/**
+ * Where a line starts saying what happened, or what the work was for, as a
+ * position in the line, reading from `from`. -1 when nothing there says it.
+ * Used to mark the sentence; it takes no part in the score.
+ */
+export function resultStart(line: string, from = 0): number {
+  const kind = resultKind(line);
+  if (kind !== 'result' && kind !== 'aim') return -1;
+  const starts = [
+    ...RESULT_PATTERNS,
+    ADOPTION_OUTCOME_PATTERN,
+    OBSTACLE_OUTCOME_PATTERN,
+    PURPOSE_PATTERN,
+    SO_PRESENT,
+    ON_TIME,
+  ]
+    .map((pattern) => line.slice(from).search(pattern))
+    .filter((index) => index >= 0);
+  return starts.length ? from + Math.min(...starts) : -1;
+}
+
 /** True when the line says what happened because of the work. */
 export function hasResult(text: string): boolean {
   return resultKind(text) === 'result';

@@ -1,12 +1,11 @@
 import type * as React from 'react';
+import { cn } from '../../lib/utils';
 import WordHelp from '../shared/WordHelp';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { type WhyOutcome as Outcome, WHY_COUNT } from './shared';
 import WhyOutcome from './WhyOutcome';
 
 type WhySummaryProps = {
   whyStatement: string;
-  chain: string[];
   isComplete: boolean;
   sequentialCount: number;
   nextStep: string;
@@ -24,7 +23,6 @@ type WhySummaryProps = {
 
 export default function WhySummary({
   whyStatement,
-  chain,
   isComplete,
   sequentialCount,
   nextStep,
@@ -39,114 +37,89 @@ export default function WhySummary({
 }: WhySummaryProps) {
   const chosen = rootIndex ?? WHY_COUNT - 1;
   return (
-    <Card className="border-foam/40 bg-overlay/25 text-foreground">
-      <CardHeader>
-        <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Session summary</p>
-        <CardTitle className="text-2xl font-semibold text-foreground">Why Statement</CardTitle>
-        <div className="text-sm text-muted-foreground" role="status">
+    <section aria-labelledby="why-summary-title" className="space-y-7">
+      <div className="space-y-2">
+        <h2 id="why-summary-title" className="text-2xl font-semibold">
+          Why Statement
+        </h2>
+        <p className="text-sm text-muted-foreground" role="status">
           {isComplete
             ? 'Chain complete: all 5 layers answered'
             : `Depth progress: ${sequentialCount} of ${WHY_COUNT} layers answered`}
-        </div>
-        <WordHelp words={['whyStatement', 'snapshot']} className="pt-2" />
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="rounded-2xl border border-border/50 bg-overlay/30 p-5 text-lg leading-relaxed text-foreground">
+        </p>
+        <p
+          className={cn(
+            'max-w-[60ch] break-words leading-relaxed',
+            isComplete
+              ? 'pt-2 font-display text-xl text-foreground'
+              : 'text-sm text-muted-foreground'
+          )}
+        >
           {whyStatement}
-        </div>
+        </p>
+        <WordHelp words={['whyStatement', 'snapshot']} className="pt-2" />
+      </div>
 
-        {isComplete && answers && onRootChange && (
-          <fieldset
-            className="m-0 min-w-0 space-y-2 border-0 p-0"
-            data-guide-root={rootIndex === undefined ? undefined : 'chosen'}
-          >
-            <legend className="font-display text-lg font-semibold text-foreground">
-              Which answer is the real reason?
-            </legend>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              The last answer is not always the deepest one. Pick the line that names what you
-              actually want, and the statement above will use it.
-            </p>
-            <div className="space-y-1.5">
-              {answers.map((answer, index) =>
-                answer.trim() ? (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: five fixed layers
-                  <label key={index} className="relative block">
-                    <input
-                      type="radio"
-                      name="why-root"
-                      checked={chosen === index}
-                      onChange={() => onRootChange(index)}
-                      className="peer absolute inset-0 cursor-pointer opacity-0"
+      {isComplete && answers && onRootChange && (
+        <fieldset
+          className="min-w-0 space-y-2"
+          data-guide-root={rootIndex === undefined ? undefined : 'chosen'}
+        >
+          <legend className="font-display text-lg font-semibold text-foreground">
+            Which answer is the real reason?
+          </legend>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            The last answer is not always the deepest one. Pick the line that names what you
+            actually want, and the statement above will use it.
+          </p>
+          <div className="border-t border-border/60">
+            {answers.map((answer, index) =>
+              answer.trim() ? (
+                // biome-ignore lint/suspicious/noArrayIndexKey: five fixed layers
+                <label key={index} className="relative block border-b border-border/40">
+                  <input
+                    type="radio"
+                    name="why-root"
+                    checked={chosen === index}
+                    onChange={() => onRootChange(index)}
+                    className="peer absolute inset-0 cursor-pointer opacity-0"
+                  />
+                  <span className="flex items-baseline gap-3 rounded-md px-2 py-2.5 text-sm leading-relaxed text-muted-foreground transition-colors duration-150 peer-checked:bg-foam/10 peer-checked:text-foreground peer-hover:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'size-3 shrink-0 translate-y-0.5 rounded-full border',
+                        chosen === index ? 'border-foam bg-foam' : 'border-border'
+                      )}
                     />
-                    <span className="flex items-start gap-3 rounded-lg border border-border/50 px-3 py-2 text-sm leading-relaxed text-muted-foreground transition-colors peer-checked:border-foam peer-checked:bg-foam/10 peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
-                      <span className="num-index pt-0.5 text-xs text-muted-foreground">
-                        {index + 1}
-                      </span>
-                      <span className="min-w-0 break-words">{answer.trim()}</span>
-                    </span>
-                  </label>
-                ) : null
-              )}
-            </div>
-          </fieldset>
-        )}
-
-        <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Evidence trail</p>
-          {chain.length === 0 ? (
-            <p className="mt-2 text-sm text-muted-foreground">
-              Your chain appears here as you answer, one condensed reason per layer.
-            </p>
-          ) : (
-            <ol className="mt-3 space-y-2">
-              {chain.map((item, index) => (
-                <li key={index} className="flex items-start gap-3 text-sm">
-                  <span
-                    className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-primary/50 bg-primary/10 text-xs font-semibold text-foreground"
-                    aria-hidden
-                  >
-                    {index + 1}
+                    <span className="num-index text-xs">{index + 1}</span>
+                    <span className="min-w-0 break-words">{answer.trim()}</span>
                   </span>
-                  <span className="leading-relaxed text-foreground">
-                    {item}
-                    {index < chain.length - 1 && (
-                      <span aria-hidden className="ml-2 text-muted-foreground">
-                        ↓
-                      </span>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
+                </label>
+              ) : null
+            )}
+          </div>
+        </fieldset>
+      )}
+
+      {isComplete && nextStep && (
+        <div className="border-t border-gold/50 pt-4">
+          <p className="eyebrow text-gold">Test this by</p>
+          <p className="mt-2 max-w-[60ch] leading-relaxed text-foreground">{nextStep}</p>
         </div>
+      )}
 
-        <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Test this by</p>
-          {isComplete && nextStep ? (
-            <p className="mt-2 rounded-xl border border-gold/35 bg-gold/8 p-4 text-sm leading-relaxed text-foreground">
-              {nextStep}
-            </p>
-          ) : (
-            <p className="mt-2 text-sm text-muted-foreground">
-              Finish all five layers to get one concrete next step derived from your answers.
-            </p>
-          )}
-        </div>
+      {isComplete && answers && outcome && onOutcomeChange && (
+        <WhyOutcome
+          answers={answers}
+          root={root}
+          outcome={outcome}
+          fromExperience={fromExperience}
+          onChange={onOutcomeChange}
+        />
+      )}
 
-        {isComplete && answers && outcome && onOutcomeChange && (
-          <WhyOutcome
-            answers={answers}
-            root={root}
-            outcome={outcome}
-            fromExperience={fromExperience}
-            onChange={onOutcomeChange}
-          />
-        )}
-
-        {children}
-      </CardContent>
-    </Card>
+      {children}
+    </section>
   );
 }

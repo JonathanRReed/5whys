@@ -20,7 +20,8 @@ function controlledPanel(button: HTMLElement) {
 const example = { persona: 'Student', topic: 'Career', answers: ['Example one', 'Example two'] };
 const whyProps = {
   responses: ['', ''],
-  sequentialCount: 0,
+  // Two open depths: a locked one has no example to disclose.
+  sequentialCount: 1,
   prompts: ['First prompt', 'Second prompt'],
   example,
   onResponseChange: () => {},

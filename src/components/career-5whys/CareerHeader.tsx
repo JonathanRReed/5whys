@@ -1,6 +1,5 @@
 import { cn } from '../../lib/utils';
 import QuickStartTiles from '../QuickStartTiles';
-import { Card, CardHeader, CardTitle } from '../ui/card';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { LENSES, type Lens, lensConfig, normalizeTopic } from './shared';
@@ -9,8 +8,6 @@ type CareerHeaderProps = {
   showHeader: boolean;
   track: Lens;
   topic: string;
-  sequentialCount: number;
-  progressPercent: number;
   onTrackChange: (track: Lens) => void;
   onTopicChange: (topic: string) => void;
   /** The placeholder in the visitor's register. Students by default. */
@@ -21,8 +18,6 @@ export default function CareerHeader({
   showHeader,
   track,
   topic,
-  sequentialCount,
-  progressPercent,
   onTrackChange,
   onTopicChange,
   topicPlaceholder,
@@ -63,20 +58,13 @@ export default function CareerHeader({
         </header>
       )}
 
-      <Card
-        data-guide="why-track"
-        className="bg-card/98 border-border/55 text-foreground shadow-[0_20px_80px_hsl(var(--background)/0.28)]"
-      >
-        <CardHeader className="space-y-6">
-          <div>
-            <CardTitle className="text-2xl font-semibold">Choose where to start</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              The questions follow what you have now: a role, an interest, or one thing you did.
-            </p>
-          </div>
-          <div className="flex flex-col gap-3 md:flex-row">
+      <div data-guide="why-track" className="space-y-4">
+        <div className="space-y-3">
+          <h2 id="why-start-title" className="text-lg font-semibold">
+            Choose where to start
+          </h2>
+          <fieldset aria-labelledby="why-start-title" className="flex flex-wrap gap-2">
             {LENSES.map((key) => {
-              const config = lensConfig(key);
               const isActive = track === key;
               return (
                 <button
@@ -84,59 +72,43 @@ export default function CareerHeader({
                   type="button"
                   onClick={() => onTrackChange(key)}
                   aria-pressed={isActive}
+                  aria-describedby={isActive ? 'why-start-about' : undefined}
                   className={cn(
-                    'flex-1 rounded-2xl border px-4 py-5 text-left transition-all',
-                    'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary',
+                    'min-h-10 rounded-lg border px-3.5 py-2 text-left text-sm transition-colors duration-150',
+                    'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring',
                     isActive
-                      ? 'border-primary/80 bg-primary/10 shadow-inner text-foreground'
-                      : 'border-border/50 bg-transparent text-foreground hover:border-border/70'
+                      ? 'border-foam bg-foam/12 font-medium text-foreground'
+                      : 'border-border text-muted-foreground hover:bg-overlay/40 hover:text-foreground'
                   )}
                 >
-                  <p className="text-sm font-semibold">{config.label}</p>
-                  <p className="text-xs text-muted-foreground mt-2">{config.description}</p>
+                  {lensConfig(key).label}
                 </button>
               );
             })}
-          </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <Label
-                htmlFor="career-topic"
-                className="text-xs uppercase tracking-[0.3em] text-muted-foreground"
-              >
-                {activeTrack.topicLabel}
-              </Label>
-              <Input
-                id="career-topic"
-                value={topic}
-                onChange={(event) => onTopicChange(event.target.value)}
-                placeholder={topicPlaceholder ?? activeTrack.topicPlaceholder}
-                aria-describedby={readsAs ? 'career-topic-reads-as' : undefined}
-                className="mt-2 bg-overlay/30 border-border/50 text-foreground placeholder:text-muted-foreground"
-              />
-              {readsAs && (
-                <p id="career-topic-reads-as" className="mt-2 text-xs text-muted-foreground">
-                  The prompts will call this <span className="text-foreground">{readsAs}</span>.
-                </p>
-              )}
-            </div>
-            <div>
-              <Label className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-                Progress
-              </Label>
-              <div className="mt-2 flex items-center gap-3 rounded-2xl border border-border/50 bg-overlay/20 px-4 py-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full border border-primary/50 bg-primary/10 text-lg font-semibold text-foreground">
-                  {sequentialCount}
-                </div>
-                <div>
-                  <p className="text-sm text-foreground">Questions answered</p>
-                  <p className="text-xs text-muted-foreground">{progressPercent}% complete</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </CardHeader>
-      </Card>
+          </fieldset>
+          <p id="why-start-about" className="text-sm text-muted-foreground">
+            {activeTrack.description}
+          </p>
+        </div>
+        <div>
+          <Label htmlFor="career-topic" className="eyebrow text-[0.72rem] text-muted-foreground">
+            {activeTrack.topicLabel}
+          </Label>
+          <Input
+            id="career-topic"
+            value={topic}
+            onChange={(event) => onTopicChange(event.target.value)}
+            placeholder={topicPlaceholder ?? activeTrack.topicPlaceholder}
+            aria-describedby={readsAs ? 'career-topic-reads-as' : undefined}
+            className="mt-1 h-12 rounded-none border-0 border-b border-border bg-transparent px-0 font-display text-2xl text-foreground placeholder:font-sans placeholder:text-base placeholder:text-muted-foreground focus-visible:border-foam focus-visible:ring-0 md:text-2xl dark:bg-transparent"
+          />
+          {readsAs && (
+            <p id="career-topic-reads-as" className="mt-2 text-xs text-muted-foreground">
+              The prompts will call this <span className="text-foreground">{readsAs}</span>.
+            </p>
+          )}
+        </div>
+      </div>
     </>
   );
 }

@@ -93,7 +93,7 @@ export default function RewriteHelp({ line, noneFollowUp = DEFAULT_NONE_FOLLOW_U
     !brokenWording(result.value.rewrite);
 
   return (
-    <div className="space-y-3 rounded-2xl border border-border/40 p-4">
+    <div className="space-y-3 border-t border-border/40 pt-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           Want a second wording? It uses only what you wrote and runs on this device.

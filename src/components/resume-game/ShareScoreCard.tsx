@@ -4,7 +4,6 @@ import { localDate } from '../../lib/local-date';
 import type { BulletRecord } from '../../lib/resume-game';
 import { STRONG_SCORE } from '../../lib/resume-game';
 import { Button } from '../ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 
 type Props = {
   bullets: BulletRecord[];
@@ -123,35 +122,31 @@ export default function ShareScoreCard({ bullets }: Props) {
   if (!allStrong) return null;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-xl">Share this</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div
-          ref={cardRef}
-          className="rounded-2xl border border-border/35 bg-card/80 p-6 text-center"
-        >
-          <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Resume Game</p>
-          <p className="mt-2 text-5xl font-bold text-foam">
-            {strongCount} of {total}
-          </p>
-          <p className="text-sm text-muted-foreground">lines strong</p>
-          <p className="mt-4 text-sm text-muted-foreground">{summary}</p>
-          <p className="mt-4 text-xs text-muted-foreground">5whys.jonathanrreed.com</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Button type="button" variant="outline" onClick={handleDownload} disabled={downloading}>
-            {downloading ? 'Downloading...' : 'Download image'}
-          </Button>
-          <Button type="button" variant="outline" onClick={handleCopyText}>
-            {copied ? 'Copied' : 'Copy text'}
-          </Button>
-        </div>
-        <div aria-live="polite" className="sr-only" role="status">
-          {statusMessage ? <span key={statusMessage.id}>{statusMessage.text}</span> : null}
-        </div>
-      </CardContent>
-    </Card>
+    <section className="space-y-4 border-t border-border/40 pt-8">
+      <h2 className="text-xl font-semibold">Share this</h2>
+      <div
+        ref={cardRef}
+        className="max-w-md rounded-md border border-border bg-card p-6 text-center"
+      >
+        <p className="eyebrow text-muted-foreground">Resume Game</p>
+        <p className="mt-2 text-5xl font-bold text-foam">
+          {strongCount} of {total}
+        </p>
+        <p className="text-sm text-muted-foreground">lines strong</p>
+        <p className="mt-4 text-sm text-muted-foreground">{summary}</p>
+        <p className="mt-4 text-xs text-muted-foreground">5whys.jonathanrreed.com</p>
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <Button type="button" variant="outline" onClick={handleDownload} disabled={downloading}>
+          {downloading ? 'Downloading...' : 'Download image'}
+        </Button>
+        <Button type="button" variant="outline" onClick={handleCopyText}>
+          {copied ? 'Copied' : 'Copy text'}
+        </Button>
+      </div>
+      <div aria-live="polite" className="sr-only" role="status">
+        {statusMessage ? <span key={statusMessage.id}>{statusMessage.text}</span> : null}
+      </div>
+    </section>
   );
 }

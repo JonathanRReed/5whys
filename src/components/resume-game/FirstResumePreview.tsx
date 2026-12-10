@@ -20,7 +20,7 @@ export default function FirstResumePreview({ draft, text }: { draft: ResumeDraft
       </h3>
       <div
         data-testid="first-resume-preview"
-        className="min-h-48 space-y-4 break-words rounded-2xl border border-border/40 bg-overlay/15 p-5 text-sm leading-relaxed"
+        className="min-h-48 space-y-4 break-words rounded-md border border-border bg-card p-5 font-display text-sm leading-relaxed"
       >
         {empty ? (
           <p className="text-muted-foreground">It appears here as you type.</p>
@@ -76,7 +76,7 @@ export default function FirstResumePreview({ draft, text }: { draft: ResumeDraft
 function PreviewSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-2">
-      <h4 className="border-b border-border/40 pb-1 font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
+      <h4 className="border-b border-border/40 pb-1 font-sans text-sm font-semibold text-muted-foreground">
         {title}
       </h4>
       {children}
