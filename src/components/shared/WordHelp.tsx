@@ -3,9 +3,9 @@ import { GLOSSARY, type GlossaryKey } from '../../lib/glossary';
 import { cn } from '../../lib/utils';
 
 /**
- * "Words on this page": the terms a first-time visitor may not know, each a
- * button that shows one plain sentence under the row. It sits where the
- * words are used, for the people who never open the guide.
+ * The words a first-time visitor may not know, each underlined with dots and
+ * showing one plain sentence when pressed. It sits where the words are used,
+ * for the people who never open the guide.
  */
 export default function WordHelp({
   words,
@@ -18,8 +18,8 @@ export default function WordHelp({
   const id = React.useId();
   return (
     <div className={cn('space-y-2', className)} data-word-help>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-muted-foreground">
-        <span>New word? Press it:</span>
+      <p className="flex flex-wrap items-baseline gap-x-3 gap-y-3 text-sm text-muted-foreground">
+        <span>{words.length === 1 ? 'What this means:' : 'What these words mean:'}</span>
         {words.map((word) => (
           <button
             key={word}
@@ -27,33 +27,34 @@ export default function WordHelp({
             aria-expanded={open === word}
             aria-controls={id}
             onClick={() => setOpen((current) => (current === word ? null : word))}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setOpen(null);
+            }}
             className={cn(
-              'inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border px-3 py-0.5 text-left text-sm transition-colors',
-              'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-              open === word
-                ? 'border-foam bg-foam/12 text-foreground'
-                : 'border-border/60 text-foreground hover:border-foam/70'
+              // The padded pseudo-element makes a line of text tall enough to tap.
+              'relative max-w-full rounded-sm text-left text-foreground underline decoration-dotted decoration-1 underline-offset-4 after:absolute after:-inset-x-1 after:-inset-y-2.5',
+              'hover:decoration-solid focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+              open === word ? 'decoration-foam decoration-solid' : 'decoration-muted-foreground'
             )}
           >
             {GLOSSARY[word].term}
-            <span aria-hidden="true" className="text-xs text-muted-foreground">
-              ?
-            </span>
           </button>
         ))}
-      </div>
-      <p
-        id={id}
-        role="note"
-        hidden={open === null}
-        className="rounded-lg border border-border/50 bg-overlay/30 px-3 py-2 text-sm leading-relaxed text-foreground"
-      >
-        {open && (
-          <>
-            <span className="font-medium">{GLOSSARY[open].term}:</span> {GLOSSARY[open].means}
-          </>
-        )}
       </p>
+      <div aria-live="polite">
+        <p
+          id={id}
+          role="note"
+          hidden={open === null}
+          className="border-y border-border py-2 text-sm leading-relaxed text-foreground"
+        >
+          {open && (
+            <>
+              <span className="font-medium">{GLOSSARY[open].term}:</span> {GLOSSARY[open].means}
+            </>
+          )}
+        </p>
+      </div>
     </div>
   );
 }
