@@ -6,10 +6,12 @@ import UpdateNotice from '../components/UpdateNotice';
 // Upright headings use weight and optical size only, so they load the cut
 // with those two axes: 67 KB in place of 121 KB on every page.
 import '@fontsource-variable/fraunces/opsz.css';
-import '@fontsource-variable/fraunces/full-italic.css';
+import '@fontsource-variable/fraunces/opsz-italic.css';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 import '../styles/globals.css';
+import palette from '../styles/globals.css?raw';
+import { themeColors } from '../../scripts/theme-colors.mjs';
 import themeInit from '../scripts/theme-init.js?raw';
 import { ogImageFor } from '../config/og';
 import offlineRegistration from '../../scripts/offline/register.js?raw';
@@ -75,6 +77,7 @@ const pageNoScriptContext = Array.isArray(noScriptContext)
   ? noScriptContext
   : [noScriptContext].filter(Boolean);
 const noScriptParagraphs = [...defaultNoScriptContext, ...pageNoScriptContext].filter(Boolean);
+const { night, dawn } = themeColors(palette);
 ---
 
 <html lang="en" data-theme="night">
@@ -82,7 +85,30 @@ const noScriptParagraphs = [...defaultNoScriptContext, ...pageNoScriptContext].f
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content={night} data-night={night} data-dawn={dawn} />
     <script is:inline set:html={themeInit} />
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const chrome = document.querySelector('meta[name="theme-color"]');
+        const updateChrome = () => {
+          chrome.content = chrome.dataset[root.dataset.theme];
+        };
+        updateChrome();
+        new MutationObserver(updateChrome).observe(root, { attributeFilter: ['data-theme'] });
+
+        // The saved reading font is much wider than the default faces.
+        if (root.dataset.font === 'dyslexic') {
+          const regular = document.createElement('link');
+          regular.rel = 'preload';
+          regular.as = 'font';
+          regular.type = 'font/woff2';
+          regular.crossOrigin = 'anonymous';
+          regular.href = '/fonts/OpenDyslexic-400-normal-latin.woff2';
+          document.head.appendChild(regular);
+        }
+      })();
+    </script>
     <Seo
       title={title}
       description={description}
@@ -332,7 +358,6 @@ const noScriptParagraphs = [...defaultNoScriptContext, ...pageNoScriptContext].f
           </div>
         </div>
       </footer>
-      <script src="../scripts/reveal.ts"></script>
       <script src="../scripts/device-cleared.ts"></script>
     </div>
   </body>

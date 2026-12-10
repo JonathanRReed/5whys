@@ -5,9 +5,10 @@
  * exported file has it (see `copyLines`), so what the desk says about the
  * copy is what the file holds.
  */
-import { cleanCopy, copyLines, isTitleLine, lineKey, rewrittenLines } from './export';
+import { cleanCopy, copyLines, isTitleLine, rewrittenLines } from './export';
 import { logicalLines } from './layout';
 import { contactLineIds } from './repairs';
+import { lineKey } from './rewrites';
 import type { ExportOptions, PrintParagraph, ResumeDoc, SectionKind } from './types';
 
 /** A line reduced to its words, to match a rewrite to the line it replaces. */

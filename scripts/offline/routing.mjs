@@ -1,4 +1,6 @@
 /** Only the shell worker owns these caches. Model caches belong to src/lib/models. */
+export const OFFLINE_NOT_FOUND_URL = '/offline-not-found/';
+
 export const SHELL_CACHE_PREFIX = 'career-studio-shell-';
 
 export function obsoleteShellCache(name, current) {

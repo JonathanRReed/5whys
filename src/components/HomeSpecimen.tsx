@@ -115,10 +115,12 @@ export default function HomeSpecimen() {
   const [carryFailed, setCarryFailed] = React.useState(false);
   const [copyNotice, setCopyNotice] = React.useState<string | null>(null);
   const postingLimit = MAX_POSTING.toLocaleString('en-US');
-  // The button is server-rendered before this island loads. Until it is live
-  // it says so, instead of swallowing a tap.
-  const [live, setLive] = React.useState(false);
-  React.useEffect(() => setLive(true), []);
+  // The island hydrates as it nears the viewport. A press made before then is
+  // queued by the page script and replayed once this event fires.
+  const root = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    root.current?.dispatchEvent(new Event('home-specimen:ready', { bubbles: true }));
+  }, []);
   // The button that was pressed is replaced by another: hand focus to it, so
   // a keyboard or screen-reader user is not dropped at the top of the page.
   const afterRef = React.useRef<HTMLAnchorElement>(null);
@@ -275,7 +277,10 @@ export default function HomeSpecimen() {
   }));
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
+    <div
+      ref={root}
+      className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start"
+    >
       <div className="space-y-5 lg:sticky lg:top-28">
         <h2 className="text-3xl text-foreground sm:text-[2.4rem] sm:leading-[1.08]">
           See what a job posting is actually asking for.
@@ -293,6 +298,7 @@ export default function HomeSpecimen() {
                 <label key={entry.id} className="relative">
                   <input
                     type="radio"
+                    data-specimen-action=""
                     name="home-sample"
                     checked={sampleId === entry.id}
                     onChange={() => chooseSample(entry.id)}
@@ -330,18 +336,20 @@ export default function HomeSpecimen() {
               ref={beforeRef}
               type="button"
               onClick={sort}
+              data-specimen-action=""
               onPointerEnter={warmEngine}
               onPointerDown={warmEngine}
               onFocus={warmEngine}
-              disabled={!live || !source.trim() || decoding}
+              disabled={!source.trim() || decoding}
               className="inline-flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
             >
-              {decoding ? 'Decoding posting' : live ? 'Decode this posting' : 'Getting ready'}
+              {decoding ? 'Decoding posting' : 'Decode this posting'}
             </button>
           )}
-          {!requirements && live && (
+          {!requirements && (
             <button
               type="button"
+              data-specimen-action=""
               onClick={() => {
                 setPasteClipped(false);
                 setOwn((current) => (current === null ? '' : null));
@@ -387,7 +395,9 @@ export default function HomeSpecimen() {
         <p className="sr-only" role="status">
           {requirements
             ? `Decoded: ${counts.map(({ section, count }) => `${count} ${LABEL[section].toLowerCase()}`).join(', ')}${asks.length ? `, and ${asks.length} ${asks.length === 1 ? 'phrase' : 'phrases'} worth asking about` : ''}.`
-            : ''}
+            : decoding
+              ? 'Decoding the posting.'
+              : ''}
         </p>
         <ul
           className={cn(

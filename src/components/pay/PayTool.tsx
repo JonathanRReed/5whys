@@ -1537,6 +1537,7 @@ function AmountField({
 }: AmountFieldProps) {
   const [text, setText] = React.useState(shownText(value, percent, symbol, to));
   const [error, setError] = React.useState<string | null>(null);
+  const errorMessage = useSettledAnnouncement(error ?? '', true, 500);
   const lastCommitted = React.useRef(value);
   const lastTop = React.useRef(to ?? null);
   const noteId = React.useId();
@@ -1605,6 +1606,7 @@ function AmountField({
           className="text-base"
         />
       </label>
+      <Announcer message={errorMessage} />
       {note && (
         <p
           id={noteId}

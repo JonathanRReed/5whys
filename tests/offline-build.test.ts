@@ -46,6 +46,7 @@ test('precache follows HTML, static imports, default Latin fonts and install ico
     '/career/',
     '/favicon.ico',
     '/icons/maskable-512.png',
+    '/offline-not-found/',
     '/site.webmanifest',
   ]);
   expect(report.files).toBe(report.urls.length);
@@ -54,8 +55,7 @@ test('precache follows HTML, static imports, default Latin fonts and install ico
     true
   );
   expect(precachePath('models/index.html')).toBeNull();
-  // The host redirects /404.html, and one redirect fails the whole install.
-  expect(precachePath('404.html')).toBeNull();
+  expect(precachePath('404.html')).toBe('/offline-not-found/');
 });
 
 test('precache version is deterministic and binds file contents, paths, and worker behavior', () => {

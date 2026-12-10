@@ -62,7 +62,6 @@ export {
   type AddRequirementOptions,
   addRequirement,
   bulletsFromRequirements,
-  bulletToRequirement,
   carryOverDecisions,
   confirmAllSuggested,
   confirmedRequirements,
@@ -76,7 +75,6 @@ export {
   redecodeRequirements,
   removeRequirement,
   requirementIdMap,
-  requirementsFromBullets,
   requirementToBullet,
   restoreRequirement,
   type SectionCounts,
@@ -88,6 +86,7 @@ export {
   readDocument,
 } from './resume-lines';
 export { SAMPLE_POSTING, SAMPLE_POSTING_COMPANY, SAMPLE_POSTING_TITLE } from './sample';
+export { bulletToRequirement, requirementsFromBullets } from './saved-requirements';
 export {
   decideSection,
   findCues,

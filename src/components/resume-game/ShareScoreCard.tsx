@@ -1,5 +1,5 @@
-import { toPng } from 'html-to-image';
 import * as React from 'react';
+import { loadFeature } from '../../lib/lazy-feature';
 import { localDate } from '../../lib/local-date';
 import type { BulletRecord } from '../../lib/resume-game';
 import { STRONG_SCORE } from '../../lib/resume-game';
@@ -70,6 +70,8 @@ export default function ShareScoreCard({ bullets }: Props) {
     setDownloading(true);
     const id = startOperation('Making the image...');
     try {
+      const { toPng } = await loadFeature(import('html-to-image'));
+      if (!cardRef.current) return;
       const dataUrl = await toPng(cardRef.current, { pixelRatio: 2 });
       if (!cardRef.current) return;
       const link = document.createElement('a');

@@ -30,8 +30,12 @@ self.addEventListener('install', (event) => {
                   }
                 }
               }
-              const response = await fetch(new Request(url, { cache: 'no-cache' }));
-              if (!response.ok || response.redirected) throw new Error(`Could not cache ${url}`);
+              const response = await fetch(
+                new Request(url, { cache: 'no-cache', priority: 'low' })
+              );
+              const expected =
+                url === OFFLINE_NOT_FOUND_URL ? response.status === 404 : response.ok;
+              if (!expected || response.redirected) throw new Error(`Could not cache ${url}`);
               const headers = new Headers(response.headers);
               headers.set('x-studio-revision', REVISIONS[url]);
               await cache.put(
@@ -95,7 +99,7 @@ self.addEventListener('message', (event) => {
           )
             continue;
           if (await cache.match(url, { ignoreVary: true })) continue;
-          await fetchAndCache(new Request(url), cache).catch(() => {});
+          await fetchAndCache(new Request(url, { priority: 'low' }), cache).catch(() => {});
         }
       })()
     );
@@ -138,8 +142,10 @@ self.addEventListener('fetch', (event) => {
           const saved = await (await caches.open(CACHE_NAME)).match(navigationKey(request.url));
           return saved ?? response;
         } catch (error) {
-          const saved = await (await caches.open(CACHE_NAME)).match(navigationKey(request.url));
-          if (saved) return saved;
+          const cache = await caches.open(CACHE_NAME);
+          const saved = await cache.match(navigationKey(request.url));
+          const fallback = saved ?? (await cache.match(OFFLINE_NOT_FOUND_URL));
+          if (fallback) return fallback;
           throw error;
         }
       })()

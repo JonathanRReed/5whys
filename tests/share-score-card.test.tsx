@@ -121,6 +121,7 @@ it('leaving the card while generating does not trigger a late download', async (
   );
   const view = renderCard();
   fireEvent.click(screen.getByRole('button', { name: 'Download image' }));
+  await waitFor(() => expect(finish).toBeTypeOf('function'));
   view.unmount();
   await act(async () => {
     finish('data:image/png;base64,fake');

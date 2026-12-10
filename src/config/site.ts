@@ -15,7 +15,6 @@ export const siteConfig = {
     'Jonathan R. Reed',
     'Jonathan Reed',
   ],
-  themeColor: '#11140f',
   ogImage: '/og/home.png',
   locale: 'en_US',
   author: {

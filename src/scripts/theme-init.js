@@ -31,7 +31,6 @@
     doc.documentElement.dataset.theme = theme;
     const font = readFont();
     if (font) doc.documentElement.dataset.font = font;
-    doc.documentElement.classList.add('js');
   };
 
   apply(document, read());

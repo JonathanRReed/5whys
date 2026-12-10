@@ -115,11 +115,79 @@
   font-display: swap;
 }
 
+/* Arial's adjusted widths and vertical metrics are closer to Inter before it loads. */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("Liberation Sans");
+  font-weight: 100 500;
+  size-adjust: 107%;
+  ascent-override: 90.54%;
+  descent-override: 22.54%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial Bold"), local("Liberation Sans Bold");
+  font-weight: 501 900;
+  size-adjust: 101%;
+  ascent-override: 95.92%;
+  descent-override: 23.88%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Fraunces Fallback";
+  src: local("Georgia");
+  font-weight: 100 500;
+  size-adjust: 101%;
+  ascent-override: 96.83%;
+  descent-override: 25.25%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Fraunces Fallback";
+  src: local("Georgia Bold");
+  font-weight: 501 900;
+  size-adjust: 95%;
+  ascent-override: 102.95%;
+  descent-override: 26.84%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Fraunces Fallback";
+  src: local("Georgia Italic");
+  font-style: italic;
+  font-weight: 100 900;
+  size-adjust: 84%;
+  ascent-override: 116.43%;
+  descent-override: 30.36%;
+  line-gap-override: 0%;
+}
+
+/* OpenDyslexic has wider glyphs and taller line metrics than the system sans. */
+@font-face {
+  font-family: "OpenDyslexic Fallback";
+  src: local("Arial"), local("Liberation Sans");
+  font-weight: 100 499;
+  size-adjust: 178%;
+  ascent-override: 73.03%;
+  descent-override: 29.21%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "OpenDyslexic Fallback";
+  src: local("Arial Bold"), local("Liberation Sans Bold");
+  font-weight: 500 900;
+  size-adjust: 175%;
+  ascent-override: 74.29%;
+  descent-override: 29.71%;
+  line-gap-override: 0%;
+}
+
 @theme {
-  --font-display: "Fraunces Variable", Georgia, Cambria, ui-serif, serif;
+  --font-display: "Fraunces Variable", "Fraunces Fallback", Georgia, Cambria, ui-serif, serif;
   --font-sans:
-    "Inter Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
+    "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
   --font-mono:
     "JetBrains Mono Variable", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
@@ -162,9 +230,9 @@
 }
 
 :root[data-font="dyslexic"] {
-  --font-display: "OpenDyslexic", "Nebula Sans", system-ui, sans-serif;
-  --font-sans: "OpenDyslexic", "Nebula Sans", system-ui, sans-serif;
-  --font-mono: "OpenDyslexic", "Nebula Sans", system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --font-sans: "OpenDyslexic", "OpenDyslexic Fallback", "Nebula Sans", system-ui, sans-serif;
+  --font-mono: var(--font-sans);
 }
 
 @utility nav-pill-group {
@@ -418,12 +486,8 @@
 }
 
 @utility display-italic {
-  /* Italic display accent (Fraunces italic) for emphasized words in headings */
   font-style: italic;
-  font-variation-settings:
-    "opsz" 90,
-    "SOFT" 40,
-    "WONK" 1;
+  font-variation-settings: "opsz" 90;
 }
 
 @utility specimen {
@@ -704,6 +768,15 @@
   animation: fg-rule 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* The wider reading font wraps the fixed SVG labels at word boundaries. */
+.home-diagram .diagram-wrap,
+:root[data-font="dyslexic"] .home-diagram .diagram-line {
+  display: none;
+}
+:root[data-font="dyslexic"] .home-diagram .diagram-wrap {
+  display: inline;
+}
+
 /* Taproot path uses pathLength="1" so the draw is resolution-independent */
 .fg-root-path {
   stroke-dasharray: 1;
@@ -739,61 +812,6 @@
     animation: none;
     stroke-dashoffset: 0;
   }
-}
-
-/* ============================================================================
-   Premium Polish: Scroll Reveal Animations
-   ============================================================================ */
-/* Gated on the js class the boot script sets: without JavaScript, nothing is hidden. */
-.js .reveal {
-  opacity: 0;
-  transform: translateY(20px);
-  transition:
-    opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.js .reveal.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Staggered reveal for children */
-.js .reveal-stagger > * {
-  opacity: 0;
-  transform: translateY(16px);
-  transition:
-    opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.js .reveal-stagger.visible > *:nth-child(1) {
-  transition-delay: 0ms;
-}
-
-.js .reveal-stagger.visible > *:nth-child(2) {
-  transition-delay: 75ms;
-}
-
-.js .reveal-stagger.visible > *:nth-child(3) {
-  transition-delay: 150ms;
-}
-
-.js .reveal-stagger.visible > *:nth-child(4) {
-  transition-delay: 225ms;
-}
-
-.js .reveal-stagger.visible > *:nth-child(5) {
-  transition-delay: 300ms;
-}
-
-.js .reveal-stagger.visible > *:nth-child(6) {
-  transition-delay: 375ms;
-}
-
-.js .reveal-stagger.visible > * {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 /* ============================================================================
@@ -914,13 +932,6 @@ input[type="range"]::-moz-range-thumb {
   [class*="slide-in"],
   [class*="slide-out"] {
     animation: none !important;
-  }
-
-  .js .reveal,
-  .js .reveal-stagger > * {
-    opacity: 1;
-    transform: none;
-    transition: none;
   }
 
   .shimmer-text {

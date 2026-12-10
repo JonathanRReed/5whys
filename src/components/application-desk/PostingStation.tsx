@@ -127,6 +127,17 @@ function withSkills(bullets: DecodedBullet[]): DecodedBullet[] {
 }
 
 export default function PostingStation({ desk }: { desk: DeskState }) {
+  const [postingScrolls, setPostingScrolls] = React.useState(false);
+  const watchPostingScroll = React.useCallback((region: HTMLElement | null) => {
+    if (!region) return;
+    const measure = () => setPostingScrolls(region.scrollHeight > region.clientHeight);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(region);
+    if (region.firstElementChild) observer.observe(region.firstElementChild);
+    return () => observer.disconnect();
+  }, []);
   const { application, role, changeGlow, changeApplications, changeDesks } = desk;
   const [draft, setDraft] = React.useState('');
   const [editing, setEditing] = React.useState(false);
@@ -499,13 +510,15 @@ export default function PostingStation({ desk }: { desk: DeskState }) {
             </li>
           ))}
         </ul>
-        {/* Named, so a browser that puts the scroller in the Tab order announces it. */}
+        {/* Give the scroll region a Tab stop in browsers that do not add one. */}
         <section
+          ref={watchPostingScroll}
           aria-label="The posting, highlighted"
-          className="max-h-[36rem] overflow-y-auto rounded-xl border border-border/40 bg-card/60 p-5 text-sm leading-7 whitespace-pre-wrap lg:sticky lg:top-24"
+          tabIndex={postingScrolls ? 0 : undefined}
+          className="max-h-[36rem] overflow-y-auto rounded-xl border border-border/40 bg-card/60 p-5 text-sm leading-7 whitespace-pre-wrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:sticky lg:top-24"
           data-testid="posting-specimen"
         >
-          {pieces}
+          <div>{pieces}</div>
         </section>
       </div>
 
