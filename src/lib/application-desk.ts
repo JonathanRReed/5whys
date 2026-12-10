@@ -1546,3 +1546,62 @@ export function titleFromPosting(posting: string): string {
   const title = first.replace(/[.:;,]+$/, '').trim();
   return title.length > 0 && title.length <= 80 && title.split(/\s+/).length <= 10 ? title : '';
 }
+
+/** First lines that name a part of the posting rather than the job. */
+const HEADING_LINE =
+  /^(about( (us|the (role|job|position|company|team)))?|job (description|summary|posting)|overview|description|summary|who we are|the (role|opportunity)|responsibilities|requirements|qualifications)$/i;
+/** Words that mark a segment as hours, place or pay, not an employer's name. */
+const NOT_A_NAME =
+  /\b(remote|hybrid|on-?site|full[- ]time|part[- ]time|paid|unpaid|internship|hour|week|month|year)\b|[$£€]/i;
+/** An employer's name usually ends in one of these. */
+const EMPLOYER_NAME =
+  /\b(inc|llc|ltd|co|company|bank|university|college|schools?|district|center|centre|authority|foundation|group|labs?|library|hospital|health|clinic|society|association|museum|services|agency|department|market|studio|partners|institute|recreation|ymca)\.?$/i;
+
+const plainName = (segment: string) => {
+  const name = segment
+    .trim()
+    .replace(/[:;,|]+$/, '')
+    .trim();
+  return name && name.length <= 80 && name.split(/\s+/).length <= 8 && /^[A-Z0-9]/.test(name)
+    ? name
+    : '';
+};
+
+/**
+ * A role and an employer to propose for a new application, copied from the
+ * posting's own lines and never guessed. Either comes back empty when the
+ * posting does not plainly say it. The visitor sees both in fields they can
+ * change before anything is saved.
+ */
+export function proposeNames(posting: string): { title: string; company: string } {
+  const lines = posting
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const labelled = (pattern: RegExp) => {
+    for (const line of lines.slice(0, 15)) {
+      const found = pattern.exec(line);
+      if (found) return plainName(found[1]);
+    }
+    return '';
+  };
+  let title = labelled(/^(?:job title|position|role|title)\s*:\s*(.+)$/i);
+  let company = labelled(/^(?:company|employer|organi[sz]ation)\s*:\s*(.+)$/i);
+  const first = lines[0] ?? '';
+  if (!title && !HEADING_LINE.test(first.replace(/[.:;,]+$/, ''))) {
+    title = titleFromPosting(posting);
+    const at = /^(.+?)\s+at\s+([A-Z].*)$/.exec(title);
+    if (at) {
+      title = at[1];
+      company ||= plainName(at[2]);
+    }
+  }
+  if (!company && title) {
+    // "Harbor Street Food Bank | Part time, paid": the first part of the line
+    // under the title, and only when it ends the way an employer's name does,
+    // so a city or a schedule is never put forward as one.
+    const name = plainName((lines[1] ?? '').split(/\s*[|•·]\s*|\s+[–-]\s+/)[0]);
+    if (EMPLOYER_NAME.test(name) && !NOT_A_NAME.test(name)) company = name;
+  }
+  return { title, company };
+}
