@@ -1328,3 +1328,14 @@ button[aria-disabled="true"] {
 div:has(> section > [data-editorial]) {
   overflow: clip;
 }
+
+/* Ruled paper for an answer: one rule per line of text, scaling with it. */
+.ruled-paper {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(2rem - 1px),
+    hsl(var(--border) / 0.35) calc(2rem - 1px),
+    hsl(var(--border) / 0.35) 2rem
+  );
+}

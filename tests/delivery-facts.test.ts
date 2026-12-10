@@ -54,7 +54,7 @@ describe('delivery facts', () => {
     expect(
       deliveryFacts({ ...input, text: 'Um edited' }).fillers[0].occurrences[0].timestamp
     ).toBeNull();
-    expect(result.pauses).toEqual([{ start: 3, end: 6, durationSeconds: 3 }]);
+    expect(result.pauses).toEqual([{ start: 3, end: 6, durationSeconds: 3, wordIndex: 2 }]);
   });
   test('counts only pauses strictly longer than the threshold, excluding leading, trailing, overlapping and invalid segments', () => {
     const result = deliveryFacts({
@@ -71,8 +71,8 @@ describe('delivery facts', () => {
       pauseThresholdSeconds: 2,
     });
     expect(result.pauses).toEqual([
-      { start: 12, end: 15, durationSeconds: 3 },
-      { start: 17, end: 22, durationSeconds: 5 },
+      { start: 12, end: 15, durationSeconds: 3, wordIndex: null },
+      { start: 17, end: 22, durationSeconds: 5, wordIndex: null },
     ]);
   });
 });

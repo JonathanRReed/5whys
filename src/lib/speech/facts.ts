@@ -31,7 +31,13 @@ export interface DeliveryFacts {
   durationSeconds: number;
   wordsPerMinute: number | null;
   fillers: FillerCount[];
-  pauses: { start: number; end: number; durationSeconds: number }[];
+  pauses: {
+    start: number;
+    end: number;
+    durationSeconds: number;
+    /** The first word after the pause, when the text still matches its timings. */
+    wordIndex: number | null;
+  }[];
 }
 export interface DeliveryFactsInput {
   text: string;
@@ -61,14 +67,32 @@ function unspacedWords(run: string): string[] {
     .filter((piece) => piece.isWordLike)
     .map((piece) => piece.segment);
 }
-// Accents typed as combining marks stay inside their word ("e" + U+0301).
-const words = (text: string) =>
-  (
-    text
-      .normalize('NFC')
-      .toLocaleLowerCase('en-US')
-      .match(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu) ?? []
-  ).flatMap((run) => (UNSPACED.test(run) ? unspacedWords(run) : [run]));
+export interface WordSpan {
+  /** The word as it is counted: composed and lower case. */
+  token: string;
+  /** Where it sits in the text, as it was written. */
+  start: number;
+  end: number;
+}
+
+/** Every counted word and its place in the text, so a count can point at it. */
+export function wordSpans(text: string): WordSpan[] {
+  // Accents typed as combining marks stay inside their word ("e" + U+0301).
+  const runs = text.matchAll(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu);
+  return Array.from(runs).flatMap(({ 0: run, index }) => {
+    let from = 0;
+    return (UNSPACED.test(run) ? unspacedWords(run) : [run]).map((word) => {
+      const start = index + run.indexOf(word, from);
+      from = start - index + word.length;
+      return {
+        token: word.normalize('NFC').toLocaleLowerCase('en-US'),
+        start,
+        end: start + word.length,
+      };
+    });
+  });
+}
+const words = (text: string) => wordSpans(text).map((span) => span.token);
 /** Counts only. Segment timestamps locate fillers to a segment, never an invented word boundary. */
 export function deliveryFacts({
   text,
@@ -128,6 +152,9 @@ export function deliveryFacts({
         start: previousEnd,
         end: segment.start,
         durationSeconds: segment.start - previousEnd,
+        wordIndex: aligned
+          ? timed.slice(0, timed.indexOf(segment)).flatMap((s) => words(s.text)).length
+          : null,
       });
     previousEnd = Math.max(previousEnd ?? 0, segment.end);
   }

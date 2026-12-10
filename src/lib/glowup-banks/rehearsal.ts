@@ -390,6 +390,8 @@ export interface AnswerNote {
   found: boolean;
   /** What was found, quoted from the answer, or what to try. */
   text: string;
+  /** The words the rule matched, for marking them in the answer. */
+  quote?: string;
 }
 
 const STOP_TITLE = new Set(['the', 'and', 'for', 'with', 'part', 'time', 'full', 'level', 'entry']);
@@ -425,7 +427,7 @@ export function answerNotes(
     const where = context.company?.trim() || 'the employer';
     notes.push(
       found
-        ? { id: 'job', found: true, text: `It names "${found}".` }
+        ? { id: 'job', found: true, text: `It names "${found}".`, quote: found }
         : {
             id: 'job',
             found: false,
@@ -437,7 +439,12 @@ export function answerNotes(
   const moment = sentences.find((sentence) => MOMENT.test(sentence));
   notes.push(
     moment
-      ? { id: 'example', found: true, text: `It has a moment you can point to: "${moment.trim()}"` }
+      ? {
+          id: 'example',
+          found: true,
+          text: `It has a moment you can point to: "${moment.trim()}"`,
+          quote: moment.trim(),
+        }
       : {
           id: 'example',
           found: false,
