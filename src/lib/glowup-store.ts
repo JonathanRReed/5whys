@@ -773,10 +773,10 @@ export function toggleStoryInPacket(
  * and not the last role worked on. Reads the store fresh and writes only when
  * the role exists and is not already current.
  */
-export function openRole(roleId: string | null | undefined): void {
-  if (!roleId) return;
+export function openRole(roleId: string | null | undefined): boolean {
+  if (!roleId) return true;
   const data = loadData();
-  if (data.currentRoleId === roleId) return;
+  if (data.currentRoleId === roleId) return true;
   const next = switchRole(data, roleId);
-  if (next !== data) saveData(next);
+  return next === data || saveData(next);
 }

@@ -90,7 +90,7 @@ function collectText(root: HTMLElement | null, desk: Desk | null): string {
 
 /** Says the open application is gone, and offers what was typed in it to copy. */
 function LossNotice({ lost, onDismiss }: { lost: DeskLoss; onDismiss: () => void }) {
-  const [copied, setCopied] = React.useState(false);
+  const [copyState, setCopyState] = React.useState<'copied' | 'failed' | null>(null);
   const name = lost.title.trim() ? `"${lost.title.trim()}"` : 'The application you had open';
   return (
     <div role="alert" className="max-w-3xl space-y-3 rounded-lg bg-gold/12 px-4 py-3 text-sm">
@@ -122,19 +122,22 @@ function LossNotice({ lost, onDismiss }: { lost: DeskLoss; onDismiss: () => void
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(lost.text);
-                setCopied(true);
+                setCopyState('copied');
               } catch {
-                setCopied(false);
+                setCopyState('failed');
               }
             }}
           >
-            {copied ? 'Copied' : 'Copy the text'}
+            {copyState === 'copied' ? 'Copied' : 'Copy the text'}
           </Button>
         )}
         <Button type="button" size="sm" variant="outline" onClick={onDismiss}>
           {lost.text ? 'Discard it' : 'Dismiss'}
         </Button>
       </div>
+      {copyState === 'failed' && (
+        <p role="status">Could not copy. Select and copy your text above.</p>
+      )}
     </div>
   );
 }

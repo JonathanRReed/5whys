@@ -253,6 +253,22 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
     failed: boolean;
   } | null>(null);
 
+  const [writeError, setWriteError] = React.useState<{
+    id: string;
+    message: string;
+    retry?: () => void;
+  } | null>(null);
+  const reportWrite = (id: string, saved: boolean, message: string, retry?: () => void) => {
+    if (!saved) {
+      setWriteError({ id, message, retry });
+      announce('');
+      return false;
+    }
+    setWriteError((previous) => (previous?.id === id ? null : previous));
+    onChanged();
+    return true;
+  };
+
   const patch = (id: string, updates: Parameters<typeof updateApplication>[2]) => {
     const saved = saveApplications(updateApplication(loadApplications(), id, updates));
     onChanged();
@@ -263,8 +279,8 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
     const gone = applications[index];
     // Focus goes to the row that takes its place, the one above, or the list.
     const neighbor = applications[index + 1] ?? applications[index - 1];
-    deleteApplication(id);
-    onChanged();
+    if (!reportWrite(id, deleteApplication(id), 'Could not remove this application. Try again.'))
+      return;
     announce(gone ? `Removed ${gone.title}.` : 'Removed.');
     focusFirstOf([
       ...(neighbor ? [`app-row-${neighbor.id}`] : []),
@@ -298,15 +314,42 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
   // The application in focus here is the one the desk, Pay and the interview
   // tools open on: its decoded role becomes the current one too.
   const focus = (app: ApplicationSummary) => {
-    saveApplications(setActiveApplication(loadApplications(), app.id));
-    openRole(app.roleId);
-    onChanged();
+    const before = loadApplications();
+    const next = setActiveApplication(before, app.id);
+    const saved = next.activeId === app.id && (next === before || saveApplications(next));
+    const roleOpened = saved && openRole(app.roleId);
+    if (saved && !roleOpened && next !== before) {
+      const latest = loadApplications();
+      if (latest.activeId === app.id) {
+        const previousId = latest.applications.some((item) => item.id === before.activeId)
+          ? before.activeId
+          : null;
+        saveApplications(setActiveApplication(latest, previousId));
+      }
+    }
+    if (!reportWrite(app.id, roleOpened, 'Could not put this application in focus. Try again.'))
+      return;
     announce(`${app.title} is in focus.`);
   };
   const sent = (app: ApplicationSummary, sentOn: string | null) => {
-    if (!saveApplications(markSent(loadApplications(), app.id, sentOn))) return;
-    onChanged();
+    if (
+      !reportWrite(
+        app.id,
+        saveApplications(markSent(loadApplications(), app.id, sentOn)),
+        'Could not save the sent status.',
+        () => sent(app, sentOn)
+      )
+    )
+      return;
     announce(sentOn ? `Marked ${app.title} as sent.` : `${app.title} is not sent yet.`);
+  };
+  const saveDeadline = (id: string, deadline: string | null) => {
+    reportWrite(
+      id,
+      saveApplications(updateApplication(loadApplications(), id, { deadline })),
+      'Could not save the deadline.',
+      () => saveDeadline(id, deadline)
+    );
   };
   // The row being set aside as "not applying", with the reason typed so far.
   const [asideFor, setAsideFor] = React.useState<{ id: string; reason: string } | null>(null);
@@ -316,9 +359,12 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
       app.id,
       reason === null ? null : { on: localDate(), reason }
     );
-    if (!saveApplications(next)) return;
+    const failure =
+      reason === null
+        ? 'Could not bring this application back. Try again.'
+        : 'Could not set this application aside. Your reason is still here. Try again.';
+    if (!reportWrite(app.id, saveApplications(next), failure)) return;
     setAsideFor(null);
-    onChanged();
     announce(
       reason === null
         ? `${app.title} is back in play.`
@@ -587,7 +633,7 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
                           type="date"
                           aria-label={`Deadline for ${app.title}`}
                           value={app.deadline ?? ''}
-                          onChange={(e) => patch(app.id, { deadline: e.target.value || null })}
+                          onChange={(e) => saveDeadline(app.id, e.target.value || null)}
                           className="rounded-lg border border-border/50 bg-overlay/30 px-2 py-1 text-xs text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-foam"
                         />
                       </label>
@@ -668,6 +714,17 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
                       </p>
                     </div>
                   </form>
+                )}
+
+                {writeError?.id === app.id && (
+                  <div className="flex flex-wrap items-center gap-2 text-sm text-destructive">
+                    <p role="alert">{writeError.message}</p>
+                    {writeError.retry && (
+                      <button type="button" className="underline" onClick={writeError.retry}>
+                        Retry
+                      </button>
+                    )}
+                  </div>
                 )}
 
                 {editing?.id === app.id && (

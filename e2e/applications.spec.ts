@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { waitForHydration } from './helpers';
+import { blockWrite, injectWriteFailure, readStorage, waitForHydration } from './helpers';
 
 // Local date math, matching how the store parses 'YYYY-MM-DD'.
 const isoDaysFromNow = (days: number): string => {
@@ -87,4 +87,75 @@ test('a decoded role can be tracked from the Glow Up workspace', async ({ page }
   await expect(row).toBeVisible();
   await expect(row.getByText('Posting decoded')).toBeVisible();
   await expect(row.getByText('No interview stories packed')).toBeVisible();
+});
+
+test('Dashboard keeps the application and the reason when writes fail', async ({ page }) => {
+  await injectWriteFailure(page);
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'career-applications',
+      JSON.stringify({
+        version: 1,
+        activeId: 'first',
+        applications: [
+          { id: 'first', title: 'Library intern', updatedAt: 1, createdAt: 1 },
+          { id: 'second', title: 'Lab assistant', updatedAt: 1, createdAt: 1 },
+        ],
+      })
+    );
+    localStorage.setItem(
+      'career-application-desk',
+      JSON.stringify({
+        version: 1,
+        desks: { second: { offer: { notes: 'Keep this offer note' } } },
+      })
+    );
+  });
+  await page.goto('/dashboard/');
+  await waitForHydration(page);
+  const row = page.locator('#app-row-second');
+  const before = await readStorage(page, 'career-applications');
+  const desks = await readStorage(page, 'career-application-desk');
+  await blockWrite(page, 'career-applications');
+
+  await row.getByRole('button', { name: 'Make active' }).click();
+  await expect(row.getByRole('alert')).toHaveText(
+    'Could not put this application in focus. Try again.'
+  );
+  await expect(row.getByText('In focus', { exact: true })).toHaveCount(0);
+
+  await row.getByRole('button', { name: /^Mark as sent/ }).click();
+  const markAnyway = row.getByRole('button', { name: /Mark as sent anyway/ });
+  if (await markAnyway.isVisible()) await markAnyway.press('Enter');
+  await expect(row.getByRole('alert')).toHaveText('Could not save the sent status.');
+  await expect(row.getByText(/^Sent /)).toHaveCount(0);
+
+  await row.getByRole('button', { name: /^Not applying/ }).click();
+  const reason = row.getByLabel('Why not (optional)');
+  await reason.fill('The schedule overlaps with a class.');
+  await row.getByRole('button', { name: 'Set it aside' }).click();
+  await expect(row.getByRole('alert')).toContainText('Could not set this application aside');
+  await expect(reason).toHaveValue('The schedule overlaps with a class.');
+
+  const remove = async () => {
+    await row.getByRole('button', { name: 'Remove', exact: true }).click();
+    await row.getByRole('button', { name: /^Remove it\?/ }).press('Enter');
+  };
+  await remove();
+  await expect(row.getByRole('alert')).toHaveText('Could not remove this application. Try again.');
+  expect(await readStorage(page, 'career-applications')).toBe(before);
+  expect(await readStorage(page, 'career-application-desk')).toBe(desks);
+
+  await blockWrite(page, 'career-application-desk');
+  await remove();
+  await expect(row.getByRole('alert')).toHaveText('Could not remove this application. Try again.');
+  expect(
+    JSON.parse((await readStorage(page, 'career-applications')) ?? '{}').applications
+  ).toHaveLength(2);
+  expect(await readStorage(page, 'career-application-desk')).toBe(desks);
+
+  await blockWrite(page, null);
+  await remove();
+  await expect(row).toHaveCount(0);
+  await expect(page.locator('#app-row-first')).toBeFocused();
 });

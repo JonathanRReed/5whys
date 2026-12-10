@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { blockWrite, injectWriteFailure } from './helpers';
 
 test('the homepage decodes a sample posting on the device with one press', async ({ page }) => {
   await page.goto('/');
@@ -71,4 +72,44 @@ test('the sample posting box can be scrolled from the keyboard', async ({ page }
   const top = await specimen.evaluate((el) => el.scrollTop);
   await page.keyboard.press('PageDown');
   await expect.poll(() => specimen.evaluate((el) => el.scrollTop)).toBeGreaterThan(top);
+});
+
+test('a clipped paste is visible and a failed handoff keeps the posting on Home', async ({
+  page,
+}) => {
+  await injectWriteFailure(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (text: string) => sessionStorage.setItem('copied-posting', text) },
+    });
+  });
+  await page.goto('/');
+  await page.getByTestId('home-specimen').scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: 'Try your own posting' }).click();
+  const own = page.getByTestId('home-own-posting');
+  const posting = 'Library Assistant\n\nRequirements\n• Organize books\n';
+  const kept = posting + 'word '.repeat(4000).slice(0, 20_000 - posting.length);
+  await own.evaluate((field, text) => {
+    const data = new DataTransfer();
+    data.setData('text/plain', text);
+    field.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
+    );
+  }, `${kept}CLIPPED-SENTINEL`);
+  await expect(own).toHaveValue(kept);
+  await expect(
+    page.getByRole('status').filter({ hasText: '20,000 character limit' })
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Decode this posting' }).click();
+  await blockWrite(page, 'desk-posting-handoff');
+  await page.getByRole('link', { name: 'Take this posting to the desk' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('alert')).toContainText('Could not take your posting to the Desk');
+  await expect(page.getByRole('link', { name: 'Open the Desk', exact: true })).toHaveAttribute(
+    'href',
+    '/application/'
+  );
+  await expect(page.getByTestId('home-specimen')).toContainText('Library Assistant');
+  await page.getByRole('button', { name: 'Copy posting' }).click();
+  expect(await page.evaluate(() => sessionStorage.getItem('copied-posting'))).toBe(kept);
 });

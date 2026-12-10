@@ -133,3 +133,38 @@ test('Before you send asks whether the letter says why, and keeps the saved reas
   ).toBeChecked();
   await expect(page.getByText(reason)).toBeHidden();
 });
+
+test('a denied clipboard leaves the removed Desk text selectable', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: () => Promise.reject(new DOMException('Permission denied', 'NotAllowedError')),
+      },
+    });
+  });
+  await page.goto('/application/');
+  await waitForHydration(page);
+  await page.getByLabel('Role', { exact: true }).fill('Library assistant');
+  await page.getByRole('button', { name: 'Start this application' }).click();
+  await page
+    .getByLabel('Job description')
+    .fill('Help students find books and reserve study rooms.');
+  const dashboard = await page.context().newPage();
+  await dashboard.goto('/dashboard/');
+  await waitForHydration(dashboard);
+  await dashboard.getByRole('button', { name: 'Remove', exact: true }).click();
+  await dashboard.getByRole('button', { name: /^Remove it\?/ }).press('Enter');
+
+  const text = page.getByRole('textbox', {
+    name: 'What you had written for the removed application',
+  });
+  await expect(text).toHaveValue(/Help students find books/);
+  await page.getByRole('button', { name: 'Copy the text' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Could not copy' })).toBeVisible();
+  await expect(text).toBeEditable({ editable: false });
+  const selected = await text.evaluate((field: HTMLTextAreaElement) => {
+    field.select();
+    return field.value.slice(field.selectionStart, field.selectionEnd);
+  });
+  expect(selected).toContain('Help students find books');
+});
