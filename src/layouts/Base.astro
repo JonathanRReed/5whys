@@ -14,6 +14,7 @@ import palette from '../styles/globals.css?raw';
 import { themeColors } from '../../scripts/theme-colors.mjs';
 import themeInit from '../scripts/theme-init.js?raw';
 import { ogImageFor } from '../config/og';
+import { PLATES } from '../lib/plates';
 import offlineRegistration from '../../scripts/offline/register.js?raw';
 
 const {
@@ -78,6 +79,17 @@ const pageNoScriptContext = Array.isArray(noScriptContext)
   : [noScriptContext].filter(Boolean);
 const noScriptParagraphs = [...defaultNoScriptContext, ...pageNoScriptContext].filter(Boolean);
 const { night, dawn } = themeColors(palette);
+
+// A page someone works on is a sheet of paper under a lamp. The reading pages
+// keep the faint blueprint grid.
+const working = [...PLATES.map((plate) => plate.href), '/start/', '/dashboard/'].some((href) =>
+  Astro.url.pathname.startsWith(href)
+);
+const toolLinks = [
+  ...PLATES.map((plate) => [plate.name, plate.href]),
+  ['Dashboard', '/dashboard/'],
+];
+const footerLink = 'text-muted-foreground transition-colors hover:text-foreground';
 ---
 
 <html lang="en" data-theme="night">
@@ -137,27 +149,27 @@ const { night, dawn } = themeColors(palette);
     >
       Skip to main content
     </a>
-    <!-- Signature blueprint grid: a faint, precise Swiss grid fading from the top -->
-    <div aria-hidden="true" class="bg-blueprint pointer-events-none fixed inset-0 z-0 opacity-70 print:hidden">
-    </div>
-    <!-- Subtle grain texture overlay for premium matte finish -->
-    <div
-      aria-hidden="true"
-      class="pointer-events-none fixed inset-0 z-50 opacity-[0.015] print:hidden"
-      style="background-image: url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noise%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.85%22 numOctaves=%224%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noise)%22/%3E%3C/svg%3E');"
-    >
+    {
+      working ? (
+        <div
+          aria-hidden="true"
+          class="page-lamp pointer-events-none fixed inset-x-0 -top-[10vh] z-0 h-screen print:hidden"
+        />
+      ) : (
+        <div
+          aria-hidden="true"
+          class="bg-blueprint pointer-events-none fixed inset-0 z-0 opacity-70 print:hidden"
+        />
+      )
+    }
+    <div aria-hidden="true" class="page-grain pointer-events-none fixed inset-0 z-0 print:hidden">
     </div>
     <div class="relative flex min-h-screen flex-col">
       <Navigation client:load currentPath={Astro.url.pathname} />
       <UpdateNotice client:idle />
       <noscript>
-        <section
-          class="relative z-10 mx-auto mt-6 w-full max-w-6xl px-4"
-          aria-label="Static site context"
-        >
-          <div
-            class="rounded-xl border border-border/50 bg-card/72 p-6"
-          >
+        <section class="shell relative z-10 mt-6" aria-label="Static site context">
+          <div class="rounded-xl border border-border bg-card p-6">
             <p class="eyebrow eyebrow-accent">Static site context</p>
             <div class="mt-4 space-y-3 text-sm leading-relaxed text-muted-foreground">
               {noScriptParagraphs.map((paragraph) => <p>{paragraph}</p>)}
@@ -166,12 +178,13 @@ const { night, dawn } = themeColors(palette);
               class="mt-5 flex flex-wrap gap-3 text-sm font-semibold text-foreground"
               aria-label="Static career tool links"
             >
-              <a class="hover:text-accent" href="/career/">Career reflection</a>
-              <a class="hover:text-accent" href="/resume-game/">Resume game</a>
-              <a class="hover:text-accent" href="/networking-practice/">Networking practice</a>
-              <a class="hover:text-accent" href="/interview-glow-up/workspace/"
-                >Interview workspace</a
-              >
+              {
+                PLATES.map((plate) => (
+                  <a class="hover:text-accent" href={plate.href}>
+                    {plate.name}
+                  </a>
+                ))
+              }
               <a class="hover:text-accent" href="/privacy/">Privacy</a>
               <a class="hover:text-accent" href="/subprocessors/">Subprocessors</a>
             </nav>
@@ -181,17 +194,14 @@ const { night, dawn } = themeColors(palette);
       <main id="main-content" tabindex="-1" class="relative z-10 flex-1 focus:outline-hidden">
         <slot />
       </main>
-      <footer
-        role="contentinfo"
-        class="relative z-10 mx-auto mt-20 w-full max-w-6xl px-4 transition-colors duration-300"
-      >
-        <div class="border-t border-border/50 pt-10">
-          <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
-            <div class="space-y-3">
+      <footer role="contentinfo" class="shell relative z-10 mt-20">
+        <div class="border-t border-border pt-10">
+          <div class="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+            <div class="col-span-2 space-y-3 lg:col-span-1">
               <div class="flex items-center gap-2.5">
                 <span
                   aria-hidden="true"
-                  class="flex h-8 w-8 items-center justify-center rounded-lg border border-border/60 bg-card/80"
+                  class="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card"
                 >
                   <svg class="h-5 w-5 text-foreground" viewBox="0 0 36 36" fill="none">
                     <rect
@@ -235,50 +245,23 @@ const { night, dawn } = themeColors(palette);
             <nav aria-label="Studio" class="space-y-3">
               <p class="eyebrow">Studio</p>
               <ul class="space-y-2.5 text-sm">
-                <li>
-                  <a href="/" class="text-muted-foreground transition-colors hover:text-foreground"
-                    >Home</a
-                  >
-                </li>
-                <li>
-                  <a
-                    href="/about/"
-                    class="text-muted-foreground transition-colors hover:text-foreground">About</a
-                  >
-                </li>
-                <li>
-                  <a
-                    href="/about/#workshops"
-                    class="text-muted-foreground transition-colors hover:text-foreground"
-                    >Running a workshop</a
-                  >
-                </li>
-                <li>
-                  <a
-                    href="/contact/"
-                    class="text-muted-foreground transition-colors hover:text-foreground">Contact</a
-                  >
-                </li>
-                <li>
-                  <a
-                    href="/privacy/"
-                    class="text-muted-foreground transition-colors hover:text-foreground">Privacy</a
-                  >
-                </li>
-                <li>
-                  <a
-                    href="/subprocessors/"
-                    class="text-muted-foreground transition-colors hover:text-foreground"
-                    >Subprocessors</a
-                  >
-                </li>
-                <li>
-                  <a
-                    href="/start/"
-                    class="text-muted-foreground transition-colors hover:text-foreground"
-                    >Start here</a
-                  >
-                </li>
+                {
+                  [
+                    ['Home', '/'],
+                    ['About', '/about/'],
+                    ['Running a workshop', '/about/#workshops'],
+                    ['Contact', '/contact/'],
+                    ['Privacy', '/privacy/'],
+                    ['Subprocessors', '/subprocessors/'],
+                    ['Start here', '/start/'],
+                  ].map(([name, href]) => (
+                    <li>
+                      <a href={href} class={footerLink}>
+                        {name}
+                      </a>
+                    </li>
+                  ))
+                }
               </ul>
             </nav>
 
@@ -286,21 +269,9 @@ const { night, dawn } = themeColors(palette);
               <p class="eyebrow">Tools</p>
               <ul class="space-y-2.5 text-sm">
                 {
-                  [
-                    ['The Five Whys', '/career/'],
-                    ['The Resume Game', '/resume-game/'],
-                    ['Networking Practice', '/networking-practice/'],
-                    ['Interview Glow Up', '/interview-glow-up/'],
-                    ['The Application Desk', '/application/'],
-                    ['Pay', '/pay/'],
-                    ['Dashboard', '/dashboard/'],
-                    ['Clear this device', '/dashboard/#storage-title'],
-                  ].map(([name, href]) => (
+                  toolLinks.map(([name, href]) => (
                     <li>
-                      <a
-                        href={href}
-                        class="text-muted-foreground transition-colors hover:text-foreground"
-                      >
+                      <a href={href} class={footerLink}>
                         {name}
                       </a>
                     </li>
@@ -312,33 +283,25 @@ const { night, dawn } = themeColors(palette);
             <nav aria-label="More from Jonathan" class="space-y-3">
               <p class="eyebrow">Elsewhere</p>
               <ul class="space-y-2.5 text-sm">
-                <li>
-                  <a
-                    href="https://jonathanrreed.com/projects/"
-                    class="text-muted-foreground transition-colors hover:text-foreground"
-                    >Portfolio</a
-                  >
-                </li>
-                <li>
-                  <a
-                    href="https://semesterbuild.jonathanrreed.com/"
-                    class="text-muted-foreground transition-colors hover:text-foreground"
-                    >Semester Build</a
-                  >
-                </li>
-                <li>
-                  <a
-                    href="https://dev-tools.helloworldfirm.com/"
-                    class="text-muted-foreground transition-colors hover:text-foreground"
-                    >Simple Dev Tools</a
-                  >
-                </li>
+                {
+                  [
+                    ['Portfolio', 'https://jonathanrreed.com/projects/'],
+                    ['Semester Build', 'https://semesterbuild.jonathanrreed.com/'],
+                    ['Simple Dev Tools', 'https://dev-tools.helloworldfirm.com/'],
+                  ].map(([name, href]) => (
+                    <li>
+                      <a href={href} class={footerLink}>
+                        {name}
+                      </a>
+                    </li>
+                  ))
+                }
               </ul>
             </nav>
           </div>
 
           <div
-            class="mt-10 flex flex-col gap-2 border-t border-border/40 pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between"
+            class="mt-10 flex flex-col gap-3 border-t border-border py-6 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
           >
             <p>
               Made by <a
@@ -347,12 +310,18 @@ const { night, dawn } = themeColors(palette);
                 >Jonathan R. Reed</a
               >
             </p>
-            <p class="eyebrow text-[0.72rem]">
-              No account · Local-only ·
+            <p class="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <span class="eyebrow whitespace-nowrap">No account</span>
+              <span class="eyebrow whitespace-nowrap">Local-only</span>
               <a
                 href="https://github.com/JonathanRReed/5whys"
-                class="underline underline-offset-4 transition-colors hover:text-foreground"
+                class="eyebrow whitespace-nowrap underline underline-offset-4 transition-colors hover:text-foreground"
                 >Open source</a
+              >
+              <a
+                href="/dashboard/#storage-title"
+                class="whitespace-nowrap underline underline-offset-4 transition-colors hover:text-foreground"
+                >Clear this device</a
               >
             </p>
           </div>

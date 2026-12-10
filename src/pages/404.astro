@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { siteConfig } from '../config/site';
+import { PLATES } from '../lib/plates';
 
 const notFoundSchemas = [
   {
@@ -20,95 +21,46 @@ const notFoundSchemas = [
   breadcrumbs={[{ label: 'Home', href: '/' }]}
   structuredData={notFoundSchemas}
 >
-  <div
-    class="relative flex min-h-[70vh] flex-col items-center justify-center px-4 pb-20 pt-16 text-center"
-  >
-    <div class="space-y-6">
-      <div
-        class="inline-flex h-20 w-20 items-center justify-center rounded-2xl border border-border/50 bg-card/60"
+  <div class="shell relative grid min-h-[60vh] content-start gap-x-14 gap-y-12 pb-20 pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div class="space-y-5">
+      <div class="rule-brass" aria-hidden="true"></div>
+      <h1 class="text-5xl font-semibold tracking-tight text-foreground">
+        404<span class="sr-only">: page not found</span>
+      </h1>
+      <p class="max-w-md text-base leading-relaxed text-muted-foreground">
+        That page isn't here. It may have moved, or the link might be old.
+      </p>
+      <a
+        href="/"
+        class="inline-flex min-h-11 items-center rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground transition-[translate,background-color] duration-200 hover-lift hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
-        <svg
-          class="h-10 w-10 text-muted-foreground"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="1.5"
-          aria-hidden="true"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"></path>
-        </svg>
-      </div>
-
-      <div class="space-y-3">
-        <h1 class="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
-          404<span class="sr-only">: page not found</span>
-        </h1>
-        <p class="mx-auto max-w-md text-base text-muted-foreground">
-          That page isn't here. It may have moved, or the link might be old.
-        </p>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-center gap-3">
-        <a
-          href="/"
-          class="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-22px_hsl(var(--primary))]"
-        >
-          <svg
-            class="h-4 w-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"
-            ></path>
-          </svg>
-          Back to Home
-        </a>
-      </div>
+        Back to Home
+      </a>
     </div>
 
-    <section class="mx-auto mt-16 w-full max-w-xl">
-      <h2 class="eyebrow mb-5">The tools</h2>
-      <div class="flex flex-wrap justify-center gap-x-6 gap-y-2">
-        <a
-          href="/career/"
-          class="text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foam hover:decoration-foam/50"
-          >The Five Whys</a
-        >
-        <a
-          href="/resume-game/"
-          class="text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-gold hover:decoration-gold/50"
-          >The Resume Game</a
-        >
-        <a
-          href="/networking-practice/"
-          class="text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-iris hover:decoration-iris/50"
-          >Networking Practice</a
-        >
-        <a
-          href="/interview-glow-up/"
-          class="text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-love hover:decoration-love/50"
-          >Interview Glow Up</a
-        >
-        <a
-          href="/application/"
-          class="text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-lichen hover:decoration-lichen/50"
-          >The Application Desk</a
-        >
-        <a
-          href="/pay/"
-          class="text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-madder hover:decoration-madder/50"
-          >Pay</a
-        >
-      </div>
+    <section aria-labelledby="not-found-tools">
+      <h2 id="not-found-tools" class="eyebrow mb-3">The tools</h2>
+      <ul class="border-t border-border">
+        {
+          PLATES.map((plate) => (
+            <li class="border-b border-border">
+              <a
+                href={plate.href}
+                class="flex min-h-12 items-center gap-3 px-2 text-sm font-medium text-foreground transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring active:bg-overlay"
+              >
+                <span
+                  class="plate-numeral w-8 shrink-0 text-lg leading-none"
+                  style={`color: hsl(var(--${plate.accent}))`}
+                  aria-hidden="true"
+                >
+                  {plate.numeral}
+                </span>
+                {plate.name}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
     </section>
   </div>
 </Base>

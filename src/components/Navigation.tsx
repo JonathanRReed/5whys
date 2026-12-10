@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { PLATES, type Plate, plateForPath } from '../lib/plates';
 import { cn, scrollBehavior } from '../lib/utils';
 import DisplayMenu from './DisplayMenu';
 
@@ -6,17 +7,28 @@ type NavigationProps = {
   currentPath?: string;
 };
 
-const navLinks = [
+const mainLinks = [
   { href: '/', label: 'Home' },
   { href: '/start/', label: 'Start here' },
   { href: '/dashboard/', label: 'Dashboard' },
-  { href: '/career/', label: 'The Five Whys' },
-  { href: '/resume-game/', label: 'The Resume Game' },
-  { href: '/networking-practice/', label: 'Networking Practice' },
-  { href: '/interview-glow-up/', label: 'Interview Glow Up' },
-  { href: '/application/', label: 'The Application Desk' },
-  { href: '/pay/', label: 'Pay' },
 ];
+
+/** A plate's numeral in its own colour. Decoration: the link's name is the tool's. */
+const Numeral = ({ plate }: { plate: Plate }) => (
+  <span
+    aria-hidden="true"
+    className="plate-numeral w-7 shrink-0 text-base leading-none"
+    style={{ color: `hsl(var(--${plate.accent}))` }}
+  >
+    {plate.numeral}
+  </span>
+);
+
+const menuLink = (active: boolean) =>
+  cn(
+    'flex min-h-11 items-center gap-1 rounded-lg px-3 text-sm font-medium transition-colors active:bg-overlay',
+    active ? 'bg-overlay/60 text-foreground' : 'text-foreground/85 hover:bg-overlay/40'
+  );
 
 export default function Navigation({ currentPath = '/' }: NavigationProps) {
   const [menuOpen, setMenuOpen] = React.useState(false);
@@ -127,12 +139,8 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
     [currentPath]
   );
 
-  const mainLinks = navLinks.filter(
-    (l) => l.href === '/' || l.href === '/start/' || l.href === '/dashboard/'
-  );
-  const toolsLinks = navLinks.filter(
-    (l) => l.href !== '/' && l.href !== '/start/' && l.href !== '/dashboard/'
-  );
+  // The plate this page belongs to, so the bar can say where the visitor is.
+  const current = plateForPath(currentPath);
   // The header's real height, for the page to scroll focused things clear of
   // it. At large text sizes it wraps to two rows; once it would take more than
   // a fifth of the screen it stops being sticky, so it cannot cover the work.
@@ -157,16 +165,13 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
     };
   }, []);
 
-  const [toolsOpen, setToolsOpen] = React.useState(toolsLinks.some((l) => isActive(l.href)));
-  const compactToolsActive = toolsLinks.some((l) => isActive(l.href));
+  const [toolsOpen, setToolsOpen] = React.useState(current !== null);
 
   return (
     <header
       className={cn(
-        'sticky top-0 z-40 w-full border-b transition-all duration-300',
-        isScrolled
-          ? 'border-border/50 bg-background shadow-[0_18px_42px_-34px_hsl(var(--background)/0.95)]'
-          : 'border-border/28 bg-background'
+        'sticky top-0 z-40 w-full border-b border-border bg-background transition-shadow duration-300',
+        isScrolled && 'shadow-float'
       )}
       ref={headerRef}
       data-site-header
@@ -175,7 +180,7 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
         aria-label="Primary"
         className={cn(
           // Wraps rather than pushing the Aa and menu buttons off screen at large text sizes.
-          'mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-y-2 px-4 transition-all duration-300',
+          'shell flex flex-wrap items-center justify-between gap-y-2 transition-[padding] duration-300',
           isScrolled ? 'py-2.5' : 'py-3.5'
         )}
       >
@@ -185,7 +190,7 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
         >
           <span
             aria-hidden="true"
-            className="nav-logo flex h-10 w-10 items-center justify-center rounded-xl border border-border/60 bg-card/80"
+            className="nav-logo flex h-10 w-10 items-center justify-center border border-border bg-card"
           >
             <svg
               aria-hidden="true"
@@ -241,19 +246,14 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
           </span>
           <span className="grid leading-none">
             <span className="font-display text-base font-semibold tracking-tight">5 Whys</span>
-            <span
-              className="hidden text-[0.72rem] font-medium uppercase tracking-[0.24em] text-muted-foreground sm:block"
-              style={{ fontFamily: 'var(--font-mono)' }}
-            >
-              Career Studio
-            </span>
+            <span className="eyebrow hidden sm:block">Career Studio</span>
           </span>
         </a>
 
         {/* Main links, with the six tools behind one menu so the bar stays
             the same width however many plates there are. */}
         <div className="relative hidden md:flex">
-          <div className="flex items-center gap-1 rounded-full border border-border/38 bg-overlay/42 px-2 py-1">
+          <div className="flex items-center gap-1 rounded-xl border border-border bg-card px-1">
             {mainLinks.map(({ href, label }) => {
               const active = isActive(href);
               return (
@@ -262,16 +262,14 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
                   href={href}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'relative rounded-full px-3 py-2 text-sm font-medium transition-colors duration-200',
-                    active
-                      ? 'bg-background/54 text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.26)]'
-                      : 'text-foreground/78 hover:bg-background/34 hover:text-foreground'
+                    'relative inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium transition-colors duration-200',
+                    active ? 'text-foreground' : 'text-foreground/80 hover:bg-overlay/40'
                   )}
                 >
                   {label}
                   {active && (
                     <span
-                      className="absolute bottom-1 left-4 right-4 h-[2px] rounded-full bg-foam"
+                      className="absolute inset-x-3 bottom-1.5 h-0.5 rounded-full bg-foam"
                       aria-hidden="true"
                     />
                   )}
@@ -285,13 +283,30 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
               aria-expanded={compactToolsOpen}
               aria-controls={compactToolsOpen ? 'compact-tools-menu' : undefined}
               className={cn(
-                'inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition-colors duration-200',
-                compactToolsActive || compactToolsOpen
-                  ? 'bg-background/54 text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.26)]'
-                  : 'text-foreground/78 hover:bg-background/34 hover:text-foreground'
+                'relative inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors duration-200',
+                current || compactToolsOpen
+                  ? 'text-foreground'
+                  : 'text-foreground/80 hover:bg-overlay/40',
+                compactToolsOpen && 'bg-overlay/60'
               )}
             >
-              Tools
+              <span>
+                Tools
+                {current && (
+                  <>
+                    <span aria-hidden="true">
+                      {' · '}
+                      <span
+                        className="plate-numeral text-[0.95rem]"
+                        style={{ color: `hsl(var(--${current.accent}))` }}
+                      >
+                        {current.numeral}
+                      </span>
+                    </span>
+                    <span className="sr-only">, on {current.name}</span>
+                  </>
+                )}
+              </span>
               <svg
                 className={cn(
                   'h-4 w-4 transition-transform duration-200',
@@ -309,6 +324,13 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
                   d="M19.5 8.25l-7.5 7.5-7.5-7.5"
                 />
               </svg>
+              {current && (
+                <span
+                  className="absolute inset-x-3 bottom-1.5 h-0.5 rounded-full"
+                  style={{ background: `hsl(var(--${current.accent}))` }}
+                  aria-hidden="true"
+                />
+              )}
             </button>
           </div>
 
@@ -316,30 +338,20 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
             <div
               id="compact-tools-menu"
               ref={compactToolsMenu}
-              className="absolute right-0 top-full z-50 mt-3 w-56 rounded-2xl border border-border/42 bg-popover/98 p-2 shadow-[0_28px_72px_-42px_hsl(var(--background)/0.95)]"
+              className="absolute right-0 top-full z-50 mt-3 flex w-64 flex-col gap-1 rounded-xl bg-popover p-2 shadow-float"
             >
-              {toolsLinks.map(({ href, label }) => {
-                const active = isActive(href);
-                return (
-                  <a
-                    key={href}
-                    href={href}
-                    onClick={() => setCompactToolsOpen(false)}
-                    aria-current={active ? 'page' : undefined}
-                    className={cn(
-                      'flex items-center justify-between rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors',
-                      active
-                        ? 'border-foam/46 bg-overlay/45 text-foreground'
-                        : 'border-transparent text-muted-foreground hover:border-border/35 hover:bg-overlay/28 hover:text-foreground'
-                    )}
-                  >
-                    {label}
-                    {active && (
-                      <span className="h-1.5 w-1.5 rounded-full bg-foam" aria-hidden="true" />
-                    )}
-                  </a>
-                );
-              })}
+              {PLATES.map((plate) => (
+                <a
+                  key={plate.href}
+                  href={plate.href}
+                  onClick={() => setCompactToolsOpen(false)}
+                  aria-current={isActive(plate.href) ? 'page' : undefined}
+                  className={menuLink(isActive(plate.href))}
+                >
+                  <Numeral plate={plate} />
+                  {plate.name}
+                </a>
+              ))}
             </div>
           )}
         </div>
@@ -389,8 +401,9 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
         aria-hidden={!menuOpen}
         inert={!menuOpen ? true : undefined}
         className={cn(
-          'fixed inset-y-0 right-0 z-50 flex w-72 max-w-full flex-col gap-1 overflow-y-auto border-l border-border/25 bg-background/98 px-4 pb-4 pt-20 md:hidden transition-transform duration-300 ease-out',
-          menuOpen ? 'translate-x-0' : 'translate-x-full pointer-events-none'
+          'fixed inset-y-0 right-0 z-50 flex w-72 max-w-full flex-col gap-1 overflow-y-auto bg-background px-4 pb-4 pt-20 md:hidden transition-transform duration-300 ease-out',
+          // Off screen it casts no shadow back onto the page.
+          menuOpen ? 'translate-x-0 shadow-float' : 'translate-x-full pointer-events-none'
         )}
       >
         <button
@@ -411,56 +424,30 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
           </svg>
         </button>
 
-        {mainLinks.map(({ href, label }) => {
-          const active = isActive(href);
-          return (
-            <a
-              key={href}
-              href={href}
-              onClick={() => setMenuOpen(false)}
-              aria-current={active ? 'page' : undefined}
-              className={cn(
-                'rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                active
-                  ? 'border-foam/50 bg-overlay/30 text-foreground'
-                  : 'border-transparent text-muted-foreground hover:border-border/35 hover:bg-overlay/20 hover:text-foreground'
-              )}
-            >
-              {label}
-            </a>
-          );
-        })}
+        {mainLinks.map(({ href, label }) => (
+          <a
+            key={href}
+            href={href}
+            onClick={() => setMenuOpen(false)}
+            aria-current={isActive(href) ? 'page' : undefined}
+            className={cn(menuLink(isActive(href)), 'shrink-0')}
+          >
+            {label}
+          </a>
+        ))}
 
-        <div className="my-2 h-px bg-border/30" />
+        <div className="my-2 h-px shrink-0 bg-border" />
 
         <button
           type="button"
           onClick={() => setToolsOpen((open) => !open)}
           aria-expanded={toolsOpen}
           className={cn(
-            'flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-            toolsLinks.some((l) => isActive(l.href))
-              ? 'bg-overlay/25 text-foreground'
-              : 'text-muted-foreground hover:bg-overlay/20 hover:text-foreground'
+            'flex min-h-11 w-full shrink-0 items-center justify-between rounded-lg px-3 text-sm font-medium transition-colors',
+            current ? 'text-foreground' : 'text-foreground/85 hover:bg-overlay/40'
           )}
         >
-          <span className="flex items-center gap-2">
-            <svg
-              aria-hidden="true"
-              className="h-4 w-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={1.8}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M10.5 6h9.75M10.5 6a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5"
-              />
-            </svg>
-            Tools
-          </span>
+          <span>Tools</span>
           <svg
             aria-hidden="true"
             className={cn(
@@ -477,26 +464,19 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
         </button>
 
         {toolsOpen && (
-          <div className="flex flex-col gap-1 pl-2">
-            {toolsLinks.map(({ href, label }) => {
-              const active = isActive(href);
-              return (
-                <a
-                  key={href}
-                  href={href}
-                  onClick={() => setMenuOpen(false)}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                    active
-                      ? 'border-foam/50 bg-overlay/30 text-foreground'
-                      : 'border-transparent text-muted-foreground hover:border-border/35 hover:bg-overlay/20 hover:text-foreground'
-                  )}
-                >
-                  {label}
-                </a>
-              );
-            })}
+          <div className="flex shrink-0 flex-col gap-1">
+            {PLATES.map((plate) => (
+              <a
+                key={plate.href}
+                href={plate.href}
+                onClick={() => setMenuOpen(false)}
+                aria-current={isActive(plate.href) ? 'page' : undefined}
+                className={menuLink(isActive(plate.href))}
+              >
+                <Numeral plate={plate} />
+                {plate.name}
+              </a>
+            ))}
           </div>
         )}
       </nav>
@@ -506,7 +486,7 @@ export default function Navigation({ currentPath = '/' }: NavigationProps) {
           onClick={scrollToTop}
           aria-label="Scroll to top"
           title="Scroll to top"
-          className="fixed bottom-6 right-6 z-50 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border/50 bg-overlay/90 text-foreground shadow-lg transition hover:bg-overlay focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+          className="fixed bottom-6 right-6 z-50 inline-flex h-11 w-11 items-center justify-center rounded-full bg-overlay text-foreground shadow-float transition-colors focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
         >
           <svg
             aria-hidden="true"
