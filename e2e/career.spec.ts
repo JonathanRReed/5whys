@@ -53,6 +53,7 @@ test('rotating a full history in another tab cancels an armed limit change', asy
 
   await limit.click();
   await page.getByRole('option', { name: '6', exact: true }).click();
+  await expect(limit).toBeFocused();
   await armed.press('Enter');
   await expect(limit).toHaveText('6');
   expect(
