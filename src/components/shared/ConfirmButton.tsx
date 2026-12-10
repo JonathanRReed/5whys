@@ -8,67 +8,64 @@ type Props = {
   confirmLabel: string;
   onConfirm: () => void;
   className?: string;
+  id?: string;
+  disabled?: boolean;
+  /** A separate control has already opened this confirmation. */
+  initiallyArmed?: boolean;
   /** Styling for the armed state. Defaults to the destructive palette. */
   tone?: 'destructive' | 'neutral';
   'aria-label'?: string;
 };
 
-/**
- * A destructive action that asks in place instead of opening a browser
- * dialog. The first press arms the button and states exactly what will be
- * lost; the second press does it. It stays armed until the visitor confirms,
- * presses Escape, or moves focus away, so nobody is raced by a timer and a
- * stray click never leaves a loaded gun on the page.
- *
- * DESIGN.md bans reaching for a modal first, and a native confirm() cannot be
- * themed, cannot name the stakes in the product's voice, and reads as a bug
- * on a site that otherwise never interrupts.
- */
+/** Ask in place. Escape and blur cancel the confirmation. */
 export default function ConfirmButton({
   children,
   confirmLabel,
   onConfirm,
   className,
+  id,
+  disabled,
+  initiallyArmed = false,
   tone = 'destructive',
   'aria-label': ariaLabel,
 }: Props) {
-  const [armed, setArmed] = React.useState(false);
+  const [armed, setArmed] = React.useState(initiallyArmed);
+  const armedAt = React.useRef<number | null>(initiallyArmed ? performance.now() : null);
 
-  const disarm = React.useCallback(() => {
+  const disarm = () => {
+    armedAt.current = null;
     setArmed(false);
-  }, []);
+  };
 
-  React.useEffect(() => disarm, [disarm]);
-
-  const handleClick = () => {
-    if (!armed) {
+  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (armedAt.current === null) {
+      armedAt.current = event.timeStamp;
       setArmed(true);
       return;
     }
+    // Match Start here's double-tap window. Separate keyboard presses still work.
+    if (event.detail > 0 && event.timeStamp - armedAt.current < 400) return;
     disarm();
     onConfirm();
   };
 
-  const currentAriaLabel = armed
-    ? ariaLabel
-      ? typeof confirmLabel === 'string'
-        ? confirmLabel
-        : undefined
-      : undefined
-    : ariaLabel;
-
   return (
     <button
       type="button"
+      id={id}
+      disabled={disabled}
       onClick={handleClick}
       onBlur={disarm}
       onKeyDown={(event) => {
+        if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault();
+        }
         if (event.key === 'Escape' && armed) {
           event.preventDefault();
           disarm();
         }
       }}
-      aria-label={currentAriaLabel}
+      aria-label={armed && ariaLabel ? confirmLabel : ariaLabel}
       // The label changes, so announce it rather than leaving the old one read out.
       aria-live="polite"
       className={cn(

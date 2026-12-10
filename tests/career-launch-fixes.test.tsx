@@ -143,6 +143,7 @@ describe('Five Whys snapshots', () => {
     // Choose a different answer, then load the snapshot back.
     fireEvent.click(screen.getAllByRole('radio', { name: /understand hard things|feel/ })[1]);
     fireEvent.click(screen.getByRole('button', { name: /^Load snapshot:/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Load and replace the open reflection?' }));
     const checked = screen
       .getAllByRole('radio')
       .find((radio) => (radio as HTMLInputElement).checked);

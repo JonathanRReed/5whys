@@ -2,7 +2,7 @@ import * as React from 'react';
 import { loadFeature, reportFeatureFailure } from '../lib/lazy-feature';
 import { localDate } from '../lib/local-date';
 import { readProfile } from '../lib/profile';
-import { cn } from '../lib/utils';
+import { cn, focusWhenReady } from '../lib/utils';
 import CareerHeader from './career-5whys/CareerHeader';
 import ExportActions from './career-5whys/ExportActions';
 import HistoryPanel from './career-5whys/HistoryPanel';
@@ -43,6 +43,14 @@ export default function Career5Whys({
   const { session, setSession, storageNotice } = useStoredSession();
   const [exampleOpen, setExampleOpen] = React.useState<Record<number, boolean>>({});
   const [status, setStatus] = React.useState<string | null>(null);
+  const [historyError, setHistoryError] = React.useState<{
+    message: string;
+    location: 'save' | 'history';
+  } | null>(null);
+  const [pendingLimit, setPendingLimit] = React.useState<{ limit: number; trim: number } | null>(
+    null
+  );
+  const lastSave = React.useRef<{ session: typeof session; at: number } | null>(null);
   const [history, setHistory] = React.useState<WhySnapshot[]>([]);
   const [historyLimit, setHistoryLimit] = React.useState<number>(DEFAULT_HISTORY_LIMIT);
   // Samples speak to students unless a saved profile says otherwise.
@@ -56,6 +64,10 @@ export default function Career5Whys({
   const lens = lensOf(session);
   const samples = trackSamples(lens, register);
   const outcome = readOutcome(session as unknown as Record<string, unknown>);
+  const hasWork =
+    !!session.topic.trim() ||
+    session.responses.some((response) => response.trim()) ||
+    Object.values(outcome).some((value) => value.trim());
 
   // Offer model-written follow-ups only when the browser already has its own
   // model. This check never downloads anything.
@@ -88,76 +100,105 @@ export default function Career5Whys({
     [lens, session.topic, session.responses]
   );
 
-  const persistHistory = React.useCallback((entries: WhySnapshot[]) => {
+  const persistHistory = (entries: WhySnapshot[], location: 'save' | 'history' = 'history') => {
     if (!isBrowser()) return true;
     try {
       localStorage.setItem(HISTORY_KEY, JSON.stringify(entries));
+      setHistoryError(null);
       return true;
     } catch (err) {
       console.warn('Unable to persist why snapshot history', err);
-      setStatus('Storage is full. Manage or export snapshots to continue saving.');
+      setStatus(null);
+      setHistoryError({
+        location,
+        message:
+          'Could not save the snapshot history. Export your work, free up space, or check your browser settings, then try again.',
+      });
       return false;
     }
-  }, []);
+  };
 
   React.useEffect(() => {
-    if (!storageNotice) return;
-    setStatus(storageNotice);
-  }, [storageNotice]);
-
-  // Read the history and its limit together, so a saved limit of 24 is in
-  // place before anything compares the history against it.
-  React.useEffect(() => {
-    if (!isBrowser()) return;
-    try {
-      const savedLimit = Number(window.localStorage.getItem(HISTORY_LIMIT_KEY));
-      if (HISTORY_LIMIT_OPTIONS.includes(savedLimit as (typeof HISTORY_LIMIT_OPTIONS)[number])) {
-        setHistoryLimit(savedLimit);
+    const readLimit = () => {
+      try {
+        const saved = Number(window.localStorage.getItem(HISTORY_LIMIT_KEY));
+        setHistoryLimit(
+          HISTORY_LIMIT_OPTIONS.includes(saved as (typeof HISTORY_LIMIT_OPTIONS)[number])
+            ? saved
+            : DEFAULT_HISTORY_LIMIT
+        );
+      } catch (err) {
+        console.warn('Unable to load snapshot preference', err);
       }
-    } catch (err) {
-      console.warn('Unable to load snapshot preference', err);
-    }
+    };
+    readLimit();
     const stored = readStoredHistory();
-    if (stored === null) {
-      setStatus('Unable to load snapshot history.');
-      return;
-    }
-    setHistory(stored);
-  }, []);
+    if (stored) setHistory(stored);
+    else setHistoryError({ location: 'history', message: 'Could not load snapshot history.' });
 
-  // Another tab may save or delete snapshots. Show what is stored now, so
-  // this tab never works from (or writes back) a stale list.
-  React.useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== null && event.key !== HISTORY_KEY) return;
-      const stored = readStoredHistory();
-      if (stored) setHistory(stored);
+      if (event.key === null || event.key === HISTORY_LIMIT_KEY) {
+        readLimit();
+        setPendingLimit(null);
+      }
+      if (event.key === null || event.key === HISTORY_KEY) {
+        const latest = readStoredHistory();
+        if (latest) {
+          setHistory(latest);
+          setPendingLimit((pending) =>
+            pending ? { ...pending, trim: Math.max(0, latest.length - pending.limit) } : null
+          );
+        }
+      }
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  // The limit is written, and the history trimmed to it, only when the
-  // visitor picks a limit. Doing either on load would write to a fresh
-  // profile, and could trim a longer saved history before its limit loaded.
-  // The trim works on the history as stored now, so snapshots saved in
-  // another tab are not lost.
-  const handleLimitChange = (limit: number) => {
-    setHistoryLimit(limit);
-    if (isBrowser()) {
-      try {
-        window.localStorage.setItem(HISTORY_LIMIT_KEY, String(limit));
-      } catch (err) {
-        console.warn('Unable to persist snapshot limit preference', err);
-      }
+  const readHistoryForChange = (location: 'save' | 'history' = 'history') => {
+    const latest = readStoredHistory();
+    if (!latest) {
+      setStatus(null);
+      setHistoryError({
+        location,
+        message: 'Could not read the saved snapshots. Check your browser settings and try again.',
+      });
     }
-    const latest = readStoredHistory() ?? history;
-    if (latest.length <= limit) {
-      setHistory(latest);
+    return latest;
+  };
+
+  const handleLimitChange = (limit: number, approvedTrim = 0) => {
+    const latest = readHistoryForChange();
+    if (!latest) return;
+    const trim = Math.max(0, latest.length - limit);
+    if (trim > 0 && trim !== approvedTrim) {
+      setPendingLimit({ limit, trim });
       return;
     }
-    const trimmed = latest.slice(0, limit);
-    if (persistHistory(trimmed)) setHistory(trimmed);
+
+    try {
+      const previous = window.localStorage.getItem(HISTORY_LIMIT_KEY);
+      window.localStorage.setItem(HISTORY_LIMIT_KEY, String(limit));
+      if (trim > 0 && !persistHistory(latest.slice(0, limit))) {
+        if (previous === null) window.localStorage.removeItem(HISTORY_LIMIT_KEY);
+        else window.localStorage.setItem(HISTORY_LIMIT_KEY, previous);
+        return;
+      }
+    } catch (err) {
+      console.warn('Unable to persist snapshot limit preference', err);
+      setStatus(null);
+      setHistoryError({
+        location: 'history',
+        message: 'Could not save the history limit. Check your browser settings and try again.',
+      });
+      return;
+    }
+
+    setHistory(latest.slice(0, limit));
+    setHistoryLimit(limit);
+    setPendingLimit(null);
+    setHistoryError(null);
+    if (approvedTrim > 0) focusWhenReady('history-limit');
   };
 
   React.useEffect(() => {
@@ -180,6 +221,13 @@ export default function Career5Whys({
 
   const handleSaveSnapshot = () => {
     if (!isBrowser()) return;
+    const now = performance.now();
+    if (lastSave.current?.session === session && now - lastSave.current.at < 400) {
+      lastSave.current.at = now;
+      return;
+    }
+    const latest = readHistoryForChange('save');
+    if (!latest) return;
     // Every snapshot gets its own id, so deleting one never takes the other
     // snapshots of the same session with it.
     const payload: WhySnapshot = {
@@ -197,11 +245,9 @@ export default function Career5Whys({
       updatedAt: session.updatedAt,
       version: 3,
     };
-    // Start from what is stored now: another tab may have saved since this
-    // page loaded.
-    const latest = readStoredHistory() ?? history;
     const nextHistory = [payload, ...latest].slice(0, historyLimit);
-    if (persistHistory(nextHistory)) {
+    if (persistHistory(nextHistory, 'save')) {
+      lastSave.current = { session, at: now };
       setHistory(nextHistory);
       setStatus('Saved to local dashboard');
     }
@@ -242,19 +288,37 @@ export default function Career5Whys({
 
   const handleDeleteSnapshot = (snapshot: WhySnapshot) => {
     // Older snapshots of one session can share an id; the time tells them apart.
-    const latest = readStoredHistory() ?? history;
+    const latest = readHistoryForChange();
+    if (!latest) return;
+    const index = latest.findIndex((entry) => sameSnapshot(entry, snapshot));
+    if (index < 0) return;
     const nextHistory = latest.filter((entry) => !sameSnapshot(entry, snapshot));
     if (persistHistory(nextHistory)) {
       setHistory(nextHistory);
       setStatus('Snapshot removed.');
+      const neighbor = nextHistory[index] ?? nextHistory[index - 1];
+      focusWhenReady(neighbor ? `why-load-${neighbor.id}-${neighbor.timestamp}` : 'history-limit');
     }
   };
 
   const handleClearHistory = () => {
-    if (history.length === 0) return;
+    const latest = readHistoryForChange();
+    if (!latest?.length) return;
+    if (
+      latest.length !== history.length ||
+      latest.some((entry, i) => !sameSnapshot(entry, history[i]))
+    ) {
+      setHistory(latest);
+      setHistoryError({
+        location: 'history',
+        message: 'Snapshot history changed. Review it before clearing.',
+      });
+      return;
+    }
     if (persistHistory([])) {
       setHistory([]);
       setStatus('Snapshot history cleared.');
+      focusWhenReady('history-limit');
     }
   };
 
@@ -371,16 +435,23 @@ export default function Career5Whys({
                 onSaveSnapshot={handleSaveSnapshot}
                 onExport={handleExport}
                 onReset={handleReset}
-                hasWork={!!session.topic.trim() || session.responses.some((r) => r.trim())}
+                hasWork={hasWork}
                 canExport={sequentialCount >= 4}
                 status={status}
+                storageNotice={storageNotice}
+                snapshotError={historyError?.location === 'save' ? historyError.message : null}
               />
             </WhySummary>
             <HistoryPanel
               history={history}
               historyLimit={historyLimit}
               historyIsFull={historyIsFull}
+              historyError={historyError?.location === 'history' ? historyError.message : null}
+              hasWork={hasWork}
+              pendingLimit={pendingLimit}
+              onCancelLimit={() => setPendingLimit(null)}
               onLimitChange={handleLimitChange}
+              onExportOpen={handleExport}
               onExportHistory={handleExportHistory}
               onClearHistory={handleClearHistory}
               onRestoreSnapshot={handleRestoreSnapshot}

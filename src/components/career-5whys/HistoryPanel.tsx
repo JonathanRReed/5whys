@@ -21,7 +21,12 @@ type HistoryPanelProps = {
   history: WhySnapshot[];
   historyLimit: number;
   historyIsFull: boolean;
-  onLimitChange: (limit: number) => void;
+  historyError: string | null;
+  hasWork: boolean;
+  pendingLimit: { limit: number; trim: number } | null;
+  onLimitChange: (limit: number, approvedTrim?: number) => void;
+  onCancelLimit: () => void;
+  onExportOpen: () => void;
   onExportHistory: () => void;
   onClearHistory: () => void;
   onRestoreSnapshot: (snapshot: WhySnapshot) => void;
@@ -33,7 +38,12 @@ export default function HistoryPanel({
   history,
   historyLimit,
   historyIsFull,
+  historyError,
+  hasWork,
+  pendingLimit,
   onLimitChange,
+  onCancelLimit,
+  onExportOpen,
   onExportHistory,
   onClearHistory,
   onRestoreSnapshot,
@@ -93,8 +103,14 @@ export default function HistoryPanel({
             >
               Export all snapshots
             </Button>
+            {hasWork && history.length > 0 && (
+              <Button type="button" variant="outline" onClick={onExportOpen} className="h-10">
+                Export open reflection
+              </Button>
+            )}
             {history.length > 0 && (
               <ConfirmButton
+                key={history.length}
                 confirmLabel={`Delete ${history.length === 1 ? 'the snapshot' : `all ${history.length} snapshots`}?`}
                 onConfirm={onClearHistory}
                 className="h-10"
@@ -104,6 +120,30 @@ export default function HistoryPanel({
             )}
           </div>
         </div>
+        {pendingLimit && (
+          <div className="flex flex-wrap items-center gap-2">
+            <ConfirmButton
+              key={`${pendingLimit.limit}-${pendingLimit.trim}`}
+              initiallyArmed
+              confirmLabel={
+                pendingLimit.trim === 0
+                  ? `Use limit of ${pendingLimit.limit}`
+                  : `Delete the oldest ${pendingLimit.trim === 1 ? 'snapshot' : `${pendingLimit.trim} snapshots`}?`
+              }
+              onConfirm={() => onLimitChange(pendingLimit.limit, pendingLimit.trim)}
+            >
+              Use limit of {pendingLimit.limit}
+            </ConfirmButton>
+            <Button type="button" variant="ghost" onClick={onCancelLimit}>
+              Cancel
+            </Button>
+          </div>
+        )}
+        {historyError && (
+          <p role="alert" className="text-sm text-destructive">
+            {historyError}
+          </p>
+        )}
       </CardHeader>
       <CardContent className="space-y-3">
         {history.length === 0 ? (
@@ -134,15 +174,28 @@ export default function HistoryPanel({
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2 md:justify-end">
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => onRestoreSnapshot(entry)}
-                      aria-label={`Load snapshot: ${entryTitle}`}
-                      className="rounded-lg border border-border/50 bg-overlay/30 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
-                    >
-                      Load snapshot
-                    </Button>
+                    {hasWork ? (
+                      <ConfirmButton
+                        id={`why-load-${entry.id}-${entry.timestamp}`}
+                        tone="neutral"
+                        confirmLabel="Load and replace the open reflection?"
+                        onConfirm={() => onRestoreSnapshot(entry)}
+                        aria-label={`Load snapshot: ${entryTitle}`}
+                      >
+                        Load snapshot
+                      </ConfirmButton>
+                    ) : (
+                      <Button
+                        id={`why-load-${entry.id}-${entry.timestamp}`}
+                        type="button"
+                        size="sm"
+                        onClick={() => onRestoreSnapshot(entry)}
+                        aria-label={`Load snapshot: ${entryTitle}`}
+                        className="rounded-lg border border-border/50 bg-overlay/30 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
+                      >
+                        Load snapshot
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       size="sm"

@@ -938,9 +938,10 @@ export function useStoredSession() {
     if (!mounted || !changed.current || !isBrowser()) return;
     try {
       localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      setStorageNotice(null);
     } catch (err) {
       console.warn('Unable to persist 5 Whys session', err);
-      setStorageNotice('Auto-save is paused because browser storage is unavailable.');
+      setStorageNotice('Could not save the open reflection. Export it to keep a copy.');
     }
   }, [session, mounted]);
 

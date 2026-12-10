@@ -129,7 +129,7 @@ test('an intern works through the desk: honest evidence, kept focus, and a gated
   });
   await send.click();
   await expect(send).toHaveText(/The letter still has \[.*\]\. Mark as sent anyway/);
-  await send.click();
+  await send.press('Enter');
   await expect(page.getByTestId('sent-on').first()).toBeVisible();
 });
 

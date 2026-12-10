@@ -9,6 +9,8 @@ type ExportActionsProps = {
   hasWork: boolean;
   canExport: boolean;
   status: string | null;
+  storageNotice: string | null;
+  snapshotError: string | null;
 };
 
 export default function ExportActions({
@@ -18,6 +20,8 @@ export default function ExportActions({
   hasWork,
   canExport,
   status,
+  storageNotice,
+  snapshotError,
 }: ExportActionsProps) {
   return (
     <>
@@ -36,8 +40,7 @@ export default function ExportActions({
           type="button"
           variant="outline"
           onClick={onExport}
-          disabled={!canExport}
-          aria-describedby={canExport ? undefined : 'why-save-needs'}
+          disabled={!hasWork}
           className="h-12 rounded-lg border border-border/50 bg-overlay/30 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
         >
           Export JSON
@@ -65,7 +68,17 @@ export default function ExportActions({
 
       {!canExport && (
         <p id="why-save-needs" className="text-center text-xs text-muted-foreground">
-          Answer the first four questions to save or export.
+          Answer the first four questions to save a snapshot.
+        </p>
+      )}
+      {storageNotice && (
+        <p role="alert" className="text-center text-sm text-destructive">
+          {storageNotice}
+        </p>
+      )}
+      {snapshotError && (
+        <p role="alert" className="text-center text-sm text-destructive">
+          {snapshotError}
         </p>
       )}
       {/* Always in the page, so each new message is read when it arrives. */}

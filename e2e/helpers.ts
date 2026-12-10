@@ -56,3 +56,23 @@ export async function rate(page: Page, label: string, value: number) {
     .click();
   await expect(group.getByRole('radio', { name: String(value), exact: true })).toBeChecked();
 }
+
+/** Fail only the write selected by the test, leaving the other stores usable. */
+export async function injectWriteFailure(page: Page) {
+  await page.addInitScript(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === sessionStorage.getItem('blocked-write')) {
+        throw new DOMException('Storage is full', 'QuotaExceededError');
+      }
+      write.call(this, key, value);
+    };
+  });
+}
+
+export async function blockWrite(page: Page, key: string | null) {
+  await page.evaluate((blocked) => {
+    if (blocked) sessionStorage.setItem('blocked-write', blocked);
+    else sessionStorage.removeItem('blocked-write');
+  }, key);
+}
