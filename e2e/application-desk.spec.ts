@@ -87,6 +87,25 @@ test('a posting is pasted once and worked through the desk, and it survives a re
   expect(requests.every((url) => new URL(url).origin === origin)).toBe(true);
 });
 
+test('the highlighted posting gets keyboard focus and scrolls with Page Down', async ({ page }) => {
+  await useStudentProfile(page);
+  await page.goto('/application/');
+  await waitForHydration(page);
+  await page.getByLabel('Role').fill('Data Analytics Intern');
+  await page.getByRole('button', { name: 'Start this application' }).click();
+  await page.getByLabel('Job description').fill(posting);
+  await page.getByRole('button', { name: 'Decode the posting' }).click();
+  const specimen = page.getByRole('region', { name: 'The posting, highlighted' });
+  await expect(specimen).toHaveAttribute('tabindex', '0');
+  await specimen.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(specimen).toBeFocused();
+  await expect(specimen).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('PageDown');
+  await expect.poll(() => specimen.evaluate((region) => region.scrollTop)).toBeGreaterThan(0);
+});
+
 test('Before you send asks whether the letter says why, and keeps the saved reason folded', async ({
   page,
 }) => {

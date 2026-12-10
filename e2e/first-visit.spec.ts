@@ -72,3 +72,34 @@ test('the career review starts a guided path that hands off from tool to tool', 
   await waitForHydration(page);
   await expect(page.getByTestId('path-card')).toContainText('1 of 2 stops done');
 });
+
+test('the workspace fields keep their geometry while the island is loading', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let releaseWorkspace!: () => void;
+  const held = new Promise<void>((resolve) => {
+    releaseWorkspace = resolve;
+  });
+  await page.route('**/_astro/InterviewGlowUpWorkspace.*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  const field = page.getByLabel('Paste the job posting');
+  let before: Awaited<ReturnType<typeof field.boundingBox>>;
+  try {
+    await page.goto('/interview-glow-up/workspace/', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => document.fonts.ready.then(() => {}));
+    // The guide is a separate island, so let it settle before sampling the form.
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('astro-island[ssr]')].every((island) =>
+        island.getAttribute('component-url')?.includes('/InterviewGlowUpWorkspace.')
+      )
+    );
+    await expect(field).toBeVisible();
+    await expect(field).toBeDisabled();
+    before = await field.boundingBox();
+  } finally {
+    releaseWorkspace();
+  }
+  await expect(field).toBeEnabled();
+  expect(await field.boundingBox()).toEqual(before);
+});

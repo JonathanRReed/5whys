@@ -257,16 +257,6 @@ export default function InterviewGlowUpWorkspace() {
     ? currentPacket.topStoryIds.filter((id) => data.stories.some((s) => s.id === id)).length
     : 0;
 
-  if (!hydrated) {
-    return (
-      <div className="space-y-6" aria-busy="true">
-        <div className="h-9 w-64 animate-pulse rounded-lg bg-overlay/40" />
-        <div className="h-12 w-full animate-pulse rounded-xl bg-overlay/30" />
-        <div className="h-72 w-full animate-pulse rounded-2xl bg-overlay/25" />
-      </div>
-    );
-  }
-
   const handleClearData = () => {
     setData(createDefaultData());
     setStoryEditor(CLOSED_EDITOR);
@@ -282,10 +272,12 @@ export default function InterviewGlowUpWorkspace() {
         : 'none';
 
   return (
-    <div
-      className="space-y-6"
+    <fieldset
+      className="min-w-0 space-y-6"
+      disabled={!hydrated}
+      aria-busy={!hydrated}
       // What the guide reads to know where the visitor is, on any tab.
-      data-guide="workspace"
+      data-guide={hydrated ? 'workspace' : undefined}
       data-guide-posting={postingState}
       data-guide-packet={packetStoryCount > 0 ? 'stories' : 'empty'}
     >
@@ -445,6 +437,6 @@ export default function InterviewGlowUpWorkspace() {
           onDone={donePrinting}
         />
       )}
-    </div>
+    </fieldset>
   );
 }

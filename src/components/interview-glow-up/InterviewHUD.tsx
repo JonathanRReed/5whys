@@ -361,7 +361,7 @@ export default function InterviewHUD({
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1">
                           <div className="flex items-center gap-2">
-                            <span className="rounded-full bg-iris/20 px-2 py-0.5 text-xs font-semibold text-iris">
+                            <span className="rounded-full bg-iris/20 px-2 py-0.5 text-xs font-semibold text-foreground">
                               {getSkillName(story.primarySkillId)}
                             </span>
                             <span className="text-xs text-muted-foreground">

@@ -114,7 +114,7 @@ export default function NetworkingPractice({
 
         <div aria-live="polite" aria-atomic="true">
           {state.storageNotice ? (
-            <div className="rounded-2xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm text-gold">
+            <div className="rounded-2xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm text-foreground">
               {state.storageNotice}
             </div>
           ) : null}

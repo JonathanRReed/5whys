@@ -17,6 +17,9 @@ test('the offer worksheet puts an offer into plain terms and requests nothing it
   await expect(page.getByText('What the job tends to pay')).toHaveCount(0);
   await expect(page.getByLabel('Job title')).toHaveCount(0);
   const origin = new URL(page.url()).origin;
+  expect(
+    requests.filter((url) => /\/(glowup-banks|posting|parse|export)\.[^/]+\.js$/.test(url))
+  ).toEqual([]);
   expect(requests.every((url) => new URL(url).origin === origin)).toBe(true);
 
   // Nothing is assumed: hours and weeks are needed before an hourly figure appears.
@@ -40,4 +43,28 @@ test('the offer worksheet puts an offer into plain terms and requests nothing it
   await expect(withBonus).toContainText('105,000');
   expect(requests.some((url) => /oews|wages/i.test(url))).toBe(false);
   expect(failed).toEqual([]);
+});
+
+test('Pay announces an invalid field and the corrected calculation while focus stays put', async ({
+  page,
+}) => {
+  await page.goto('/pay/');
+  await waitForHydration(page);
+  await page.getByLabel('Base pay').fill('20');
+  await page.getByLabel('Paid').selectOption('hour');
+  await page.getByLabel('Weeks a year').fill('52');
+  const hours = page.getByLabel('Hours a week');
+  await hours.fill('101');
+  await expect(hours).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByRole('status').filter({ hasText: /hours.*100/i })).toHaveCount(1, {
+    timeout: 5000,
+  });
+  await expect(hours).toBeFocused();
+  await hours.fill('25');
+  await expect(hours).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByRole('status').filter({ hasText: '$26,000 a year' })).toHaveCount(1, {
+    timeout: 5000,
+  });
+  await expect(page.getByRole('status').filter({ hasText: /hours.*100/i })).toHaveCount(0);
+  await expect(hours).toBeFocused();
 });
