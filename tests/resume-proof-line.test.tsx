@@ -29,12 +29,12 @@ it('renders a resume pasted on one long line without allocating a word matrix', 
   rerender(<ProofLine original={original} current={current} parts={parts} />);
   const proof = screen.getByTestId('proof-line');
   expect(proof).toBeVisible();
-  expect(proof).toHaveTextContent(`As written: ${original}`);
-  expect(proof).toHaveTextContent(`Your line now: ${current}`);
+  expect(screen.getByRole('textbox', { name: 'As written' })).toHaveValue(original);
+  expect(screen.getByRole('textbox', { name: 'Your line now' })).toHaveValue(current);
   expect(proof.querySelector('del, ins')).toBeNull();
 
   const bullet = createBulletRecord(original, 0);
   render(<BeforeAfter bullets={[{ ...bullet, improved: current }]} />);
-  expect(screen.getByText(`Before: ${original}`)).toBeVisible();
-  expect(screen.getByText(`After: ${current}`)).toBeVisible();
+  expect(screen.getByRole('textbox', { name: 'Before' })).toHaveValue(original);
+  expect(screen.getByRole('textbox', { name: 'After' })).toHaveValue(current);
 });

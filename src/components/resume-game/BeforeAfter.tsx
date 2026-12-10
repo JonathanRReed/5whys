@@ -1,5 +1,6 @@
 import type { BulletRecord } from '../../lib/resume-game';
 import { proofWords } from '../../lib/resume-game/marks';
+import PlainProofText from './PlainProofText';
 
 type Props = {
   bullets: BulletRecord[];
@@ -50,10 +51,10 @@ export default function BeforeAfter({ bullets }: Props) {
                   Line {index + 1}: {delta > 0 ? '+' : ''}
                   {delta} points
                 </p>
-                <div className={words ? undefined : 'space-y-2 whitespace-pre-wrap wrap-anywhere'}>
-                  <p className={words ? 'sr-only' : undefined}>Before: {bullet.original}</p>
-                  <p className={words ? 'sr-only' : undefined}>After: {bullet.improved}</p>
-                  {words && (
+                {words ? (
+                  <div>
+                    <p className="sr-only">Before: {bullet.original}</p>
+                    <p className="sr-only">After: {bullet.improved}</p>
                     <p
                       aria-hidden="true"
                       className="break-words font-display text-lg leading-relaxed text-foreground"
@@ -76,8 +77,13 @@ export default function BeforeAfter({ bullets }: Props) {
                         );
                       })}
                     </p>
-                  )}
-                </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <PlainProofText label="Before" text={bullet.original} />
+                    <PlainProofText label="After" text={bullet.improved} />
+                  </div>
+                )}
               </li>
             );
           })}

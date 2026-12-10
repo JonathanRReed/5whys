@@ -1,6 +1,7 @@
 import type { ScoreParts } from '../../lib/resume-game';
 import { type PartKey, type ProofWord, proofWords } from '../../lib/resume-game/marks';
 import { cn } from '../../lib/utils';
+import PlainProofText from './PlainProofText';
 
 type Props = {
   original: string;
@@ -110,9 +111,9 @@ export default function ProofLine({ original, current, parts }: Props) {
             </span>
           ))
         ) : (
-          <div className="space-y-3 whitespace-pre-wrap wrap-anywhere">
-            <p data-testid="line-as-written">As written: {original}</p>
-            {original !== current && <p>Your line now: {current}</p>}
+          <div className="space-y-3">
+            <PlainProofText label="As written" text={original} testId="line-as-written" />
+            {original !== current && <PlainProofText label="Your line now" text={current} />}
           </div>
         )}
       </div>
