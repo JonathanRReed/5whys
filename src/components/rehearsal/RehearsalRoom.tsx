@@ -28,10 +28,11 @@ import {
 import { loadFeature, reportFeatureFailure, runFeature } from '../../lib/lazy-feature';
 import type { HostedModel, ModelState } from '../../lib/models';
 import { hiringCondition } from '../../lib/posting/conditions';
+import { QUIET_DELETE } from '../../lib/quiet-delete';
 import type { RecordedAudio, SpeechRecorder } from '../../lib/speech';
 import { recorderMimeType } from '../../lib/speech/capabilities';
 import { MAX_CAPTURE_SECONDS, MICROPHONE_OPEN_MS } from '../../lib/speech/recorder';
-import { focusWhenReady } from '../../lib/utils';
+import { cn, focusWhenReady } from '../../lib/utils';
 import { ReadinessPips } from '../interview-glow-up/ReadinessPips';
 import { formatBytes } from '../StoragePanel';
 import Announcer, { useAnnouncer } from '../shared/Announcer';
@@ -1115,8 +1116,8 @@ export default function RehearsalRoom() {
         </p>
       </div>
 
-      <div className="space-y-2">
-        <p role="status" className="min-h-5 text-sm text-foreground">
+      <div>
+        <p role="status" className="text-sm text-foreground not-empty:mb-2">
           {notice}
         </p>
         {!recording && (
@@ -1181,7 +1182,7 @@ export default function RehearsalRoom() {
           {fresh && (
             <>
               <fieldset
-                className="mx-0 min-w-0 space-y-2 border-0 p-0"
+                className="mx-0 min-w-0 space-y-1 border-0 p-0"
                 data-guide="rehearsal-extras"
               >
                 <legend className="font-display text-lg font-semibold">
@@ -1197,7 +1198,10 @@ export default function RehearsalRoom() {
                   const fromPosting =
                     id === 'q-work-authorization' && planBase?.workAuthorizationLine;
                   return (
-                    <label key={id} className="flex cursor-pointer items-start gap-3 text-sm">
+                    <label
+                      key={id}
+                      className="flex min-h-11 cursor-pointer items-center gap-3 py-1 text-sm sm:min-h-8"
+                    >
                       <input
                         type="checkbox"
                         checked={Boolean(fromPosting) || extras.includes(id)}
@@ -1209,7 +1213,7 @@ export default function RehearsalRoom() {
                               : current.filter((value) => value !== id)
                           )
                         }
-                        className="mt-0.5 h-4 w-4 shrink-0 accent-love"
+                        className="h-4 w-4 shrink-0 accent-love"
                       />
                       <span>
                         {question.text}
@@ -1225,7 +1229,7 @@ export default function RehearsalRoom() {
               </fieldset>
               {packetLines.length > 0 && (
                 <fieldset
-                  className="mx-0 min-w-0 space-y-2 border-0 p-0"
+                  className="mx-0 min-w-0 space-y-1 border-0 p-0"
                   data-testid="rehearsal-packet-questions"
                 >
                   <legend className="font-display text-lg font-semibold">From your packet</legend>
@@ -1234,7 +1238,10 @@ export default function RehearsalRoom() {
                     your packed stories. Tick the ones to ask first.
                   </p>
                   {packetLines.map((line) => (
-                    <label key={line} className="flex cursor-pointer items-start gap-3 text-sm">
+                    <label
+                      key={line}
+                      className="flex min-h-11 cursor-pointer items-center gap-3 py-1 text-sm sm:min-h-8"
+                    >
                       <input
                         type="checkbox"
                         checked={picked.includes(line)}
@@ -1245,7 +1252,7 @@ export default function RehearsalRoom() {
                               : current.filter((value) => value !== line)
                           )
                         }
-                        className="mt-0.5 h-4 w-4 shrink-0 accent-love"
+                        className="h-4 w-4 shrink-0 accent-love"
                       />
                       <span className="min-w-0 wrap-anywhere">{line}</span>
                     </label>
@@ -1256,12 +1263,12 @@ export default function RehearsalRoom() {
           )}
           {hasVoice || prepared?.size ? (
             <div className="space-y-3">
-              <label className="flex cursor-pointer items-start gap-3 text-sm">
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1 text-sm sm:min-h-8">
                 <input
                   type="checkbox"
                   checked={readAloud}
                   onChange={(event) => setReadAloud(event.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-love"
+                  className="h-4 w-4 shrink-0 accent-love"
                 />
                 <span>
                   Read each question aloud
@@ -1284,7 +1291,7 @@ export default function RehearsalRoom() {
                           .then(({ saveVoiceChoice }) => saveVoiceChoice(event.target.value))
                           .catch(reportFeatureFailure);
                       }}
-                      className="h-9 max-w-full rounded-lg border border-border/50 bg-transparent px-2 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                      className="h-11 max-w-full rounded-lg border border-border bg-transparent sm:h-9 px-2 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {voices.map((voice) => (
                         <option key={voice.voiceURI} value={voice.voiceURI}>
@@ -1323,7 +1330,7 @@ export default function RehearsalRoom() {
                     key={model.id}
                     className="flex flex-wrap items-center justify-between gap-3 py-3"
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1 basis-40">
                       <p className="text-sm font-medium text-foreground">
                         {model.purpose === 'transcription'
                           ? 'A written transcript of what you say'
@@ -1333,11 +1340,6 @@ export default function RehearsalRoom() {
                         {model.displayName}, {formatBytes(model.downloadBytes)}
                       </p>
                     </div>
-                    {downloadResult?.id === model.id && (
-                      <p role="status" className="text-xs text-muted-foreground">
-                        {downloadResult.message}
-                      </p>
-                    )}
                     {model.state === 'ready' ? (
                       model.id === 'kokoro' && !voicePrepared ? (
                         <div className="flex flex-wrap gap-2">
@@ -1365,32 +1367,44 @@ export default function RehearsalRoom() {
                         <span className="text-xs font-medium text-foam">Ready</span>
                       )
                     ) : (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={Boolean(downloading)}
-                          onClick={() => void download(model.id)}
-                        >
-                          Download {formatBytes(model.downloadBytes)}
-                        </Button>
-                        {downloading?.id === model.id && (
-                          <>
-                            <span role="status" className="text-xs text-muted-foreground">
-                              Downloading {Math.round(downloading.fraction * 100)} percent
-                            </span>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => modelDownload.current?.abort()}
-                            >
-                              Cancel
-                            </Button>
-                          </>
-                        )}
-                      </div>
+                      // One button for both, so focus stays on it from Download to Cancel and back.
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="min-h-11 sm:min-h-8"
+                        disabled={Boolean(downloading) && downloading?.id !== model.id}
+                        onClick={(event) => {
+                          if (downloading?.id !== model.id) void download(model.id);
+                          // The second click of a double click is not a change of mind.
+                          else if (event.detail < 2) modelDownload.current?.abort();
+                        }}
+                      >
+                        {downloading?.id === model.id
+                          ? 'Cancel'
+                          : `Download ${formatBytes(model.downloadBytes)}`}
+                      </Button>
+                    )}
+                    <p
+                      role="status"
+                      className="w-full text-xs tabular-nums text-muted-foreground empty:absolute"
+                    >
+                      {downloading?.id === model.id
+                        ? `Downloading ${Math.round(downloading.fraction * 100)} percent`
+                        : downloadResult?.id === model.id
+                          ? downloadResult.message
+                          : ''}
+                    </p>
+                    {downloading?.id === model.id && (
+                      <span
+                        aria-hidden="true"
+                        className="-mt-1 h-1 w-full overflow-hidden rounded-full bg-foreground/10"
+                      >
+                        <span
+                          className="block h-full origin-left bg-love transition-transform duration-200 ease-out motion-reduce:transition-none"
+                          style={{ transform: `scaleX(${downloading.fraction})` }}
+                        />
+                      </span>
                     )}
                   </li>
                 ))}
@@ -1434,7 +1448,7 @@ export default function RehearsalRoom() {
                         <ConfirmButton
                           confirmLabel="Delete this answer?"
                           onConfirm={() => forget(answer.id)}
-                          className="px-3 py-1.5 text-xs"
+                          className={cn('min-h-11 px-3 py-1.5 text-xs sm:min-h-8', QUIET_DELETE)}
                         >
                           Delete<span className="sr-only">: {short}</span>
                         </ConfirmButton>

@@ -4,7 +4,7 @@ import type { MarginMark } from './margin';
 
 /** The writing and its highlight copy must wrap identically. */
 const SHEET =
-  'm-0 w-full whitespace-pre-wrap wrap-break-word px-1 py-0 font-display text-lg leading-8';
+  'm-0 w-full whitespace-pre-wrap wrap-break-word px-3 py-0 font-display text-lg leading-8';
 
 /** Everything noted about one line of the answer. */
 type Line = {
@@ -115,7 +115,8 @@ export default function RuledAnswer({
         // The margin is held from the start, so the words do not rewrap when a note appears.
         className={cn(given && 'sm:grid sm:grid-cols-[minmax(0,1fr)_9rem] sm:gap-x-4')}
       >
-        <div className="ruled-paper relative min-h-40 rounded-md focus-within:ring-2 focus-within:ring-ring">
+        {/* A little past the last rule, so the rounded corner does not clip it. */}
+        <div className="ruled-paper relative min-h-42 rounded-md pb-2 focus-within:ring-2 focus-within:ring-ring">
           <div ref={sheet} aria-hidden="true" className={cn(SHEET, 'relative text-transparent')}>
             {value
               ? pieces(value, marks).map((piece) => (
@@ -133,7 +134,8 @@ export default function RuledAnswer({
                     {piece.text}
                   </span>
                 ))
-              : placeholder}
+              : // Our words, so they are not set like the visitor's.
+                placeholder && <span className="font-sans text-base">{placeholder}</span>}
             {/* A last line break still needs its line. */}
             {'​'}
           </div>
@@ -145,7 +147,7 @@ export default function RuledAnswer({
             placeholder={placeholder}
             className={cn(
               SHEET,
-              'absolute inset-0 h-full resize-none overflow-hidden border-0 bg-transparent text-foreground outline-hidden placeholder:text-muted-foreground'
+              'absolute inset-0 h-full resize-none overflow-hidden border-0 bg-transparent text-foreground outline-hidden placeholder:font-sans placeholder:text-base placeholder:text-muted-foreground'
             )}
           />
         </div>

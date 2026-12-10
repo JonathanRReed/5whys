@@ -277,7 +277,7 @@ export default function TakeReview({
       : 'Too short to count';
 
   return (
-    <div className="space-y-8">
+    <div className="max-w-3xl space-y-8">
       <div className="space-y-2">
         <p className="text-sm text-muted-foreground">You were asked</p>
         <h2
@@ -289,159 +289,160 @@ export default function TakeReview({
         </h2>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
-        <div className="min-w-0 space-y-4">
-          {audioUrl && (
-            // biome-ignore lint/a11y/useMediaCaption: the editable transcript below is the text alternative
-            <audio
-              ref={audioRef}
-              controls
-              src={audioUrl}
-              className="w-full"
-              data-guide="take-audio"
-            />
-          )}
-          <RuledAnswer
-            id="take-text"
-            label={spoken ? 'What you said' : 'Your answer'}
-            value={take.text}
-            onChange={onTextChange}
-            marks={marks}
-            placeholder={
-              transcribing
-                ? 'Writing the transcript on this device.'
-                : spoken && !canTranscribe
-                  ? 'No transcript on this device. Listen back, or type what you said to count words and pace.'
-                  : ''
-            }
+      {/* The answer is the thing on this screen, so it takes the whole measure. */}
+      <div className="space-y-4">
+        {audioUrl && (
+          // biome-ignore lint/a11y/useMediaCaption: the editable transcript below is the text alternative
+          <audio
+            ref={audioRef}
+            controls
+            src={audioUrl}
+            className="w-full"
+            data-guide="take-audio"
           />
-          {transcribing && (
-            <div className="flex flex-wrap items-center gap-2">
-              <p role="status" className="text-xs text-muted-foreground">
-                Writing the transcript.
-              </p>
-              <Button type="button" size="sm" variant="ghost" onClick={onStopTranscribing}>
-                Stop transcription
-              </Button>
-            </div>
-          )}
-          {spoken && take.text.trim() && (
-            <p className="text-xs text-muted-foreground">
-              Transcripts make mistakes. Fix anything that is wrong; the counts follow your edits.
+        )}
+        <RuledAnswer
+          id="take-text"
+          label={spoken ? 'What you said' : 'Your answer'}
+          value={take.text}
+          onChange={onTextChange}
+          marks={marks}
+          placeholder={
+            transcribing
+              ? 'Writing the transcript on this device.'
+              : spoken && !canTranscribe
+                ? 'No transcript on this device. Listen back, or type what you said to count words and pace.'
+                : ''
+          }
+        />
+        {transcribing && (
+          <div className="flex flex-wrap items-center gap-2">
+            <p role="status" className="text-xs text-muted-foreground">
+              Writing the transcript.
             </p>
-          )}
-        </div>
+            <Button type="button" size="sm" variant="ghost" onClick={onStopTranscribing}>
+              Stop transcription
+            </Button>
+          </div>
+        )}
+        {spoken && take.text.trim() && (
+          <p className="text-xs text-muted-foreground">
+            Transcripts make mistakes. Fix anything that is wrong; the counts follow your edits.
+          </p>
+        )}
+      </div>
 
-        <div className="min-w-0 space-y-6">
-          <section aria-labelledby="facts-title" className="space-y-2">
-            <h3 id="facts-title" className="text-lg font-semibold">
-              What can be counted
-            </h3>
-            <dl className="divide-y divide-border/30 border-y border-border/40 text-sm">
-              {spoken && (
-                <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-muted-foreground">Length</dt>
-                  <dd className="font-mono tabular-nums" data-testid="take-length">
-                    {clock(take.durationSeconds)}
-                  </dd>
-                </div>
-              )}
+      <div className="grid gap-x-10 gap-y-8 border-t border-border pt-8 md:grid-cols-2">
+        <section aria-labelledby="facts-title" className="min-w-0 space-y-2">
+          <h3 id="facts-title" className="text-lg font-semibold">
+            What can be counted
+          </h3>
+          <dl className="divide-y divide-border border-y border-border text-sm">
+            {spoken && (
               <div className="flex justify-between gap-4 py-2.5">
-                <dt className="text-muted-foreground">Words</dt>
-                <dd className="font-mono tabular-nums" data-testid="take-words">
-                  {/* A recording with nothing written yet has not been counted, not silent. */}
-                  {spoken && !hasWords ? 'Needs a transcript' : facts.wordCount}
+                <dt className="text-muted-foreground">Length</dt>
+                <dd className="font-mono tabular-nums" data-testid="take-length">
+                  {clock(take.durationSeconds)}
                 </dd>
               </div>
-              {delivery && (
-                <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-muted-foreground">Pace</dt>
-                  <dd className="text-right font-mono tabular-nums" data-testid="take-pace">
-                    {paceText}
-                    {hasWords && facts?.wordsPerMinute && typedForRecording ? (
-                      <span className="block font-sans text-xs text-muted-foreground">
-                        From what you typed, over the recording's length
-                      </span>
-                    ) : null}
-                  </dd>
-                </div>
-              )}
-              {delivery && facts && facts.pauses.length > 0 && (
-                <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2.5">
-                  <dt className="text-muted-foreground">Pauses over two seconds</dt>
-                  <dd className="font-mono tabular-nums">
-                    {facts.pauses.length}
-                    {replay.pauses.length > 0 ? (
-                      <span className="flex flex-wrap justify-end gap-1">
-                        {replay.pauses.map((start) => (
-                          <ReplayButton
-                            key={start}
-                            seconds={start}
-                            what="the pause"
-                            onPlay={playFrom}
-                          />
-                        ))}
-                      </span>
-                    ) : (
-                      ` (at ${facts.pauses.map((p) => clock(p.start)).join(', ')})`
-                    )}
-                  </dd>
-                </div>
-              )}
-              {fillers.map((filler) => (
-                <div key={filler.phrase} className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-muted-foreground">
-                    Said "{filler.phrase}"
-                    {filler.contextDependent && (
-                      <span className="block text-xs">Not always a filler. Listen for it.</span>
-                    )}
-                  </dt>
-                  <dd className="font-mono tabular-nums">
-                    {filler.count}
-                    {replay.fillers[filler.phrase] && (
-                      <span className="flex flex-wrap justify-end gap-1">
-                        {replay.fillers[filler.phrase].map((start) => (
-                          <ReplayButton
-                            key={start}
-                            seconds={start}
-                            what={`"${filler.phrase}"`}
-                            onPlay={playFrom}
-                          />
-                        ))}
-                      </span>
-                    )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            {(replay.pauses.length > 0 || Object.keys(replay.fillers).length > 0) && (
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Each time plays the recording from a second before that part of the transcript. The
-                transcript is timed in phrases, not single words, so it starts near the word.
-              </p>
             )}
-            {!spoken && (
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Filler words, pace and pauses are counted only when you answer out loud.
-              </p>
+            <div className="flex justify-between gap-4 py-2.5">
+              <dt className="text-muted-foreground">Words</dt>
+              <dd className="font-mono tabular-nums" data-testid="take-words">
+                {/* A recording with nothing written yet has not been counted, not silent. */}
+                {spoken && !hasWords ? 'Needs a transcript' : facts.wordCount}
+              </dd>
+            </div>
+            {delivery && (
+              <div className="flex justify-between gap-4 py-2.5">
+                <dt className="text-muted-foreground">Pace</dt>
+                <dd className="text-right font-mono tabular-nums" data-testid="take-pace">
+                  {paceText}
+                  {hasWords && facts?.wordsPerMinute && typedForRecording ? (
+                    <span className="block font-sans text-xs text-muted-foreground">
+                      From what you typed, over the recording's length
+                    </span>
+                  ) : null}
+                </dd>
+              </div>
             )}
-            {spoken && (
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
-                <input
-                  type="checkbox"
-                  checked={countDelivery}
-                  onChange={(event) => onCountDeliveryChange(event.target.checked)}
-                  className="h-4 w-4 shrink-0 accent-love"
-                />
-                Count pace, pauses and repeated words
-              </label>
+            {delivery && facts && facts.pauses.length > 0 && (
+              <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2.5">
+                <dt className="text-muted-foreground">Pauses over two seconds</dt>
+                <dd className="font-mono tabular-nums">
+                  {facts.pauses.length}
+                  {replay.pauses.length > 0 ? (
+                    <span className="flex flex-wrap justify-end gap-1">
+                      {replay.pauses.map((start) => (
+                        <ReplayButton
+                          key={start}
+                          seconds={start}
+                          what="the pause"
+                          onPlay={playFrom}
+                        />
+                      ))}
+                    </span>
+                  ) : (
+                    ` (at ${facts.pauses.map((p) => clock(p.start)).join(', ')})`
+                  )}
+                </dd>
+              </div>
             )}
+            {fillers.map((filler) => (
+              <div key={filler.phrase} className="flex justify-between gap-4 py-2.5">
+                <dt className="text-muted-foreground">
+                  Said "{filler.phrase}"
+                  {filler.contextDependent && (
+                    <span className="block text-xs">Not always a filler. Listen for it.</span>
+                  )}
+                </dt>
+                <dd className="font-mono tabular-nums">
+                  {filler.count}
+                  {replay.fillers[filler.phrase] && (
+                    <span className="flex flex-wrap justify-end gap-1">
+                      {replay.fillers[filler.phrase].map((start) => (
+                        <ReplayButton
+                          key={start}
+                          seconds={start}
+                          what={`"${filler.phrase}"`}
+                          onPlay={playFrom}
+                        />
+                      ))}
+                    </span>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {(replay.pauses.length > 0 || Object.keys(replay.fillers).length > 0) && (
             <p className="text-xs leading-relaxed text-muted-foreground">
-              These are counts, not grades. There is no proven right pace or number of pauses. One
-              common guide is that a structured answer runs one to two minutes.
+              Each time plays the recording from a second before that part of the transcript. The
+              transcript is timed in phrases, not single words, so it starts near the word.
             </p>
-          </section>
+          )}
+          {!spoken && (
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Filler words, pace and pauses are counted only when you answer out loud.
+            </p>
+          )}
+          {spoken && (
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-foreground sm:min-h-8">
+              <input
+                type="checkbox"
+                checked={countDelivery}
+                onChange={(event) => onCountDeliveryChange(event.target.checked)}
+                className="h-4 w-4 shrink-0 accent-love"
+              />
+              Count pace, pauses and repeated words
+            </label>
+          )}
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            These are counts, not grades. There is no proven right pace or number of pauses. One
+            common guide is that a structured answer runs one to two minutes.
+          </p>
+        </section>
 
+        <div className="min-w-0 space-y-6">
           {notes && (
             <section aria-labelledby="notes-title" className="space-y-2" data-testid="take-notes">
               <h3 id="notes-title" className="text-lg font-semibold">
@@ -489,17 +490,20 @@ export default function TakeReview({
             </section>
           )}
 
-          <fieldset className="mx-0 min-w-0 space-y-2 border-0 p-0" data-guide="self-check">
-            <legend className="font-display text-lg font-semibold">Check it yourself</legend>
+          <fieldset className="mx-0 min-w-0 border-0 p-0" data-guide="self-check">
+            <legend className="mb-1 font-display text-lg font-semibold">Check it yourself</legend>
             {checklist.map((item) => (
-              <label key={item.id} className="flex cursor-pointer items-start gap-3 text-sm">
+              <label
+                key={item.id}
+                className="flex min-h-11 cursor-pointer items-center gap-3 py-1 text-sm sm:min-h-8"
+              >
                 <input
                   type="checkbox"
                   checked={Boolean(ticks[item.id])}
                   onChange={(event) =>
                     setTicks((current) => ({ ...current, [item.id]: event.target.checked }))
                   }
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-love"
+                  className="h-4 w-4 shrink-0 accent-love"
                 />
                 <span>{item.label}</span>
               </label>
@@ -509,7 +513,13 @@ export default function TakeReview({
           {take.text.trim() && (
             <div className="space-y-2">
               {!followUp && (
-                <Button type="button" size="sm" variant="outline" onClick={() => setFollowUp(true)}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="min-h-11 sm:min-h-8"
+                  onClick={() => setFollowUp(true)}
+                >
                   What might they ask next?
                 </Button>
               )}
@@ -560,7 +570,7 @@ export default function TakeReview({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-border/40 pt-5">
+      <div className="grid gap-2 border-t border-border pt-5 *:min-h-11 sm:flex sm:flex-wrap sm:items-center">
         <Button type="button" onClick={onNext}>
           {isLast ? 'Finish' : 'Next question'}
         </Button>
@@ -626,7 +636,7 @@ function ReplayButton({
       type="button"
       onClick={() => onPlay(seconds)}
       aria-label={`Play ${what} at ${clock(seconds)}`}
-      className="inline-flex min-h-6 items-center rounded-lg border border-border/50 px-1.5 font-mono text-xs tabular-nums text-foreground hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border px-1.5 sm:min-h-6 sm:min-w-0 font-mono text-xs tabular-nums text-foreground hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
     >
       {clock(seconds)}
     </button>
