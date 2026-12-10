@@ -1359,3 +1359,14 @@ button[aria-disabled="true"] {
   text-transform: none;
   letter-spacing: 0.02em;
 }
+
+/* Pay's bottom bar: fields scroll clear of it, and the guide owns the edge while open. */
+@media (max-width: 63.99rem) {
+  html:has(.pay-bar) {
+    scroll-padding-bottom: 6rem;
+  }
+}
+
+body:has([data-guide-spacer]) .pay-bar {
+  display: none;
+}
