@@ -18,7 +18,6 @@ export {
 export { extractDocx } from './docx';
 export { listedLineIds, listedLineTexts, toEditorText } from './editor-text';
 export {
-  bulletRewrites,
   checkExport,
   countRewrites,
   docMatchesText,
@@ -38,6 +37,7 @@ export {
   reorderSections,
   replaceLineText,
 } from './repairs';
+export { bulletRewrites } from './rewrites';
 export type {
   BoundingBox,
   ContactField,

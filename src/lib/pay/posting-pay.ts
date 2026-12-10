@@ -7,7 +7,7 @@
  */
 import type { PayPeriod } from '../application-desk';
 import { parseAmount } from '../pay-input';
-import { mentionsPay } from '../posting/parse';
+import { mentionsPay } from '../posting/pay-details';
 
 export interface PostingPay {
   /** The bottom of the range, or the one figure. */

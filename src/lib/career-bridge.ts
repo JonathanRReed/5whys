@@ -47,9 +47,10 @@ import {
 } from './applications';
 import { loadData as loadGlowUp } from './glowup-store';
 import { averageRating, computeNextStep, type Ratings } from './networking-advice';
-import { type PostingRequirement, requirementsFromBullets } from './posting';
+import { requirementsFromBullets } from './posting/saved-requirements';
+import type { PostingRequirement } from './posting/types';
 import { type CareerProfile, readProfile } from './profile';
-import { bulletRewrites } from './resume-doc/export';
+import { bulletRewrites } from './resume-doc/rewrites';
 import { scoreBullet } from './resume-game/scoring';
 import { skillAsWritten } from './resume-game/skills';
 import { STRONG_SCORE } from './resume-game/thresholds';
