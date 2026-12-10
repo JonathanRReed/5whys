@@ -151,10 +151,9 @@ export async function closeLocalDb(): Promise<void> {
  * browser has it; otherwise it opens without a version and aborts the
  * upgrade a missing database would need, which leaves no database behind.
  */
-export async function localDbExists(): Promise<boolean> {
-  if (connection) return (await connection) !== null;
+export async function probeLocalDb(): Promise<boolean | null> {
   const factory = getFactory();
-  if (!factory) return false;
+  if (!factory) return null;
   if (typeof factory.databases === 'function') {
     try {
       const list = await factory.databases();
@@ -163,17 +162,19 @@ export async function localDbExists(): Promise<boolean> {
       /* fall through to the probe */
     }
   }
-  return new Promise<boolean>((resolve) => {
+  return new Promise<boolean | null>((resolve) => {
     let request: IDBOpenDBRequest;
+    let missing = false;
     try {
       request = factory.open(LOCAL_DB_NAME);
     } catch {
-      resolve(false);
+      resolve(null);
       return;
     }
     request.onupgradeneeded = () => {
       // Only a missing database needs an upgrade from no version. Aborting
       // it deletes the database the open was about to create.
+      missing = true;
       request.transaction?.abort();
     };
     request.onsuccess = () => {
@@ -182,10 +183,15 @@ export async function localDbExists(): Promise<boolean> {
     };
     request.onerror = (event) => {
       event.preventDefault();
-      resolve(false);
+      resolve(missing ? false : null);
     };
     request.onblocked = () => resolve(true);
   });
+}
+
+export async function localDbExists(): Promise<boolean> {
+  if (connection) return (await connection) !== null;
+  return (await probeLocalDb()) === true;
 }
 
 /** True when the database can be opened in this browser. */

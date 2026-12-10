@@ -169,7 +169,7 @@ test('one button clears everything written on a shared computer', async ({ page 
   expect(
     await page.evaluate(() => localStorage.getItem('networking-practice-draft'))
   ).not.toBeNull();
-  await page.getByRole('button', { name: 'Delete everything now' }).click();
+  await page.getByRole('button', { name: 'Delete everything now' }).press('Enter');
   await page.waitForURL((url) => url.pathname === '/');
   const left = await page.evaluate(() => Object.keys(localStorage).sort());
   expect(left).toEqual(['career-tools-theme']);
@@ -206,4 +206,74 @@ test.describe('calendar days', () => {
     await expect(page.getByText('Yesterday', { exact: true }).first()).toBeVisible();
     await expect(page.getByText('Today', { exact: true })).toHaveCount(0);
   });
+});
+
+test('Storage shows completed measurements and retries an unavailable database', async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(
+    (theme) => {
+      localStorage.setItem('career-tools-theme', theme);
+      localStorage.setItem('career-tools-font', 'dyslexic');
+      Object.defineProperty(navigator.storage, 'estimate', {
+        value: () => new Promise(() => {}),
+      });
+      const db = '5whys-career-studio';
+      Object.defineProperty(indexedDB, 'databases', { value: async () => [{ name: db }] });
+      const open = indexedDB.open.bind(indexedDB);
+      const setup = open(db, 1);
+      setup.onupgradeneeded = () => {
+        setup.result.createObjectStore('recordings', { keyPath: 'id' });
+        setup.result.createObjectStore('recording-audio');
+        setup.result.createObjectStore('resume-file');
+        setup.result.createObjectStore('resume-document');
+      };
+      setup.onsuccess = () => setup.result.close();
+      indexedDB.open = (...args: Parameters<IDBFactory['open']>) => {
+        if (!sessionStorage.getItem('database-unblocked')) {
+          throw new DOMException('Database blocked', 'SecurityError');
+        }
+        return open(...args);
+      };
+      const keys = CacheStorage.prototype.keys;
+      CacheStorage.prototype.keys = async function () {
+        if (!sessionStorage.getItem('cache-released')) {
+          await new Promise<void>((resolve) =>
+            window.addEventListener('release-cache', () => resolve(), { once: true })
+          );
+        }
+        return keys.call(this);
+      };
+    },
+    testInfo.project.name === 'mobile' ? 'dawn' : 'night'
+  );
+  await page.goto('/dashboard/');
+  await waitForHydration(page);
+
+  const storage = page.getByRole('region', { name: 'What is stored on this device' });
+  await storage.getByRole('button', { name: 'Measure it' }).click();
+  await expect(storage.getByText('Your writing and settings')).toBeVisible();
+  await expect(
+    storage.getByRole('listitem').filter({ hasText: 'Original resume file' })
+  ).toContainText('Unavailable');
+  await expect(storage.getByText('Measuring.')).toBeVisible();
+
+  await page.evaluate(() => {
+    sessionStorage.setItem('cache-released', '1');
+    window.dispatchEvent(new Event('release-cache'));
+  });
+  await expect(
+    storage.getByRole('listitem').filter({ hasText: 'Downloaded models' })
+  ).toContainText('None downloaded');
+  await expect(storage.getByRole('alert')).toHaveText('Could not measure all stored work.');
+  await storage.screenshot({ path: testInfo.outputPath('storage-measurement.png') });
+
+  await page.evaluate(() => sessionStorage.setItem('database-unblocked', '1'));
+  await storage.getByRole('button', { name: 'Retry' }).click();
+  await expect(
+    storage.getByRole('listitem').filter({ hasText: 'Original resume file' })
+  ).toContainText('None saved');
+  await expect(storage.getByRole('alert')).toHaveCount(0);
+  await expect(storage.getByTestId('storage-total')).toContainText('in all');
 });

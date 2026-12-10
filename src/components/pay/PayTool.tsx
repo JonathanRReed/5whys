@@ -47,7 +47,7 @@ import {
   type WageDataset,
 } from '../../lib/pay';
 import { type PostingPay, readPostingPay } from '../../lib/pay/posting-pay';
-import { type ParsedAmount, parseAmount } from '../../lib/pay-input';
+import { type ParsedRate, parseAmount, parsePayRate } from '../../lib/pay-input';
 import { AS_WRITTEN, rangeWorkingText, roundedDigits } from '../../lib/pay-working';
 import { cn, focusWhenReady } from '../../lib/utils';
 import Announcer, { useSettledAnnouncement } from '../shared/Announcer';
@@ -518,34 +518,66 @@ export default function PayTool() {
   const [adding, setAdding] = React.useState(false);
   const [newTitle, setNewTitle] = React.useState('');
   const [newCompany, setNewCompany] = React.useState('');
-  const [addFailed, setAddFailed] = React.useState(false);
+  const [addFailed, setAddFailed] = React.useState<string | null>(null);
+  const [pendingOfferId, setPendingOfferId] = React.useState<string | null>(null);
   const addOffer = (event: React.FormEvent) => {
     event.preventDefault();
     if (!newTitle.trim()) return;
-    const { data, application } = addApplication(loadApplications(), {
-      title: newTitle,
-      company: newCompany,
-    });
-    if (!saveApplications(data)) {
-      setAddFailed(true);
+    const stored = loadApplications();
+    let id = pendingOfferId;
+    if (id && !stored.applications.some((application) => application.id === id)) {
+      setPendingOfferId(null);
+      setApplications(stored.applications);
+      setAddFailed(
+        'The named offer was removed. Your worksheet is still here. Save it as a new offer.'
+      );
       return;
     }
-    // What was typed with no application to keep it goes with the new one.
-    // Hours or a note written before the rate is known are work too.
+    if (!id) {
+      const { data, application } = addApplication(stored, {
+        title: newTitle,
+        company: newCompany,
+      });
+      if (!saveApplications(data)) {
+        setAddFailed('Could not save the offer name. Check your browser storage and try again.');
+        return;
+      }
+      id = application.id;
+      setApplications(data.applications);
+    }
     const kept = !appId && JSON.stringify(scratch) !== JSON.stringify(createEmptyDesk().offer);
     if (kept) {
-      const next = updateOfferWorksheet(loadApplicationDesks(), application.id, {
+      const latest = loadApplicationDesks();
+      const persisted = latest.desks[id]?.offer;
+      if (
+        pendingOfferId &&
+        persisted &&
+        JSON.stringify(persisted) !== JSON.stringify(createEmptyDesk().offer)
+      ) {
+        setPendingOfferId(null);
+        setAddFailed(
+          'This offer has a worksheet saved in another tab. Your worksheet is still here. Save it as a new offer.'
+        );
+        return;
+      }
+      const next = updateOfferWorksheet(latest, id, {
         ...scratch,
         percentOfBase: scratch.percentOfBase ?? {},
       });
-      saveApplicationDesks(next);
+      if (!saveApplicationDesks(next)) {
+        setPendingOfferId(id);
+        setAddFailed(
+          'The offer name was saved. Your worksheet is still on this page. Check your browser storage and retry before closing it.'
+        );
+        return;
+      }
       setDesks(next);
       setScratch(createEmptyDesk().offer);
     }
-    setApplications(data.applications);
-    setAddFailed(false);
+    setPendingOfferId(null);
+    setAddFailed(null);
     setGone(false);
-    showApp(application.id);
+    showApp(id);
     setNewTitle('');
     setNewCompany('');
     setAdding(false);
@@ -580,7 +612,8 @@ export default function PayTool() {
       percent={isPercentField(key) ? (offer.percentOfBase?.[key] ?? null) : null}
       symbol={key === 'basePay' ? (offer.currency ?? null) : null}
       parse={(text) => {
-        const parsed = parseAmount(text, {
+        const readAmount = key === 'basePay' ? parsePayRate : parseAmount;
+        const parsed = readAmount(text, {
           label,
           min: options.min,
           max: options.max,
@@ -603,7 +636,7 @@ export default function PayTool() {
         return parsed;
       }}
       percentOf={options.percent ? yearlyBase : undefined}
-      onCommit={(value, percent, currency, to) =>
+      onCommit={(value, percent, currency, to, payPeriod) =>
         changeOffer(
           isPercentField(key)
             ? { [key]: value, percentOfBase: { [key]: percent ?? null } }
@@ -612,6 +645,7 @@ export default function PayTool() {
                   basePay: value,
                   basePayTo: to ?? null,
                   ...(currency !== undefined ? { currency } : {}),
+                  ...(payPeriod ? { payPeriod } : {}),
                 }
               : { [key]: value }
         )
@@ -701,6 +735,7 @@ export default function PayTool() {
                 <span>Save with</span>
                 <select
                   value={appId}
+                  disabled={pendingOfferId !== null}
                   onChange={(event) => {
                     setGone(false);
                     showApp(event.target.value);
@@ -726,13 +761,10 @@ export default function PayTool() {
               variant="outline"
               size="sm"
               aria-expanded={adding}
+              disabled={pendingOfferId !== null}
               onClick={() => setAdding((open) => !open)}
             >
-              {adding
-                ? 'Cancel'
-                : applications.length > 0
-                  ? 'Add another offer'
-                  : 'Save it as an offer'}
+              {adding ? 'Cancel' : appId ? 'Add another offer' : 'Name and save this offer'}
             </Button>
           </div>
           {adding && (
@@ -745,6 +777,7 @@ export default function PayTool() {
                 <span className="block text-sm text-muted-foreground">Role</span>
                 <Input
                   value={newTitle}
+                  readOnly={pendingOfferId !== null}
                   onChange={(event) => setNewTitle(event.target.value)}
                   placeholder="Summer camp counselor"
                   className="text-base"
@@ -757,13 +790,14 @@ export default function PayTool() {
                 </span>
                 <Input
                   value={newCompany}
+                  readOnly={pendingOfferId !== null}
                   onChange={(event) => setNewCompany(event.target.value)}
                   placeholder="Lakeside YMCA"
                   className="text-base"
                 />
               </label>
               <Button type="submit" disabled={!newTitle.trim()}>
-                Add it
+                {pendingOfferId ? 'Retry saving worksheet' : 'Save offer'}
               </Button>
               <p className="text-xs text-muted-foreground sm:col-span-3">
                 It is tracked like any application, so it also shows on the dashboard and the
@@ -775,8 +809,7 @@ export default function PayTool() {
                   role="alert"
                   className="rounded-lg bg-gold/12 px-3 py-2 text-sm text-foreground sm:col-span-3"
                 >
-                  This browser would not save it. Free some space in the storage panel on the
-                  dashboard, then try again.
+                  {addFailed}
                 </p>
               )}
             </form>
@@ -820,7 +853,7 @@ export default function PayTool() {
           <div className="grid content-start gap-4 sm:grid-cols-2">
             {field('Base pay', 'basePay', {
               range: true,
-              hint: 'Write it as offered: 26, 62000 or 62k. A range such as 44k to 48k is kept as a range.',
+              hint: 'Enter a number, a rate like $20/hour, or a range like 44k to 48k.',
             })}
             <label className="space-y-1">
               <span className="block text-sm text-muted-foreground">Paid</span>
@@ -1456,7 +1489,7 @@ type AmountFieldProps = {
   to?: number | null;
   /** The percentage this amount was typed as, when it was: 5 for "5%". */
   percent?: number | null;
-  parse: (text: string) => ParsedAmount;
+  parse: (text: string) => ParsedRate;
   /** What a typed percentage is a share of. When it changes, a percentage is worked out again. */
   percentOf?: number | null;
   /** The currency symbol a stored amount was typed with, other than dollars. */
@@ -1466,7 +1499,8 @@ type AmountFieldProps = {
     value: number | null,
     percent: number | null,
     currency?: string,
-    to?: number | null
+    to?: number | null,
+    period?: PayPeriod
   ) => void;
 };
 
@@ -1519,8 +1553,8 @@ function AmountField({
   }, [value, to]);
 
   const change = (next: string) => {
-    setText(next);
     const parsed = parse(next);
+    setText(parsed.rate?.amount ?? next);
     setError(parsed.ok ? null : parsed.error);
     lastCommitted.current = parsed.value;
     lastTop.current = parsed.ok ? (parsed.to ?? null) : null;
@@ -1529,7 +1563,8 @@ function AmountField({
       parsed.ok ? (parsed.percent ?? null) : null,
       // A dollar sign typed again returns the offer to dollars.
       parsed.ok ? (parsed.currency ?? (next.includes('$') ? '$' : undefined)) : undefined,
-      parsed.ok ? (parsed.to ?? null) : null
+      parsed.ok ? (parsed.to ?? null) : null,
+      parsed.rate?.period
     );
   };
 

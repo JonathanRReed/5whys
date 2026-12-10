@@ -13,7 +13,6 @@
  */
 
 import {
-  type ApplicationsData,
   daysUntilDeadline,
   isDeadline,
   loadApplications,
@@ -1008,18 +1007,28 @@ export function pruneDesks(
 
 /**
  * Stop tracking an application and delete its desk work. The decoded role
- * and the stories stay, as before. The application is removed first, so a
- * failure on the second write leaves only an unreachable desk, which the
- * dashboard readers ignore and the next removal or prune clears.
- *
- * Returns the saved applications so the caller can re-render.
+ * and the stories stay. If deleting desk work fails, restore the application
+ * so the visitor can still open the desk or retry the removal.
  */
-export function deleteApplication(applicationId: string): ApplicationsData {
-  const applications = removeApplication(loadApplications(), applicationId);
-  saveApplications(applications);
+export function deleteApplication(applicationId: string): boolean {
+  const before = loadApplications();
+  const next = removeApplication(before, applicationId);
+  if (!saveApplications(next)) return false;
   const desks = loadApplicationDesks();
-  if (applicationId in desks.desks) saveApplicationDesks(removeDesk(desks, applicationId));
-  return applications;
+  if (!(applicationId in desks.desks) || saveApplicationDesks(removeDesk(desks, applicationId))) {
+    return true;
+  }
+  // Do not roll back newer work another tab saved in the meantime.
+  const latest = loadApplications();
+  const index = before.applications.findIndex((app) => app.id === applicationId);
+  if (index >= 0 && !latest.applications.some((app) => app.id === applicationId)) {
+    const applications = [...latest.applications];
+    applications.splice(index, 0, before.applications[index]);
+    const activeId =
+      latest.activeId === null && next.activeId === null ? before.activeId : latest.activeId;
+    saveApplications({ ...latest, applications, activeId });
+  }
+  return false;
 }
 
 export type DeskStationId =

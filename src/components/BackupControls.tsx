@@ -8,12 +8,15 @@ import {
   describeExclusions,
   downloadBackup,
   MAX_BACKUP_BYTES,
+  MAX_BACKUP_MB,
   parseBackup,
+  RESUME_DOCUMENT_RECORD,
   restoreBackup,
   type StudioBackup,
   summarizeBackup,
 } from '../lib/studio-backup';
 import { cn } from '../lib/utils';
+import ConfirmButton from './shared/ConfirmButton';
 
 type Props = {
   /** Called after an import so the page can re-read storage. */
@@ -69,6 +72,32 @@ function describe(summary: BackupSummary, stores: StudioBackup['stores']): strin
   return parts.join(', ');
 }
 
+const BACKUP_TOOLS = {
+  'career-tools-profile': 'Career profile',
+  'career-why-session-v2': 'Five Whys',
+  'career-why-history': 'Five Whys',
+  'career-why-history-limit': 'Five Whys',
+  'resume-game-session-v2': 'Resume Game',
+  'networking-practice-versions': 'Networking Practice',
+  'networking-practice-sessions': 'Networking Practice',
+  'networking-practice-draft': 'Networking Practice',
+  'interview-glow-up-data': 'Interview Glow Up',
+  'career-applications': 'Tracked applications',
+  'career-application-desk': 'Application Desk and Pay',
+  'career-tools-path': 'Start here',
+  'career-tools-guides': 'Tool guides',
+} satisfies Record<keyof StudioBackup['stores'], string>;
+
+function affectedTools(backup: StudioBackup) {
+  const tools = new Set(
+    (Object.keys(BACKUP_TOOLS) as (keyof typeof BACKUP_TOOLS)[])
+      .filter((key) => backup.stores[key] != null)
+      .map((key) => BACKUP_TOOLS[key])
+  );
+  if (backup.records?.[RESUME_DOCUMENT_RECORD] != null) tools.add('Resume Game');
+  return [...tools];
+}
+
 // The dashboard can remount this card when its first saved work arrives.
 let importNotice: string | null = null;
 
@@ -79,7 +108,11 @@ let importNotice: string | null = null;
  */
 export default function BackupControls({ onRestored, className }: Props) {
   const fileRef = React.useRef<HTMLInputElement>(null);
-  const [pending, setPending] = React.useState<StudioBackup | null>(null);
+  const [pending, setPending] = React.useState<{
+    backup: StudioBackup;
+    name: string;
+    readId: number;
+  } | null>(null);
   const [status, setStatus] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [exported, setExported] = React.useState(false);
@@ -89,7 +122,10 @@ export default function BackupControls({ onRestored, className }: Props) {
   const [exclusions, setExclusions] = React.useState<string | null>(null);
   const [importing, setImporting] = React.useState(false);
   const importBusy = React.useRef(false);
-  const reading = React.useRef(false);
+  const [reading, setReading] = React.useState(false);
+  const readId = React.useRef(0);
+  const [exporting, setExporting] = React.useState(false);
+  const exportBusy = React.useRef(false);
   const exportTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   React.useEffect(() => {
@@ -116,6 +152,11 @@ export default function BackupControls({ onRestored, className }: Props) {
   }, []);
 
   const handleExport = async () => {
+    if (exportBusy.current || importBusy.current) return;
+    exportBusy.current = true;
+    setExporting(true);
+    setError(null);
+    setStatus(null);
     let backup: StudioBackup;
     try {
       backup = await downloadBackup();
@@ -123,8 +164,11 @@ export default function BackupControls({ onRestored, className }: Props) {
       setStatus(null);
       setError(err instanceof Error ? err.message : 'Could not export your work.');
       return;
+    } finally {
+      exportBusy.current = false;
+      setExporting(false);
     }
-    setExclusions(describeExclusions(await backupExclusions()));
+    void backupExclusions().then((leftOut) => setExclusions(describeExclusions(leftOut)));
     setError(null);
     setStatus(
       `Exported ${describe(summarizeBackup(backup), backup.stores)}. Check your downloads.`
@@ -140,30 +184,35 @@ export default function BackupControls({ onRestored, className }: Props) {
   const handleFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file || importBusy.current || reading.current) return;
-    reading.current = true;
+    if (!file || importBusy.current) return;
+    const current = ++readId.current;
+    setPending(null);
+    setReading(true);
     setError(null);
     setStatus(null);
     try {
       if (file.size > MAX_BACKUP_BYTES) throw new Error(BACKUP_SIZE_MESSAGE);
       const backup = parseBackup(await file.text());
-      setPending(backup);
+      if (readId.current === current) setPending({ backup, name: file.name, readId: current });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not read that file.');
+      if (readId.current === current) {
+        setError(err instanceof Error ? err.message : 'Could not read that file.');
+      }
     } finally {
-      reading.current = false;
+      if (readId.current === current) setReading(false);
     }
   };
 
   const finishImport = async (replace: boolean) => {
-    if (!pending || importBusy.current || reading.current) return;
+    if (!pending || importBusy.current || readId.current !== pending.readId) return;
+    const { backup } = pending;
     importBusy.current = true;
     setImporting(true);
     setError(null);
     setStatus(null);
     let written: Awaited<ReturnType<typeof restoreBackup>>;
     try {
-      written = await restoreBackup(pending, replace);
+      written = await restoreBackup(backup, replace);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save that file in this browser.');
       return;
@@ -175,11 +224,13 @@ export default function BackupControls({ onRestored, className }: Props) {
     const message =
       written.length === 0
         ? 'That file had nothing to bring in.'
-        : `Brought in ${describe(summarizeBackup(pending), pending.stores)}.`;
+        : `Brought in ${describe(summarizeBackup(backup), backup.stores)}.`;
     setStatus(message);
     importNotice = message;
     if (written.length > 0) onRestored?.();
   };
+
+  const tools = pending ? affectedTools(pending.backup) : [];
 
   return (
     <div className={cn('rounded-2xl border border-border/35 bg-overlay/15 p-5', className)}>
@@ -198,6 +249,7 @@ export default function BackupControls({ onRestored, className }: Props) {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            aria-disabled={exporting || importing}
             onClick={handleExport}
             className="inline-flex items-center gap-2 rounded-lg border border-border/50 bg-overlay/30 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
           >
@@ -213,7 +265,7 @@ export default function BackupControls({ onRestored, className }: Props) {
             onClick={() => fileRef.current?.click()}
             className="rounded-lg border border-border/50 bg-overlay/30 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-overlay/50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
           >
-            Import a file
+            Import a file (up to {MAX_BACKUP_MB} MB)
           </button>
           <input
             ref={fileRef}
@@ -236,31 +288,43 @@ export default function BackupControls({ onRestored, className }: Props) {
       )}
 
       {pending && (
-        <div className="mt-4 rounded-xl border border-gold/40 bg-gold/8 p-4 text-sm">
+        <div
+          key={pending.readId}
+          className="mt-4 rounded-xl border border-gold/40 bg-gold/8 p-4 text-sm"
+        >
+          <p className="font-medium text-foreground wrap-anywhere">{pending.name}</p>
           <p className="text-foreground">
-            This file holds {describe(summarizeBackup(pending), pending.stores)}
-            {pending.exportedAt && !Number.isNaN(Date.parse(pending.exportedAt))
-              ? `, exported ${localDate(new Date(pending.exportedAt))}`
+            This file holds {describe(summarizeBackup(pending.backup), pending.backup.stores)}
+            {pending.backup.exportedAt && !Number.isNaN(Date.parse(pending.backup.exportedAt))
+              ? `, exported ${localDate(new Date(pending.backup.exportedAt))}`
               : ''}
-            . How should it come in?
+            .
+          </p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {tools.length
+              ? `Work in this file comes from ${tools.join(', ')}. Replacing all work covered by backups also clears saved work from tools missing from the file.`
+              : 'There is no saved work to import.'}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={importing}
-              onClick={() => finishImport(false)}
-              className="rounded-lg bg-foam px-4 py-2 text-sm font-semibold text-background transition-colors hover:bg-foam/90 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
-            >
-              Add to what is here
-            </button>
-            <button
-              type="button"
-              disabled={importing}
-              onClick={() => finishImport(true)}
-              className="rounded-lg border border-destructive/40 bg-destructive/8 px-4 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/15 focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2"
-            >
-              Replace everything here
-            </button>
+            {tools.length > 0 && (
+              <>
+                <ConfirmButton
+                  tone="neutral"
+                  disabled={importing}
+                  confirmLabel="Overwrite saved work included in this file?"
+                  onConfirm={() => finishImport(false)}
+                >
+                  Overwrite work included in this file
+                </ConfirmButton>
+                <ConfirmButton
+                  disabled={importing}
+                  confirmLabel="Replace all work covered by backups?"
+                  onConfirm={() => finishImport(true)}
+                >
+                  Replace all work covered by backups
+                </ConfirmButton>
+              </>
+            )}
             <button
               type="button"
               disabled={importing}
@@ -270,16 +334,18 @@ export default function BackupControls({ onRestored, className }: Props) {
               Cancel
             </button>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            "Add" overwrites only the tools the file contains. "Replace" also removes the studio's
-            saved work that is missing from the file.
-          </p>
         </div>
       )}
 
       <div className="mt-3 min-h-5 text-sm">
         <p role="status" aria-live="polite" aria-atomic="true" className="text-foam">
-          {status}
+          {reading
+            ? 'Reading the backup file…'
+            : importing
+              ? 'Importing…'
+              : exporting
+                ? 'Exporting…'
+                : status}
         </p>
         {error && (
           <p role="alert" className="text-destructive">

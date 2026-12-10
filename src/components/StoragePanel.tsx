@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { loadFeature, reportFeatureFailure, runFeature } from '../lib/lazy-feature';
-import type { StorageReport } from '../lib/local-db';
+import { loadFeature, runFeature } from '../lib/lazy-feature';
+import type { StorageMeasurements } from '../lib/local-db';
 import ConfirmButton from './shared/ConfirmButton';
 
 /** Bytes in the unit a person would say out loud. */
@@ -18,23 +18,39 @@ export function formatBytes(bytes: number): string {
  * deleted something) and when another tab changes saved work.
  */
 export default function StoragePanel({ revision = 0 }: { revision?: number }) {
-  const [report, setReport] = React.useState<StorageReport | null>(null);
+  const [report, setReport] = React.useState<Partial<StorageMeasurements>>({});
+  const [measured, setMeasured] = React.useState(false);
+  const [measurementFailed, setMeasurementFailed] = React.useState(false);
+  const measurement = React.useRef(0);
   const [open, setOpen] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
 
   const measure = React.useCallback(async () => {
-    const { storageReport } = await loadFeature(import('../lib/local-db'));
-    setReport(await storageReport());
+    const current = ++measurement.current;
+    setReport({});
+    setMeasured(false);
+    setMeasurementFailed(false);
+    try {
+      const { storageReport } = await import('../lib/local-db');
+      if (current !== measurement.current) return;
+      await storageReport((part) => {
+        if (current === measurement.current) setReport((rows) => ({ ...rows, ...part }));
+      });
+    } catch {
+      if (current === measurement.current) setMeasurementFailed(true);
+    } finally {
+      if (current === measurement.current) setMeasured(true);
+    }
   }, []);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new revision means the stored work changed, so measure again
   React.useEffect(() => {
-    if (open) void measure().catch(reportFeatureFailure);
+    if (open) void measure();
   }, [open, measure, revision]);
 
   React.useEffect(() => {
     if (!open) return undefined;
-    const onStorage = () => void measure().catch(reportFeatureFailure);
+    const onStorage = () => void measure();
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, [open, measure]);
@@ -81,42 +97,42 @@ export default function StoragePanel({ revision = 0 }: { revision?: number }) {
     await measure();
   };
 
-  const stores = report?.indexedDb.stores;
-  const rows = report
-    ? [
-        {
-          label: 'Your writing and settings',
-          detail: `${report.localStorage.entries.length} saved items`,
-          bytes: report.localStorage.bytes,
-        },
-        {
-          label: 'Structured resume',
-          detail: stores?.resumeDocument.count ? 'Included in your backup' : 'None saved',
-          bytes: stores?.resumeDocument.bytes ?? 0,
-        },
-        {
-          label: 'Original resume file',
-          detail: stores?.resumeFile.count ? 'Not in your backup' : 'None saved',
-          bytes: stores?.resumeFile.bytes ?? 0,
-          remove: stores?.resumeFile.count ? removeResumeFile : undefined,
-          confirm: 'Delete the original file? Your structured resume stays.',
-        },
-        {
-          label: 'Practice recordings',
-          detail: `${stores?.recordings.count ?? 0} saved. Not in your backup`,
-          bytes: stores?.recordings.bytes ?? 0,
-          remove: stores?.recordings.count ? removeRecordings : undefined,
-          confirm: 'Delete every recording? Transcripts go with them.',
-        },
-        {
-          label: 'Downloaded models',
-          detail: report.models.caches.length ? 'Not in your backup' : 'None downloaded',
-          bytes: report.models.bytes,
-          remove: report.models.caches.length ? removeModels : undefined,
-          confirm: 'Delete downloaded models? You can download them again.',
-        },
-      ]
-    : [];
+  const rows = [
+    {
+      label: 'Your writing and settings',
+      detail: `${report.localStorage?.entries.length ?? 0} saved items`,
+      result: report.localStorage,
+    },
+    {
+      label: 'Structured resume',
+      detail: report.resumeDocument?.count ? 'Included in your backup' : 'None saved',
+      result: report.resumeDocument,
+    },
+    {
+      label: 'Original resume file',
+      detail: report.resumeFile?.count ? 'Not in your backup' : 'None saved',
+      result: report.resumeFile,
+      remove: report.resumeFile?.count ? removeResumeFile : undefined,
+      confirm: 'Delete the original file? Your structured resume stays.',
+    },
+    {
+      label: 'Practice recordings',
+      detail: `${report.recordings?.count ?? 0} saved. Not in your backup`,
+      result: report.recordings,
+      remove: report.recordings?.count ? removeRecordings : undefined,
+      confirm: 'Delete every recording? Transcripts go with them.',
+    },
+    {
+      label: 'Downloaded models',
+      detail: report.models?.caches.length ? 'Not in your backup' : 'None downloaded',
+      result: report.models,
+      remove: report.models?.caches.length ? removeModels : undefined,
+      confirm: 'Delete downloaded models? You can download them again.',
+    },
+  ];
+  const missing = rows.some((row) => !row.result?.available);
+  const haveResults = rows.some((row) => row.result?.available);
+  const measuredBytes = rows.reduce((bytes, row) => bytes + (row.result?.bytes ?? 0), 0);
 
   return (
     <section aria-labelledby="storage-title" className="space-y-3">
@@ -154,46 +170,74 @@ export default function StoragePanel({ revision = 0 }: { revision?: number }) {
         </ConfirmButton>
       </div>
 
-      {open &&
-        (report ? (
-          <div className="space-y-3">
+      {open && (
+        <div className="space-y-3">
+          {Object.keys(report).length > 0 && (
             <ul className="divide-y divide-border/30 rounded-xl border border-border/40">
-              {rows.map((row) => (
-                <li
-                  key={row.label}
-                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm text-foreground">{row.label}</p>
-                    <p className="text-xs text-muted-foreground">{row.detail}</p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono text-sm tabular-nums text-muted-foreground">
-                      {formatBytes(row.bytes)}
-                    </span>
-                    {row.remove && (
-                      <ConfirmButton
-                        confirmLabel={row.confirm ?? 'Delete it?'}
-                        onConfirm={() => runFeature(row.remove ?? (async () => {}))}
-                        className="px-3 py-1.5 text-xs"
-                      >
-                        Delete
-                      </ConfirmButton>
+              {rows.map((row) => {
+                if (!row.result && !measured) return null;
+                return (
+                  <li
+                    key={row.label}
+                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm text-foreground">{row.label}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {row.result?.available ? row.detail : 'Unavailable'}
+                      </p>
+                    </div>
+                    {row.result?.available && (
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-sm tabular-nums text-muted-foreground">
+                          {formatBytes(row.result.bytes)}
+                        </span>
+                        {row.remove && row.confirm && (
+                          <ConfirmButton
+                            confirmLabel={row.confirm}
+                            onConfirm={() => runFeature(row.remove ?? (async () => {}))}
+                            className="px-3 py-1.5 text-xs"
+                          >
+                            Delete
+                          </ConfirmButton>
+                        )}
+                      </div>
                     )}
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
+          )}
+          {!measured && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Measuring.
+            </p>
+          )}
+          {measured && haveResults && (
             <p className="text-sm text-muted-foreground" data-testid="storage-total">
-              {formatBytes(report.totalBytes)} in all. None of it has left this device.
+              {missing
+                ? `${formatBytes(measuredBytes)} measured.`
+                : `${formatBytes(measuredBytes)} in all.`}{' '}
+              None of it has left this device.
             </p>
-            <p role="status" className="min-h-5 text-sm text-foreground">
-              {notice}
-            </p>
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">Measuring.</p>
-        ))}
+          )}
+          {measured && (measurementFailed || missing) && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <p role="alert">
+                {haveResults
+                  ? 'Could not measure all stored work.'
+                  : 'Could not measure stored work.'}
+              </p>
+              <button type="button" className="underline" onClick={measure}>
+                Retry
+              </button>
+            </div>
+          )}
+          <p role="status" className="min-h-5 text-sm text-foreground">
+            {notice}
+          </p>
+        </div>
+      )}
     </section>
   );
 }

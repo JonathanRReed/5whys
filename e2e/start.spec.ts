@@ -91,7 +91,7 @@ for (const theme of ['night']) {
     await page.getByRole('button', { name: 'Unclear direction', exact: true }).click();
     // "Start over" asks in place before it clears the answers.
     await page.getByRole('button', { name: 'Start over', exact: true }).click();
-    await page.getByRole('button', { name: 'Clear both answers', exact: true }).click();
+    await page.getByRole('button', { name: 'Clear both answers', exact: true }).press('Enter');
     await expect(
       page.getByRole('heading', { name: 'Where are you in your career?' })
     ).toBeFocused();

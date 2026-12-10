@@ -73,7 +73,7 @@ test('clearing everything in one tab also empties a tool open in another', async
 
   const dashboard = await open(context, '/dashboard/');
   await dashboard.getByRole('button', { name: 'Clear everything on this device' }).click();
-  await dashboard.getByRole('button', { name: 'Delete everything now' }).click();
+  await dashboard.getByRole('button', { name: 'Delete everything now' }).press('Enter');
   // The other tab loads again when it hears of the clear; a read that lands
   // in the middle of that is tried again.
   await expect
@@ -103,7 +103,7 @@ test('a cleared device is not written back by an interview workspace open in ano
 
   const dashboard = await open(context, '/dashboard/');
   await dashboard.getByRole('button', { name: 'Clear everything on this device' }).click();
-  await dashboard.getByRole('button', { name: 'Delete everything now' }).click();
+  await dashboard.getByRole('button', { name: 'Delete everything now' }).press('Enter');
   // The dashboard goes home after a clear; a read during that is tried again.
   await expect
     .poll(() => readStorage(dashboard, 'interview-glow-up-data').catch(() => 'reloading'))
@@ -132,7 +132,7 @@ test('a cleared device empties a pay worksheet that was never saved', async ({ p
   await pay.getByLabel('Base pay').fill('87654');
   const dashboard = await open(context, '/dashboard/');
   await dashboard.getByRole('button', { name: 'Clear everything on this device' }).click();
-  await dashboard.getByRole('button', { name: 'Delete everything now' }).click();
+  await dashboard.getByRole('button', { name: 'Delete everything now' }).press('Enter');
   await pay.bringToFront();
   await expect(pay.getByLabel('Base pay')).toHaveValue('');
 });
@@ -251,7 +251,8 @@ test('finding 18: the storage panel measures again after an import', async ({ pa
       })
     ),
   });
-  await page.getByRole('button', { name: 'Replace everything here' }).click();
+  await page.getByRole('button', { name: 'Replace all work covered by backups' }).click();
+  await page.getByRole('button', { name: 'Replace all work covered by backups?' }).press('Enter');
   await expect(total).not.toHaveText(before ?? '');
 });
 
@@ -274,7 +275,7 @@ test('clearing the career review forgets the saved answers too', async ({ page }
   await waitForHydration(page);
   await expect(page.getByText(/Welcome back/)).toBeVisible();
   await page.getByRole('button', { name: 'Start over' }).click();
-  await page.getByRole('button', { name: 'Clear both answers' }).click();
+  await page.getByRole('button', { name: 'Clear both answers' }).press('Enter');
   // The saved answers are gone, not only this screen. (The test's own
   // profile helper writes it again on every load, so a reload proves nothing.)
   expect(await readStorage(page, 'career-tools-profile')).toBeNull();

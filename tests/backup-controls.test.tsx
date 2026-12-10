@@ -15,6 +15,16 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const REPLACE = 'Replace all work covered by backups';
+const OVERWRITE = 'Overwrite work included in this file';
+
+function confirmImport(choice: typeof REPLACE | typeof OVERWRITE) {
+  const button = screen.getByRole('button', { name: choice });
+  fireEvent.click(button);
+  // An independent keyboard activation confirms the armed button.
+  fireEvent.click(button, { detail: 0 });
+}
+
 it('keeps the focused export button accessible name stable during feedback and reset', async () => {
   vi.useFakeTimers();
   render(<BackupControls />);
@@ -74,7 +84,7 @@ it('keeps a failed import available to retry and reports success only after savi
     throw new DOMException('Storage is full', 'QuotaExceededError');
   });
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Replace everything here' }));
+    confirmImport(REPLACE);
   });
   expect(screen.getByRole('alert')).toHaveTextContent(/could not|couldn't/i);
   expect(screen.getByRole('status')).not.toHaveTextContent('Brought in');
@@ -83,7 +93,7 @@ it('keeps a failed import available to retry and reports success only after savi
 
   failure.mockRestore();
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Replace everything here' }));
+    confirmImport(REPLACE);
   });
   expect(screen.queryByRole('alert')).toBeNull();
   expect(screen.getByRole('status')).toHaveTextContent('Brought in');
@@ -109,17 +119,13 @@ it('leaves saved work alone when replacing with an empty export', async () => {
       target: { files: [file] },
     });
   });
-  await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Replace everything here' }));
-  });
-
   expect(localStorage.getItem('career-why-history')).toBe('[{"id":"saved-reflection"}]');
-  expect(screen.getByRole('status')).toHaveTextContent('That file had nothing to bring in.');
-  expect(screen.queryByRole('button', { name: 'Replace everything here' })).toBeNull();
+  expect(screen.getByText('There is no saved work to import.')).toBeVisible();
+  expect(screen.queryByRole('button', { name: REPLACE })).toBeNull();
   expect(onRestored).not.toHaveBeenCalled();
 });
 
-it('keeps the previous selected backup available when another file cannot be read', async () => {
+it('clears the previous backup when another file cannot be read', async () => {
   render(<BackupControls />);
   const input = screen.getByLabelText('Import a 5 Whys Career Studio export file');
   const valid = new File([], 'backup.json', { type: 'application/json' });
@@ -141,12 +147,10 @@ it('keeps the previous selected backup available when another file cannot be rea
   });
 
   expect(screen.getByRole('alert')).toHaveTextContent('That file is not JSON.');
-  expect(screen.getByText(/This file holds 1 reflection/)).toBeInTheDocument();
-  await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Add to what is here' }));
-  });
-  expect(screen.queryByRole('alert')).toBeNull();
-  expect(localStorage.getItem('career-why-history')).toContain('selected-reflection');
+  expect(screen.queryByText(/This file holds 1 reflection/)).toBeNull();
+  expect(screen.queryByRole('button', { name: OVERWRITE })).toBeNull();
+  expect(screen.queryByRole('button', { name: REPLACE })).toBeNull();
+  expect(localStorage.getItem('career-why-history')).toBeNull();
 });
 
 it('shows the recovery warning when restoring previous work also fails', async () => {
@@ -181,13 +185,13 @@ it('shows the recovery warning when restoring previous work also fails', async (
     setItem.call(this, key, value);
   });
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Add to what is here' }));
+    confirmImport(OVERWRITE);
   });
 
   expect(screen.getByRole('alert')).toHaveTextContent('Some saved work may have changed.');
   expect(screen.getByRole('alert')).toHaveTextContent('Keep your backup file');
   expect(screen.getByRole('status')).toBeEmptyDOMElement();
-  expect(screen.getByRole('button', { name: 'Add to what is here' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: OVERWRITE })).toBeInTheDocument();
   expect(onRestored).not.toHaveBeenCalled();
 });
 
@@ -212,11 +216,11 @@ it('can cancel a failed import without changing preserved work', async () => {
     throw new DOMException('Storage is full', 'QuotaExceededError');
   });
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Replace everything here' }));
+    confirmImport(REPLACE);
   });
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
-  expect(screen.queryByRole('button', { name: 'Replace everything here' })).toBeNull();
+  expect(screen.queryByRole('button', { name: REPLACE })).toBeNull();
   expect(localStorage.getItem('career-why-history')).toBe('[{"id":"saved-reflection"}]');
 });
 
@@ -272,10 +276,9 @@ it('ignores a second submission while the first import is waiting for storage', 
       })
   );
   await act(async () => {
-    const add = screen.getByRole('button', { name: 'Add to what is here' });
-    fireEvent.click(add);
-    fireEvent.click(add);
-    fireEvent.click(screen.getByRole('button', { name: 'Replace everything here' }));
+    confirmImport(OVERWRITE);
+    fireEvent.click(screen.getByRole('button', { name: OVERWRITE }));
+    fireEvent.click(screen.getByRole('button', { name: REPLACE }));
   });
   expect(restore).toHaveBeenCalledOnce();
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();

@@ -149,6 +149,6 @@ test('a networking rep can be recorded and played back', async ({ page }) => {
   await expect(saved.locator('audio')).toBeVisible();
   const remove = saved.getByRole('button', { name: /Delete/ });
   await remove.click();
-  await remove.click();
+  await remove.press('Enter');
   await expect(saved).toHaveCount(0);
 });

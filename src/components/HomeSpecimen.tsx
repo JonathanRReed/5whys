@@ -110,6 +110,10 @@ export default function HomeSpecimen() {
   // The visitor's own posting, once they choose to paste one.
   const [own, setOwn] = React.useState<string | null>(null);
   const ownId = React.useId();
+  const [pasteClipped, setPasteClipped] = React.useState(false);
+  const [carryFailed, setCarryFailed] = React.useState(false);
+  const [copyNotice, setCopyNotice] = React.useState<string | null>(null);
+  const postingLimit = MAX_POSTING.toLocaleString('en-US');
   // The button is server-rendered before this island loads. Until it is live
   // it says so, instead of swallowing a tap.
   const [live, setLive] = React.useState(false);
@@ -152,6 +156,8 @@ export default function HomeSpecimen() {
   };
 
   const reset = () => {
+    setCarryFailed(false);
+    setCopyNotice(null);
     moveFocus.current = 'before';
     withViewTransition(() => {
       setRequirements(null);
@@ -167,13 +173,29 @@ export default function HomeSpecimen() {
   };
 
   /** Keep the pasted posting for the desk, in this tab only. */
-  const carry = () => {
+  const carry = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (own === null || !own.trim()) return;
     try {
       window.sessionStorage.setItem(POSTING_HANDOFF_KEY, own.slice(0, MAX_POSTING));
     } catch {
-      // Storage is blocked: the desk opens empty and the posting is pasted again.
+      event.preventDefault();
+      setCarryFailed(true);
     }
+  };
+
+  const pastePosting = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const input = event.currentTarget;
+    const pasted = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n');
+    const { selectionStart, selectionEnd, value } = input;
+    const remaining = MAX_POSTING - (value.length - (selectionEnd - selectionStart));
+    setPasteClipped(pasted.length > remaining);
+    if (pasted.length <= remaining) return;
+    event.preventDefault();
+    let kept = pasted.slice(0, Math.max(0, remaining));
+    // Keep a whole character when the cap falls inside an emoji or another surrogate pair.
+    kept = kept.replace(/[\uD800-\uDBFF]$/, '');
+    input.setRangeText(kept, selectionStart, selectionEnd, 'end');
+    setOwn(input.value);
   };
 
   // Phrases that sound like information and are not: each comes with a
@@ -305,13 +327,48 @@ export default function HomeSpecimen() {
           {!requirements && live && (
             <button
               type="button"
-              onClick={() => setOwn((current) => (current === null ? '' : null))}
+              onClick={() => {
+                setPasteClipped(false);
+                setOwn((current) => (current === null ? '' : null));
+              }}
               className="inline-flex min-h-11 items-center rounded-lg border border-border/60 px-4 text-sm transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               {own === null ? 'Try your own posting' : 'Use the sample'}
             </button>
           )}
         </div>
+        {carryFailed && own !== null && (
+          <div className="space-y-2 text-sm">
+            <p role="alert">
+              Could not take your posting to the Desk. Copy it here, then paste it in the Desk.
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                className="underline"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(own);
+                    setCopyNotice('Posting copied.');
+                  } catch {
+                    setCopyNotice('Could not copy. Select and copy the posting text on this page.');
+                  }
+                }}
+              >
+                Copy posting
+              </button>
+              <a href="/application/" className="underline">
+                Open the Desk
+              </a>
+            </div>
+            {copyNotice && <p role="status">{copyNotice}</p>}
+          </div>
+        )}
+        {pasteClipped && (
+          <p id={`${ownId}-clipped`} role="status" className="text-sm text-muted-foreground">
+            The posting has a {postingLimit} character limit. Some or all of your paste did not fit.
+          </p>
+        )}
         <p className="sr-only" role="status">
           {requirements
             ? `Decoded: ${counts.map(({ section, count }) => `${count} ${LABEL[section].toLowerCase()}`).join(', ')}${asks.length ? `, and ${asks.length} ${asks.length === 1 ? 'phrase' : 'phrases'} worth asking about` : ''}.`
@@ -363,10 +420,20 @@ export default function HomeSpecimen() {
           <label htmlFor={ownId} className="block text-sm text-muted-foreground">
             Your posting
           </label>
+          {own.length >= MAX_POSTING * 0.8 && (
+            <p className="text-xs text-muted-foreground">
+              {own.length.toLocaleString('en-US')} of {postingLimit} characters
+            </p>
+          )}
           <textarea
             id={ownId}
             value={own}
-            onChange={(event) => setOwn(event.target.value)}
+            onChange={(event) => {
+              setPasteClipped(false);
+              setOwn(event.target.value);
+            }}
+            onPaste={pastePosting}
+            aria-describedby={pasteClipped ? `${ownId}-clipped` : undefined}
             rows={14}
             maxLength={MAX_POSTING}
             placeholder="Paste the whole job description here."

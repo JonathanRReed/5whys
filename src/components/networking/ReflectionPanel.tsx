@@ -11,6 +11,7 @@ type Props = {
   onSaveSession: () => void;
   onResetReview: () => void;
   sessionsAtCapacity: boolean;
+  repSaveFailed: boolean;
   draftEmpty: boolean;
   /** Labels of the ratings not set yet. Empty when all four are rated. */
   missingRatings: string[];
@@ -56,6 +57,7 @@ export default function ReflectionPanel({
   onSaveSession,
   onResetReview,
   sessionsAtCapacity,
+  repSaveFailed,
   draftEmpty,
   missingRatings,
 }: Props) {
@@ -95,7 +97,7 @@ export default function ReflectionPanel({
           disabled={draftEmpty}
           className="bg-gold text-background hover:bg-gold/80 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
         >
-          Save this rep
+          {repSaveFailed ? 'Retry saving rep' : 'Save this rep'}
         </Button>
         <Button
           variant="outline"
@@ -114,6 +116,12 @@ export default function ReflectionPanel({
             {missingRatings.length === 1 ? 'is' : 'are'} not rated yet.
           </p>
         ) : null}
+        {repSaveFailed && (
+          <p role="alert" className="text-sm text-destructive">
+            Could not save this rep. Your intro, ratings, and notes are still here. Check your
+            browser storage and try again.
+          </p>
+        )}
         {sessionsAtCapacity ? (
           <div className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2">
             <p className="text-xs text-gold">
