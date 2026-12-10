@@ -2,7 +2,15 @@
  * Regressions from the launch QA of the Application Desk (findings 1, 2, 5,
  * 7, 9, 10, 11, 14 and 15). Each test names its finding.
  */
-import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ApplicationDesk from '../src/components/application-desk/ApplicationDesk';
 import { matchSelection, selectedIds } from '../src/components/application-desk/ResumeStation';
@@ -85,6 +93,18 @@ afterEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
 });
+
+it('acknowledges posting decode before loading the parser and ignores a second press', async () => {
+  seed([{ id: 'a', title: 'Library assistant' }]);
+  render(<ApplicationDesk />);
+  fireEvent.click(screen.getByRole('button', { name: 'Use a sample posting' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Decode the posting' }));
+  const busy = screen.getByRole('button', { name: 'Decoding posting' });
+  expect(busy).toBeDisabled();
+  fireEvent.click(busy);
+  await waitFor(() => expect(loadData().roles).toHaveLength(1), { timeout: 8000 });
+  expect(await screen.findByRole('heading', { name: 'The posting', level: 2 })).toBeVisible();
+}, 15_000);
 
 describe('finding 1: clearing everything in another tab', () => {
   it('empties this desk and stops it from writing the cleared work back', () => {

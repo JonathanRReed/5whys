@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { abortable } from '../lib/abortable';
 import { loadFeature, reportFeatureFailure } from '../lib/lazy-feature';
 import { localDate, localDateOf } from '../lib/local-date';
 import { readProfile } from '../lib/profile';
@@ -10,6 +11,7 @@ import {
   listedLineTexts,
   rewriteText,
 } from '../lib/resume-doc';
+import { RESUME_IMPORT_MS } from '../lib/resume-doc/limits';
 import type { BulletFields, BulletRecord, Register, StoredResumeSession } from '../lib/resume-game';
 import {
   analyzeResumeText,
@@ -50,9 +52,6 @@ import ShareScoreCard from './resume-game/ShareScoreCard';
 import type { WordingHint } from './resume-game/WordingHelp';
 import Announcer, { useAnnouncer } from './shared/Announcer';
 
-// Analysis is synchronous and instant. This brief transition only exists so
-// the button press has visible feedback; it is not a fake progress display.
-const SCAN_TRANSITION_MS = 300;
 const STATUS_RESET_MS = 3500;
 
 const STUDENT_SAMPLES = [
@@ -76,7 +75,6 @@ type ResumeGameProps = {
 
 export default function ResumeGame({ showHeader = true, className }: ResumeGameProps) {
   const { session, setSession, storageNotice } = useResumeSession();
-  const [isScanning, setIsScanning] = React.useState(false);
   const [announcement, announce] = useAnnouncer();
   const [scanComplete, setScanComplete] = React.useState(false);
   const needsRescan = session.needsRescan ?? false;
@@ -85,7 +83,6 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
   const [register, setRegister] = React.useState<Register>('student');
   // High school examples in the start-from-nothing form for a first job.
   const [firstJob, setFirstJob] = React.useState(false);
-  const scanTimeoutRef = React.useRef<number | null>(null);
   const deepLinkHandled = React.useRef(false);
 
   React.useEffect(() => {
@@ -178,61 +175,39 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
     });
   }, [bullets, setSelectedBulletId]);
 
-  React.useEffect(
-    () => () => {
-      if (scanTimeoutRef.current) window.clearTimeout(scanTimeoutRef.current);
-    },
-    []
-  );
-
   // The structured copy of an uploaded file, for the machine view. Pasted
   // text has no layout to inspect, so it stays null until a file is loaded.
   const [resumeDoc, setResumeDoc] = React.useState<ResumeDoc | null>(null);
 
-  const analyzeResume = React.useCallback(() => {
-    // The file's own sections say which lines are a skills list, wherever
-    // the text puts them, while the text is still the file's.
+  const [scanNumber, setScanNumber] = React.useState(0);
+  const handleScan = () => {
+    if (!resumeText.trim()) return;
     const analysis = analyzeResumeText(resumeText, {
       listedLines:
         resumeDoc && docMatchesText(resumeDoc, resumeText) ? listedLineTexts(resumeDoc) : [],
     });
     setSessionState((previous) => ({ ...previous, ...analysis }));
     setStatus(scoredStatus(analysis.bullets.length));
-  }, [resumeDoc, resumeText, setSessionState]);
-
-  const handleScan = () => {
-    if (!resumeText.trim() || isScanning) return;
-    setIsScanning(true);
-    scanTimeoutRef.current = window.setTimeout(() => {
-      analyzeResume();
-      setIsScanning(false);
-      setScanComplete(true);
-      scanTimeoutRef.current = null;
-    }, SCAN_TRANSITION_MS);
+    setScanComplete(true);
+    setScanNumber((number) => number + 1);
   };
 
-  const cancelScan = () => {
-    if (scanTimeoutRef.current !== null) {
-      window.clearTimeout(scanTimeoutRef.current);
-      scanTimeoutRef.current = null;
-    }
-    setIsScanning(false);
-  };
-
-  const [isLoadingFile, setIsLoadingFile] = React.useState(false);
+  const [importingFile, setImportingFile] = React.useState<string | null>(null);
   const [fileError, setFileError] = React.useState<string | null>(null);
-  const uploadSequence = React.useRef(0);
+  const upload = React.useRef<AbortController | null>(null);
 
   // Restore the structured copy saved on this device. Reading never writes:
   // it is only saved again after an upload or a repair the visitor made.
   React.useEffect(() => {
     let cancelled = false;
-    void loadFeature(import('../lib/local-db'))
+    void import('../lib/local-db')
       .then(async ({ getResumeDoc }) => {
         const saved = await getResumeDoc<ResumeDoc>();
         if (!cancelled && saved) setResumeDoc((current) => current ?? saved.doc);
       })
-      .catch(reportFeatureFailure);
+      .catch(() => {
+        // The optional layout reader may be unavailable on a first offline visit.
+      });
     return () => {
       cancelled = true;
     };
@@ -273,69 +248,80 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
     scanComplete: boolean;
   } | null>(null);
 
-  React.useEffect(
-    () => () => {
-      uploadSequence.current += 1;
-    },
-    []
-  );
+  React.useEffect(() => () => upload.current?.abort(), []);
 
   const cancelUpload = () => {
-    uploadSequence.current += 1;
-    setIsLoadingFile(false);
+    upload.current?.abort();
+    upload.current = null;
+    setImportingFile(null);
     setFileError(null);
   };
 
   const handleFileUpload = async (file: File) => {
-    cancelScan();
-    const sequence = ++uploadSequence.current;
-    setFileError(null);
+    cancelUpload();
     setStatus(null);
     if (file.size > MAX_RESUME_FILE_MB * 1024 * 1024) {
-      setIsLoadingFile(false);
       setFileError(`File too large. Maximum size is ${MAX_RESUME_FILE_MB} MB.`);
       return;
     }
-    setIsLoadingFile(true);
+    const controller = new AbortController();
+    upload.current = controller;
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(RESUME_IMPORT_MS)]);
+    setImportingFile(file.name);
     try {
-      // The structured copy knows which lines are bullets and which visual
-      // lines wrap, so the editor gets whole bullets from it, read once. When
-      // the layout cannot be read, the plain extractor is used instead: it
-      // gives the clear messages for scanned, locked, or damaged files.
       let doc: ResumeDoc | null = null;
       let text = '';
       const name = file.name.toLowerCase();
       if (name.endsWith('.pdf') || name.endsWith('.docx')) {
         try {
-          const engine = await loadFeature(import('../lib/resume-doc'));
+          const engine = await abortable(import('../lib/resume-doc'), signal);
           doc = name.endsWith('.pdf')
-            ? await engine.extractPdf(file)
-            : await engine.extractDocx(new Uint8Array(await file.arrayBuffer()), file.name);
+            ? await abortable(engine.extractPdf(file, signal), signal)
+            : await abortable(
+                engine.extractDocx(
+                  new Uint8Array(await abortable(file.arrayBuffer(), signal)),
+                  file.name,
+                  signal
+                ),
+                signal
+              );
           text = engine.toEditorText(doc);
-          // Kept with the copy, so a later edit to the paste field is noticed.
           doc = { ...doc, sourceText: text };
         } catch (error) {
-          // A file refused for its size stays refused: the plain reader must
-          // not take it instead.
+          signal.throwIfAborted();
+          // A size rejection also applies to the plain reader.
           if (isResumeLimitError(error)) throw error;
           doc = null;
         }
-        if (sequence !== uploadSequence.current) return;
       }
       if (!text.trim()) {
         doc = null;
-        const { extractTextFromFile } = await loadFeature(import('../lib/resume-game/extractors'));
-        text = await extractTextFromFile(file);
+        const { extractTextFromFile } = await abortable(
+          import('../lib/resume-game/extractors'),
+          signal
+        );
+        text = await abortable(extractTextFromFile(file, signal), signal);
       }
-      if (sequence !== uploadSequence.current) return;
+      signal.throwIfAborted();
       keepResumeDoc(doc);
       setResumeTextValue(text);
-      setStatus('File loaded. Review the text below before analyzing.');
+      setStatus('File loaded. Check the text before analyzing.');
     } catch (error) {
-      if (sequence !== uploadSequence.current) return;
-      setFileError(error instanceof Error ? error.message : 'Failed to read file.');
+      if (controller.signal.aborted) return;
+      setFileError(
+        signal.aborted
+          ? 'Reading the file took too long.'
+          : error instanceof Error && !/import|module|chunk/i.test(error.message)
+            ? error.message
+            : navigator.onLine
+              ? 'Could not read this file.'
+              : 'The file reader is unavailable offline.'
+      );
     } finally {
-      if (sequence === uploadSequence.current) setIsLoadingFile(false);
+      if (upload.current === controller) {
+        upload.current = null;
+        setImportingFile(null);
+      }
     }
   };
 
@@ -375,7 +361,6 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
 
   // The built resume goes in exactly as pasted text does, already analyzed.
   const useBuiltResume = (text: string) => {
-    cancelScan();
     cancelUpload();
     keepResumeDoc(null);
     const analysis = analyzeResumeText(text);
@@ -401,7 +386,6 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
   };
 
   const handleTextChange = (value: string) => {
-    cancelScan();
     cancelUpload();
     setResumeTextValue(decodeEntities(value));
   };
@@ -502,14 +486,18 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
       <ResumeInput
         hidden={builderOpen}
         onStartBlank={() => {
+          cancelUpload();
           setBuilderFocus(true);
           setBuilderOpen(true);
         }}
         samples={register === 'student' ? STUDENT_SAMPLES : undefined}
         resumeText={resumeText}
-        isScanning={isScanning}
         scanComplete={scanComplete}
-        isLoadingFile={isLoadingFile}
+        importingFile={importingFile}
+        onCancelImport={() => {
+          cancelUpload();
+          setStatus('Import cancelled.');
+        }}
         status={status}
         fileError={fileError}
         storageNotice={storageNotice}
@@ -519,7 +507,6 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
         onFileUpload={handleFileUpload}
         onScan={handleScan}
         onLoadSample={(id) => {
-          cancelScan();
           cancelUpload();
           const sample = id === 'first-job' ? FIRST_JOB_SAMPLE_RESUME : sampleResume;
           // Keep the visitor's own resume, not a sample tried a moment ago.
@@ -533,7 +520,7 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
         undoSample={
           beforeSample && isSampleText(resumeText)
             ? () => {
-                cancelScan();
+                cancelUpload();
                 // The start-from-nothing form keeps what was typed since.
                 setSessionState((previous) => ({ ...beforeSample.session, draft: previous.draft }));
                 setScanComplete(beforeSample.scanComplete);
@@ -544,7 +531,6 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
             : undefined
         }
         onClear={() => {
-          cancelScan();
           cancelUpload();
           // The start-from-nothing form has its own Start over.
           setSessionState((previous) => ({ ...EMPTY_SESSION, draft: previous.draft }));
@@ -584,6 +570,7 @@ export default function ResumeGame({ showHeader = true, className }: ResumeGameP
 
       {scanComplete && (
         <ScanResults
+          scanNumber={scanNumber}
           bullets={bullets}
           resumeText={resumeText}
           signalReport={signalReport}

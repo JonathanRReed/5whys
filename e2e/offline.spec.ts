@@ -1,14 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { ModuleKind, ScriptTarget, transpileModule } from 'typescript';
 import { pdfFile } from '../tests/fixtures/resume-pdfs';
 import { useStudentProfile, waitForHydration } from './helpers';
-
-declare global {
-  interface Window {
-    offlineApi: typeof import('../src/lib/offline');
-  }
-}
 
 const report = JSON.parse(
   readFileSync(new URL('../dist/precache-report.json', import.meta.url), 'utf8')
@@ -129,21 +122,6 @@ test('an update reuses unchanged assets, waits for approval, and keeps the saved
   await waitForHydration(page);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
-  // Exercise the library before the lead mounts its interface. No test hook ships to visitors.
-  const source = readFileSync(new URL('../src/lib/offline.ts', import.meta.url), 'utf8');
-  const compiled = transpileModule(source, {
-    compilerOptions: { module: ModuleKind.ESNext, target: ScriptTarget.ES2022 },
-  }).outputText;
-  await page.addScriptTag({
-    type: 'module',
-    content: `${compiled}\nwindow.offlineApi = { offlineStatus, subscribe, applyUpdate };`,
-  });
-  await page.waitForFunction(() => window.offlineApi?.offlineStatus() === 'ready');
-  await page.evaluate(() =>
-    window.offlineApi.subscribe((status) => {
-      document.documentElement.dataset.offlineStatus = status;
-    })
-  );
   await page.locator('#career-topic').fill('Keep this draft through an update');
   // Keep the first install's bytes under a previous deployment's cache name,
   // so the second real install must copy across cache versions.
@@ -169,9 +147,8 @@ test('an update reuses unchanged assets, waits for approval, and keeps the saved
   );
   // The new worker precaches the whole shell before it waits; with the suite
   // running in parallel that takes longer than the default five seconds.
-  await expect(page.locator('html')).toHaveAttribute('data-offline-status', 'update-waiting', {
-    timeout: 45_000,
-  });
+  const update = page.getByRole('button', { name: 'Update now' });
+  await expect(update).toBeVisible({ timeout: 45_000 });
   expect(
     updateRequests.filter(
       (path) => report.urls.includes(path) && !path.endsWith('/') && !path.endsWith('.html')
@@ -184,9 +161,15 @@ test('an update reuses unchanged assets, waits for approval, and keeps the saved
     'update-test'
   );
   await expect(page.locator('#career-topic')).toHaveValue('Keep this draft through an update');
-  const reloaded = page.waitForEvent('load');
-  await page.evaluate(() => window.offlineApi.applyUpdate());
-  await reloaded;
+  await page.evaluate(() => {
+    document.documentElement.dataset.updateTest = 'before-reload';
+  });
+  await update.click();
+  const reload = page.getByRole('button', { name: 'Reload page' });
+  await expect(reload).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-update-test', 'before-reload');
+  await expect(page.locator('#career-topic')).toHaveValue('Keep this draft through an update');
+  await Promise.all([page.waitForEvent('load'), reload.click()]);
   await waitForHydration(page);
   expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toContain(
     'update-test=1'
@@ -264,13 +247,10 @@ for (const theme of ['night']) {
       mimeType: 'application/pdf',
       buffer: Buffer.from(await resume.arrayBuffer()),
     });
-    await expect(
-      page
-        .getByRole('alert')
-        .filter({ hasText: 'This part has not been downloaded on this device yet.' })
-        .first()
-    ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Dismiss', exact: true })).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveText('The file reader is unavailable offline.');
+    await expect(page.getByRole('button', { name: 'Dismiss', exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Paste resume text', exact: true }).click();
+    await expect(page.getByLabel('Paste resume text')).toBeFocused();
     await page.screenshot({ path: testInfo.outputPath(`missing-feature-${theme}.png`) });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true

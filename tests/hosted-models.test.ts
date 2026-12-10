@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { parseManifest, sha256 } from '../src/lib/models/manifest';
 
 const origin = 'https://studio.test';
@@ -68,16 +68,87 @@ beforeEach(() => {
   for (const name of ['Worker', 'AudioContext', 'OfflineAudioContext'])
     vi.stubGlobal(name, class {});
 });
+afterEach(() => vi.useRealTimers());
 describe('hosted manifest and download contracts', () => {
-  test('does one small request and fails closed on missing or malformed manifests', async () => {
-    const fetch = vi.fn().mockResolvedValue(new Response('not found', { status: 404 }));
+  test('disposes of a failed response and retries a transient manifest failure', async () => {
+    const { manifest } = await fixture();
+    const cancel = vi.fn();
+    const failed = new Response(new ReadableStream({ cancel }), { status: 404 });
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(failed)
+      .mockResolvedValueOnce(new Response('{'))
+      .mockResolvedValueOnce(new Response(JSON.stringify(manifest)));
     vi.stubGlobal('fetch', fetch);
     const api = await import('../src/lib/models');
     expect(await api.hostedModelsAvailable()).toBe(false);
+    expect(cancel).toHaveBeenCalledTimes(1);
     expect(await api.hostedModelCatalogue()).toEqual([]);
-    expect(await api.getModelState('kokoro')).toBe('not-hosted');
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(await api.hostedModelsAvailable()).toBe(true);
+    expect(await api.getModelState('kokoro')).toBe('not-downloaded');
+    expect(fetch).toHaveBeenCalledTimes(3);
     expect(fetch.mock.calls[0][0]).toBe('/models/manifest.json');
+  });
+  test('times out when a received manifest body stalls and then retries', async () => {
+    const timeout = new AbortController();
+    const nativeTimeout = AbortSignal.timeout;
+    const stub = vi.spyOn(AbortSignal, 'timeout').mockImplementationOnce(() => timeout.signal);
+    try {
+      const { manifest } = await fixture();
+      const cancel = vi.fn();
+      const fetch = vi
+        .fn()
+        .mockResolvedValueOnce(new Response(new ReadableStream({ cancel })))
+        .mockResolvedValueOnce(new Response(JSON.stringify(manifest)));
+      vi.stubGlobal('fetch', fetch);
+      const api = await import('../src/lib/models');
+      const pending = api.hostedModelsAvailable();
+      await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+      timeout.abort(new DOMException('Timed out', 'TimeoutError'));
+      expect(await pending).toBe(false);
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(await api.hostedModelsAvailable()).toBe(true);
+    } finally {
+      stub.mockRestore();
+      expect(AbortSignal.timeout).toBe(nativeTimeout);
+    }
+  });
+
+  test('a stalled chunk releases its reader and clears partial cache before retry', async () => {
+    const { a, b, manifest } = await fixture();
+    const cancel = vi.fn();
+    const fetch = vi.fn(
+      async (url: string) =>
+        new Response(
+          url.endsWith('manifest.json') ? JSON.stringify(manifest) : url.endsWith('0') ? a : b
+        )
+    );
+    const api = await import('../src/lib/models');
+    vi.stubGlobal('fetch', fetch);
+    expect(await api.hostedModelsAvailable()).toBe(true);
+    fetch.mockImplementationOnce(
+      async () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(a.slice(0, 2));
+            },
+            cancel,
+          })
+        )
+    );
+    vi.useFakeTimers();
+    const progress = vi.fn();
+    const pending = expect(
+      api.downloadModel('kokoro', { onProgress: progress })
+    ).rejects.toMatchObject({ reason: 'timeout' });
+    await vi.waitFor(() => expect(progress).toHaveBeenCalledWith({ loaded: 2, total: 11 }));
+    await vi.advanceTimersByTimeAsync(30_000);
+    await pending;
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(await caches.keys()).toEqual([]);
+    await api.downloadModel('kokoro');
+    expect(await api.getModelState('kokoro')).toBe('ready');
   });
   test('validates paths, sizes, hashes, chunk sums and complete model membership', async () => {
     const { manifest } = await fixture();

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 const { listeners, applyUpdate } = vi.hoisted(() => ({
@@ -35,4 +35,23 @@ it('stays silent until an update is waiting, then never reloads on its own', asy
 
   fireEvent.click(screen.getByRole('button', { name: 'Update now' }));
   await vi.waitFor(() => expect(applyUpdate).toHaveBeenCalledTimes(1));
+});
+
+it('acknowledges a slow update, blocks repeat presses, and offers retry after timeout', async () => {
+  let timeout: (reason: unknown) => void = () => {};
+  applyUpdate.mockReturnValueOnce(
+    new Promise((_, reject) => {
+      timeout = reject;
+    })
+  );
+  render(<UpdateNotice />);
+  act(() => listeners[0]('update-waiting'));
+  fireEvent.click(screen.getByRole('button', { name: 'Update now' }));
+  const busy = screen.getByRole('button', { name: 'Updating' });
+  expect(busy).toBeDisabled();
+  fireEvent.click(busy);
+  expect(applyUpdate).toHaveBeenCalledTimes(1);
+  await act(async () => timeout(new DOMException('Timed out', 'TimeoutError')));
+  expect(screen.getByRole('status')).toHaveTextContent('The update did not finish.');
+  expect(screen.getByRole('button', { name: 'Update now' })).toBeEnabled();
 });

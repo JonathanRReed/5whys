@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { loadFeature, reportFeatureFailure, runFeature } from '../lib/lazy-feature';
+import { abortable } from '../lib/abortable';
 import {
   applyTheme,
   isTheme,
@@ -19,16 +19,25 @@ import {
 } from '../lib/typeface';
 import { cn } from '../lib/utils';
 
-type ModelState = 'unknown' | 'unsupported' | 'downloadable' | 'downloading' | 'available';
+type ModelState =
+  | 'unknown'
+  | 'unsupported'
+  | 'downloadable'
+  | 'downloading'
+  | 'available'
+  | 'cancelled'
+  | 'failed';
 
 const MODEL_COPY: Record<ModelState, string> = {
   unknown: 'Checking this browser.',
   unsupported:
     'This browser has no built-in model. Every tool still works; suggestions come from the built-in rules.',
   downloadable:
-    'This browser can add its own model. Your browser downloads it from its maker, and what you write still stays on this device. The browser decides the size and does not tell this site; it is large, often several gigabytes, so use Wi-Fi.',
+    'Your browser can download its own model from its maker. The download size is set by the browser.',
   downloading: 'Your browser is downloading its model.',
   available: "Your browser's model is ready. Suggestions are written on this device.",
+  cancelled: 'Download cancelled.',
+  failed: 'The browser model could not finish downloading. You can try again.',
 };
 
 const THEME_OPTIONS: { value: Theme; label: string }[] = [
@@ -58,29 +67,47 @@ export default function DisplayMenu() {
   const [model, setModel] = React.useState<ModelState>('unknown');
   const [progress, setProgress] = React.useState<number | null>(null);
 
-  // Ask the browser about its model only once the panel is open. This check
-  // never downloads anything.
+  const modelDownload = React.useRef<AbortController | null>(null);
+  React.useEffect(() => () => modelDownload.current?.abort(), []);
+
+  // Opening the panel probes the browser without starting a download.
   React.useEffect(() => {
     if (!open || model !== 'unknown') return undefined;
-    let cancelled = false;
-    void loadFeature(import('../lib/local-ai'))
-      .then(async ({ getBrowserModelCapability }) => {
-        const capability = await getBrowserModelCapability();
-        if (!cancelled) setModel(capability.state);
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]);
+    void abortable(import('../lib/local-ai/browser-model'), signal)
+      .then(({ getBrowserModelCapability }) => getBrowserModelCapability(signal))
+      .then((capability) => {
+        if (!controller.signal.aborted) setModel(capability.state);
       })
-      .catch(reportFeatureFailure);
-    return () => {
-      cancelled = true;
-    };
+      .catch(() => {
+        if (!controller.signal.aborted) setModel('unsupported');
+      });
+    return () => controller.abort();
   }, [open, model]);
 
   const downloadModel = async () => {
+    if (modelDownload.current) return;
+    const controller = new AbortController();
+    modelDownload.current = controller;
     setModel('downloading');
     setProgress(0);
-    const { downloadBrowserModel } = await loadFeature(import('../lib/local-ai'));
-    const capability = await downloadBrowserModel({ onProgress: setProgress });
-    setProgress(null);
-    setModel(capability.state);
+    try {
+      const { downloadBrowserModel } = await abortable(
+        import('../lib/local-ai/browser-model'),
+        AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)])
+      );
+      const capability = await downloadBrowserModel({
+        signal: controller.signal,
+        onProgress: setProgress,
+      });
+      setModel(capability.state === 'available' ? 'available' : 'failed');
+    } catch {
+      setModel(controller.signal.aborted ? 'cancelled' : 'failed');
+    } finally {
+      modelDownload.current = null;
+      setProgress(null);
+    }
   };
 
   // Follow the boot script's choice, and changes made in other tabs.
@@ -239,19 +266,31 @@ export default function DisplayMenu() {
                 ? ` ${Math.round(progress * 100)} percent.`
                 : ''}
             </p>
-            {model === 'downloadable' && (
-              <button
-                type="button"
-                onClick={() =>
-                  void runFeature(downloadModel, () => {
-                    setProgress(null);
-                    setModel((state) => (state === 'downloading' ? 'unsupported' : state));
-                  })
-                }
-                className="mt-2 inline-flex min-h-9 items-center rounded-lg border border-border/60 px-3 text-sm transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                Let my browser download its model
-              </button>
+            {(model === 'downloadable' ||
+              model === 'cancelled' ||
+              model === 'failed' ||
+              progress !== null) && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void downloadModel()}
+                  disabled={progress !== null}
+                  className="mt-2 inline-flex min-h-9 items-center rounded-lg border border-border/60 px-3 text-sm transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {model === 'cancelled' || model === 'failed'
+                    ? 'Try the browser download again'
+                    : 'Let my browser download its model'}
+                </button>
+                {progress !== null && (
+                  <button
+                    type="button"
+                    onClick={() => modelDownload.current?.abort()}
+                    className="mt-2 inline-flex min-h-9 items-center rounded-lg border border-border/60 px-3 text-sm transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </div>

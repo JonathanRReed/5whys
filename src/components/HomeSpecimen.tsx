@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { abortable } from '../lib/abortable';
 import { loadFeature, runFeature } from '../lib/lazy-feature';
 import type { PostingRequirement } from '../lib/posting';
 import { SAMPLE_POSTING } from '../lib/posting/sample';
@@ -137,22 +138,36 @@ export default function HomeSpecimen() {
   React.useEffect(() => {
     latestSource.current = shownSource;
   }, [shownSource]);
+  const decodeRun = React.useRef<AbortController | null>(null);
+  const [decoding, setDecoding] = React.useState(false);
+  React.useEffect(() => () => decodeRun.current?.abort(), []);
+
   const sort = () => {
-    if (!source.trim()) return;
+    if (!source.trim() || decodeRun.current) return;
     const pressedFor = shownSource;
-    void runFeature(async () => {
-      const loaded = await loadEngine();
-      if (latestSource.current !== pressedFor) return;
-      const parsed = loaded.parsePosting(source);
-      withViewTransition(() => {
-        // The browser may run this later still, after another sample was chosen.
+    const controller = new AbortController();
+    decodeRun.current = controller;
+    setDecoding(true);
+    void runFeature(
+      async () => {
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
+        const loaded = await abortable(loadEngine(), signal);
         if (latestSource.current !== pressedFor) return;
-        moveFocus.current = 'after';
-        setParser(loaded);
-        setText(parsed.text);
-        setRequirements(parsed.requirements);
-      });
-    });
+        const parsed = loaded.parsePosting(source);
+        withViewTransition(() => {
+          // The browser may run this later still, after another sample was chosen.
+          if (latestSource.current !== pressedFor) return;
+          moveFocus.current = 'after';
+          setParser(loaded);
+          setText(parsed.text);
+          setRequirements(parsed.requirements);
+        });
+      },
+      () => {
+        decodeRun.current = null;
+        setDecoding(false);
+      }
+    );
   };
 
   const reset = () => {
@@ -318,10 +333,10 @@ export default function HomeSpecimen() {
               onPointerEnter={warmEngine}
               onPointerDown={warmEngine}
               onFocus={warmEngine}
-              disabled={!live || !source.trim()}
+              disabled={!live || !source.trim() || decoding}
               className="inline-flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
             >
-              {live ? 'Decode this posting' : 'Getting ready'}
+              {decoding ? 'Decoding posting' : live ? 'Decode this posting' : 'Getting ready'}
             </button>
           )}
           {!requirements && live && (

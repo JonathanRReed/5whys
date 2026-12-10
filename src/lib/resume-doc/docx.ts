@@ -1,6 +1,6 @@
 import type JSZip from 'jszip';
-import { loadFeature } from '../lazy-feature';
-import { MAX_RESUME_TEXT, ResumeLimitError } from './limits';
+import { abortable } from '../abortable';
+import { MAX_RESUME_TEXT, RESUME_IMPORT_MS, ResumeLimitError } from './limits';
 import { recomputeDoc } from './model';
 import type { LineOrigin, ResumeDoc, ResumeLine } from './types';
 
@@ -73,7 +73,12 @@ type StreamingEntry = JSZip.JSZipObject & {
 function hasStream(entry: JSZip.JSZipObject): entry is StreamingEntry {
   return 'internalStream' in entry && typeof entry.internalStream === 'function';
 }
-async function readBounded(entry: JSZip.JSZipObject, remaining: number): Promise<Uint8Array> {
+async function readBounded(
+  entry: JSZip.JSZipObject,
+  remaining: number,
+  signal: AbortSignal
+): Promise<Uint8Array> {
+  signal.throwIfAborted();
   // JSZip exposes this at runtime but omits it from JSZipObject's bundled types.
   if (!hasStream(entry)) throw new Error('This DOCX reader cannot limit expanded data.');
   return new Promise((resolve, reject) => {
@@ -81,18 +86,25 @@ async function readBounded(entry: JSZip.JSZipObject, remaining: number): Promise
     let size = 0;
     let stopped = false;
     const stream = entry.internalStream('uint8array');
+    const fail = (error: unknown) => {
+      stopped = true;
+      stream.pause();
+      signal.removeEventListener('abort', cancel);
+      reject(error);
+    };
+    const cancel = () => fail(signal.reason);
+    signal.addEventListener('abort', cancel, { once: true });
     stream.on('data', (chunk: Uint8Array) => {
       if (stopped) return;
       size += chunk.length;
       if (size > remaining) {
-        stopped = true;
-        stream.pause();
-        reject(new ResumeLimitError('This DOCX expands to too much data.'));
+        fail(new ResumeLimitError('This DOCX expands to too much data.'));
       } else chunks.push(chunk);
     });
-    stream.on('error', reject);
+    stream.on('error', fail);
     stream.on('end', () => {
       if (stopped) return;
+      signal.removeEventListener('abort', cancel);
       const bytes = new Uint8Array(size);
       let offset = 0;
       for (const chunk of chunks) {
@@ -222,20 +234,29 @@ async function readLinks(
  * The main document part of a DOCX as text, with the same ZIP and expansion
  * limits as the structured reader. For the plain fallback reader.
  */
-export async function readDocxDocumentXml(bytes: Uint8Array): Promise<string | null> {
+export async function readDocxDocumentXml(
+  bytes: Uint8Array,
+  signal = AbortSignal.timeout(RESUME_IMPORT_MS)
+): Promise<string | null> {
+  signal.throwIfAborted();
   if (bytes.length > 5 * 1024 * 1024) throw new ResumeLimitError('This DOCX file is too large.');
   checkZip(bytes);
-  const { default: Zip } = await loadFeature(import('jszip'));
-  const zip = await Zip.loadAsync(bytes);
+  const { default: Zip } = await abortable(import('jszip'), signal);
+  const zip = await abortable(Zip.loadAsync(bytes), signal);
   const entry = zip.file('word/document.xml');
-  return entry ? new TextDecoder().decode(await readBounded(entry, MAX_EXPANDED)) : null;
+  return entry ? new TextDecoder().decode(await readBounded(entry, MAX_EXPANDED, signal)) : null;
 }
 
-export async function extractDocx(bytes: Uint8Array, name = 'resume.docx'): Promise<ResumeDoc> {
+export async function extractDocx(
+  bytes: Uint8Array,
+  name = 'resume.docx',
+  signal = AbortSignal.timeout(RESUME_IMPORT_MS)
+): Promise<ResumeDoc> {
+  signal.throwIfAborted();
   if (bytes.length > 5 * 1024 * 1024) throw new ResumeLimitError('This DOCX file is too large.');
   checkZip(bytes);
-  const { default: Zip } = await loadFeature(import('jszip'));
-  const zip = await Zip.loadAsync(bytes);
+  const { default: Zip } = await abortable(import('jszip'), signal);
+  const zip = await abortable(Zip.loadAsync(bytes), signal);
   const documentEntry = zip.file('word/document.xml');
   if (!documentEntry) throw new Error('This DOCX has no document body.');
   const lines: ResumeLine[] = [];
@@ -256,7 +277,7 @@ export async function extractDocx(bytes: Uint8Array, name = 'resume.docx'): Prom
   const stylesEntry = zip.file('word/styles.xml');
   if (stylesEntry) {
     try {
-      const data = await readBounded(stylesEntry, MAX_EXPANDED - expanded);
+      const data = await readBounded(stylesEntry, MAX_EXPANDED - expanded, signal);
       expanded += data.length;
       const styles = descendants(parseXml(new TextDecoder().decode(data)).documentElement, 'style');
       const own = new Map<string, { list: boolean; heading: boolean; basedOn?: string }>();
@@ -283,6 +304,7 @@ export async function extractDocx(bytes: Uint8Array, name = 'resume.docx'): Prom
         if (list && !heading) listStyles.add(id);
       }
     } catch {
+      signal.throwIfAborted();
       // Unreadable styles: paragraphs with their own numbering are still found.
     }
   }
@@ -328,7 +350,7 @@ export async function extractDocx(bytes: Uint8Array, name = 'resume.docx'): Prom
       .sort((a, b) => a.name.localeCompare(b.name)),
   ];
   for (const entry of parts) {
-    const data = await readBounded(entry, MAX_EXPANDED - expanded);
+    const data = await readBounded(entry, MAX_EXPANDED - expanded, signal);
     expanded += data.length;
     const encoding =
       (data[0] === 0xff && data[1] === 0xfe) || (data[0] === 0x3c && data[1] === 0)
@@ -338,10 +360,11 @@ export async function extractDocx(bytes: Uint8Array, name = 'resume.docx'): Prom
           : 'utf-8';
     const xml = parseXml(new TextDecoder(encoding).decode(data));
     links = await readLinks(zip, entry.name, async (rels) => {
-      const bytes = await readBounded(rels, MAX_EXPANDED - expanded);
+      const bytes = await readBounded(rels, MAX_EXPANDED - expanded, signal);
       expanded += bytes.length;
       return bytes;
     });
+    signal.throwIfAborted();
     const root = xml.documentElement;
     const kind =
       entry.name === 'word/document.xml'

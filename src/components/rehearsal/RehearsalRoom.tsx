@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { abortable } from '../../lib/abortable';
 import {
   type Audience,
   audienceFor,
@@ -28,6 +29,8 @@ import { loadFeature, reportFeatureFailure, runFeature } from '../../lib/lazy-fe
 import type { HostedModel, ModelState } from '../../lib/models';
 import { hiringCondition } from '../../lib/posting/conditions';
 import type { RecordedAudio, SpeechRecorder } from '../../lib/speech';
+import { recorderMimeType } from '../../lib/speech/capabilities';
+import { MAX_CAPTURE_SECONDS, MICROPHONE_OPEN_MS } from '../../lib/speech/recorder';
 import { cn, focusWhenReady } from '../../lib/utils';
 import { formatBytes } from '../StoragePanel';
 import Announcer, { useAnnouncer } from '../shared/Announcer';
@@ -155,9 +158,17 @@ export default function RehearsalRoom() {
   const [downloading, setDownloading] = React.useState<{ id: string; fraction: number } | null>(
     null
   );
+  const [downloadResult, setDownloadResult] = React.useState<{
+    id: string;
+    message: string;
+  } | null>(null);
+  const modelDownload = React.useRef<AbortController | null>(null);
+  const voicePreparation = React.useRef<AbortController | null>(null);
+  const transcription = React.useRef<AbortController | null>(null);
   const [prepared, setPrepared] = React.useState<Map<string, Blob> | null>(null);
   const [preparing, setPreparing] = React.useState<string | null>(null);
-  const [recording, setRecording] = React.useState(false);
+  const [mic, setMic] = React.useState<'idle' | 'opening' | 'recording' | 'stopping'>('idle');
+  const recording = mic === 'recording';
   const [level, setLevel] = React.useState(0);
   const [elapsed, setElapsed] = React.useState(0);
   const [typed, setTyped] = React.useState('');
@@ -172,20 +183,24 @@ export default function RehearsalRoom() {
   const [notice, setNotice] = React.useState<string | null>(null);
   const [announcement, announce] = useAnnouncer();
   const recorder = React.useRef<SpeechRecorder | null>(null);
-  const startingRecorder = React.useRef(false);
+  const microphone = React.useRef<AbortController | null>(null);
   /** Counts recording attempts, so a start that was called off can tell. */
   const startRun = React.useRef(0);
   const startedAt = React.useRef(0);
   const speech = React.useRef<AbortController | null>(null);
 
   const whisperReady = models.some((m) => m.id === 'whisper-tiny-en' && m.state === 'ready');
+  const voicePrepared = Boolean(prepared && questions.every((q) => prepared.has(q.question)));
   const kokoroReady = models.some((m) => m.id === 'kokoro' && m.state === 'ready');
 
   // Read the role being prepared for and build its questions. Reading only,
   // except that a role named in the address becomes the current one.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: run once on mount
   React.useEffect(() => {
-    let cancelled = false;
+    const init = new AbortController();
+    const signal = AbortSignal.any([init.signal, AbortSignal.timeout(5_000)]);
+    const canRecord = Boolean(recorderMimeType());
+    setCanRecord(canRecord);
+    if (!canRecord) setMode('type');
     // The role this room is for, once read. Used if the questions fail to load.
     let opened: ReturnType<typeof roomTarget>['role'] | undefined;
     const open = (applications: Parameters<typeof roomTarget>[1]) => {
@@ -206,14 +221,16 @@ export default function RehearsalRoom() {
     };
     void (async () => {
       const [{ likelyQuestions }, { readProfile }, { readResumeText, readTrackedApplications }] =
-        await Promise.all([
-          loadFeature(import('../../lib/local-ai')),
-          loadFeature(import('../../lib/profile')),
-          // The one cross-tool reader: the applications and the resume both
-          // come through it.
-          loadFeature(import('../../lib/career-bridge')),
-        ]);
-      if (cancelled) return;
+        await abortable(
+          Promise.all([
+            import('../../lib/local-ai'),
+            import('../../lib/profile'),
+            // The one cross-tool reader for applications and the resume.
+            import('../../lib/career-bridge'),
+          ]),
+          signal
+        );
+      signal.throwIfAborted();
       const current = open(readTrackedApplications());
       // The career review decides; without one, years of dated work on the
       // resume keep a long-time worker from being asked about coursework.
@@ -231,7 +248,7 @@ export default function RehearsalRoom() {
         },
         { rulesOnly: true }
       );
-      if (cancelled) return;
+      signal.throwIfAborted();
       const fromPosting: RehearsalQuestion[] = result.value.questions
         .filter((q) => q.requirement)
         .map((q) => ({
@@ -266,7 +283,7 @@ export default function RehearsalRoom() {
       // The question bank could not load (offline, first visit): say so, and
       // still give the room its standing questions.
       reportFeatureFailure(error);
-      if (!cancelled) {
+      if (!init.signal.aborted) {
         // The reader itself may be what failed: open the room on the role the
         // address or the workspace names, without the application behind it.
         const current = opened === undefined ? open([]) : opened;
@@ -279,15 +296,13 @@ export default function RehearsalRoom() {
       }
     });
     void (async () => {
-      const { speechCapabilities, rankVoices, loadVoiceChoice } = await loadFeature(
-        import('../../lib/speech')
+      const { speechCapabilities, rankVoices, loadVoiceChoice } = await abortable(
+        import('../../lib/speech'),
+        signal
       );
       const capabilities = await speechCapabilities();
-      if (cancelled) return;
-      setCanRecord(capabilities.mediaRecorder.supported);
-      // Best voices first, joke voices left out. The visitor's saved choice wins.
-      // The questions are in English, so the voice must be. The browser's
-      // language only picks the accent, and only when it is English too.
+      if (signal.aborted) return;
+      // The saved local voice wins among the device's English voices.
       const accent = /^en\b/i.test(navigator.language) ? navigator.language : 'en-US';
       const ranked = rankVoices(capabilities.localVoices, accent).slice(0, 8);
       setVoices(ranked);
@@ -295,33 +310,57 @@ export default function RehearsalRoom() {
       setVoiceURI(
         ranked.find((v) => v.voiceURI === savedVoice)?.voiceURI ?? ranked[0]?.voiceURI ?? null
       );
-      if (!capabilities.mediaRecorder.supported) setMode('type');
-    })().catch((error) => {
-      reportFeatureFailure(error);
-      if (!cancelled) setMode('type');
-    });
-    void refreshModels(() => cancelled).catch(reportFeatureFailure);
-    return () => {
-      cancelled = true;
-    };
+    })().catch(() => {});
+    return () => init.abort();
   }, []);
 
-  async function refreshModels(isCancelled: () => boolean = () => false) {
-    const lib = await loadFeature(import('../../lib/models'));
-    if (!(await lib.hostedModelsAvailable()) || !lib.hostedModelsSupported().supported) return;
-    const catalogue = await lib.hostedModelCatalogue();
-    const withState = await Promise.all(
-      catalogue.map(async (model) => ({ ...model, state: await lib.getModelState(model.id) }))
-    );
-    if (!isCancelled()) setModels(withState);
-  }
+  const questionsReady = questions.length > 0;
+  // The written questions render first. Discovery is optional and retries once.
+  React.useEffect(() => {
+    if (!questionsReady) return undefined;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const discover = async (canRetry: boolean) => {
+      try {
+        const lib = await abortable(
+          import('../../lib/models'),
+          AbortSignal.any([signal, AbortSignal.timeout(5_000)])
+        );
+        if (!lib.hostedModelsSupported().supported) return;
+        const catalogue = await lib.hostedModelCatalogue();
+        if (signal.aborted) return;
+        if (!catalogue.length && canRetry) {
+          retry = setTimeout(() => void discover(false), 1_000);
+          return;
+        }
+        const withState = await abortable(
+          Promise.all(
+            catalogue.map(async (model) => ({ ...model, state: await lib.getModelState(model.id) }))
+          ),
+          AbortSignal.any([signal, AbortSignal.timeout(5_000)])
+        );
+        if (!signal.aborted) setModels(withState);
+      } catch {
+        if (!signal.aborted && canRetry) retry = setTimeout(() => void discover(false), 1_000);
+      }
+    };
+    void discover(true);
+    return () => {
+      controller.abort();
+      clearTimeout(retry);
+    };
+  }, [questionsReady]);
 
-  // Leaving the page must never leave a microphone open or a voice talking.
   React.useEffect(
     () => () => {
       startRun.current += 1;
+      microphone.current?.abort();
       recorder.current?.cancel();
       speech.current?.abort();
+      modelDownload.current?.abort();
+      voicePreparation.current?.abort();
+      transcription.current?.abort();
     },
     []
   );
@@ -408,12 +447,13 @@ export default function RehearsalRoom() {
       const controller = new AbortController();
       speech.current = controller;
       try {
-        const lib = await loadFeature(import('../../lib/speech'));
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)]);
+        const lib = await abortable(import('../../lib/speech'), signal);
         const clip = prepared?.get(text);
-        if (clip) await lib.playAudio(clip, { signal: controller.signal });
+        if (clip) await lib.playAudio(clip, { signal });
         else
           await lib.speakBuiltIn(text, {
-            signal: controller.signal,
+            signal,
             voiceURI: voiceURI ?? undefined,
           });
       } catch {
@@ -425,6 +465,12 @@ export default function RehearsalRoom() {
 
   const ask = React.useCallback(
     (next: number) => {
+      transcription.current?.abort();
+      transcription.current = null;
+      setTranscribing(false);
+      modelDownload.current?.abort();
+      voicePreparation.current?.abort();
+      speech.current?.abort();
       setIndex(next);
       setTake(null);
       setTyped('');
@@ -443,88 +489,115 @@ export default function RehearsalRoom() {
   );
 
   const download = async (id: HostedModel['id']) => {
+    if (modelDownload.current) return;
+    const controller = new AbortController();
+    modelDownload.current = controller;
+    setDownloadResult(null);
     setDownloading({ id, fraction: 0 });
     try {
-      const { downloadModel } = await loadFeature(import('../../lib/models'));
+      const { downloadModel } = await abortable(
+        import('../../lib/models'),
+        AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)])
+      );
       await downloadModel(id, {
-        onProgress: (progress) =>
-          setDownloading({
-            id,
-            fraction: progress.total ? progress.loaded / progress.total : 0,
-          }),
+        signal: controller.signal,
+        onProgress: ({ loaded, total }) => setDownloading({ id, fraction: loaded / total }),
       });
+      setModels((models) =>
+        models.map((model) => (model.id === id ? { ...model, state: 'ready' } : model))
+      );
+      setDownloadResult({ id, message: 'Download ready.' });
     } catch {
-      setNotice('The download did not finish. Nothing was changed; you can try again.');
+      setDownloadResult({
+        id,
+        message: controller.signal.aborted ? 'Download cancelled.' : 'Download failed. Try again.',
+      });
+    } finally {
+      modelDownload.current = null;
+      setDownloading(null);
     }
-    setDownloading(null);
-    await refreshModels().catch(reportFeatureFailure);
   };
 
   const prepareVoice = async () => {
+    if (voicePreparation.current) return;
+    const controller = new AbortController();
+    voicePreparation.current = controller;
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(120_000)]);
     setPreparing('Preparing the spoken questions.');
     try {
-      const { prepareSpokenQuestions } = await loadFeature(import('../../lib/speech'));
-      const clips = await prepareSpokenQuestions(
-        questions.map((q) => q.question),
-        {
-          onProgress: (progress) =>
-            setPreparing(`Preparing question ${progress.completed + 1} of ${progress.total}.`),
-        }
+      const { prepareSpokenQuestions } = await abortable(import('../../lib/speech'), signal);
+      const clips = await abortable(
+        prepareSpokenQuestions(
+          questions.map((q) => q.question),
+          {
+            signal,
+            onProgress: (progress) =>
+              setPreparing(`Preparing question ${progress.completed + 1} of ${progress.total}.`),
+          }
+        ),
+        signal
       );
+      signal.throwIfAborted();
       setPrepared(clips);
-      setPreparing(null);
     } catch {
+      if (!controller.signal.aborted)
+        setNotice('Could not prepare the voice. You can start with the questions on screen.');
+    } finally {
+      voicePreparation.current = null;
       setPreparing(null);
-      setNotice('The voice could not be prepared on this device. The built-in voice still works.');
     }
+  };
+
+  const cancelRecording = () => {
+    startRun.current += 1;
+    microphone.current?.abort();
+    microphone.current = null;
+    recorder.current?.cancel();
+    recorder.current = null;
+    setMic('idle');
   };
 
   const startRecording = async () => {
-    // A second press before the microphone is ready would open a second
-    // recorder that nothing could stop.
-    if (startingRecorder.current) return;
-    startingRecorder.current = true;
+    if (microphone.current || recorder.current) return;
+    const controller = new AbortController();
+    microphone.current = controller;
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(MICROPHONE_OPEN_MS)]);
     speech.current?.abort();
+    setMic('opening');
     setNotice(null);
-    const run = ++startRun.current;
     try {
-      const { createRecorder } = await loadFeature(import('../../lib/speech'));
-      // The visitor chose to type while this was loading: open no microphone.
-      if (run !== startRun.current) return;
+      const { createRecorder } = await abortable(import('../../lib/speech'), signal);
+      signal.throwIfAborted();
       const created = createRecorder({ onLevel: setLevel });
       recorder.current = created;
-      await created.start();
-      if (run !== startRun.current) {
-        created.cancel();
-        if (recorder.current === created) recorder.current = null;
-        return;
-      }
+      await abortable(created.start(signal), signal);
+      signal.throwIfAborted();
       startedAt.current = performance.now();
       setElapsed(0);
-      setRecording(true);
+      setMic('recording');
     } catch (error) {
-      // Cancelled on purpose by switching to typing: nothing went wrong.
-      if (run !== startRun.current) return;
+      if (controller.signal.aborted) return;
       const reason = (error as { reason?: string } | null)?.reason;
       setNotice(
-        reason === 'permission-denied'
-          ? 'The microphone was not allowed. You can allow it in the browser, or type your answer.'
-          : reason === 'no-device'
-            ? 'No microphone was found. You can type your answer instead.'
-            : 'Recording could not start. You can type your answer instead.'
+        signal.aborted
+          ? 'The microphone took too long to open. You can type your answer.'
+          : reason === 'permission-denied'
+            ? 'The microphone was not allowed. You can allow it in the browser, or type your answer.'
+            : reason === 'no-device'
+              ? 'No microphone was found. You can type your answer instead.'
+              : 'Recording could not start. You can type your answer instead.'
       );
+      recorder.current?.cancel();
       recorder.current = null;
+      setMic('idle');
       setMode('type');
     } finally {
-      startingRecorder.current = false;
+      if (microphone.current === controller) microphone.current = null;
     }
   };
 
-  /** Switch to typing, and call off a microphone that is still being opened. */
   const typeInstead = () => {
-    startRun.current += 1;
-    recorder.current?.cancel();
-    recorder.current = null;
+    cancelRecording();
     setMode('type');
   };
 
@@ -548,10 +621,14 @@ export default function RehearsalRoom() {
     focusWhenReady('rehearsal-review-heading');
     announce(`Review. Question ${index + 1} of ${questions.length}.`);
     if (!audio || !whisperReady) return;
+    const controller = new AbortController();
+    transcription.current = controller;
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(60_000)]);
     setTranscribing(true);
     try {
-      const { transcribe } = await loadFeature(import('../../lib/speech'));
-      const transcript = await transcribe(audio.blob);
+      const { transcribe } = await abortable(import('../../lib/speech'), signal);
+      const transcript = await abortable(transcribe(audio.blob, { signal }), signal);
+      signal.throwIfAborted();
       // Only an untouched answer is filled in. If the visitor has started
       // writing or correcting it while this ran, their words stay.
       setTake((existing) =>
@@ -560,26 +637,48 @@ export default function RehearsalRoom() {
           : existing
       );
     } catch {
-      setNotice('The transcript could not be written. The recording is still here to play back.');
+      if (transcription.current === controller && !controller.signal.aborted)
+        setNotice(
+          'Could not write the transcript. You can play the recording or type your answer.'
+        );
+    } finally {
+      if (transcription.current === controller) {
+        transcription.current = null;
+        setTranscribing(false);
+      }
     }
-    setTranscribing(false);
   };
 
   const stopRecording = async () => {
-    if (!recorder.current) return;
-    setRecording(false);
-    setLevel(0);
-    // Let go of this recorder before anything slow. A new recording can start
-    // while a transcript is still being written, and must not be dropped by it.
     const stopped = recorder.current;
-    recorder.current = null;
+    if (!stopped || microphone.current) return;
+    const run = startRun.current;
+    // A stop must finish before another press can open a recorder.
+    const stop = new AbortController();
+    microphone.current = stop;
+    setMic('stopping');
+    setLevel(0);
     try {
       const audio = await stopped.stop();
-      await finishWith(audio, '', audio.durationMs / 1000);
+      if (run !== startRun.current) return;
+      void finishWith(audio, '', audio.durationMs / 1000);
     } catch {
-      setNotice('The recording could not be saved. Try again.');
+      if (run === startRun.current) setNotice('Could not finish the recording. Try again or type.');
+    } finally {
+      if (run === startRun.current) {
+        recorder.current = null;
+        microphone.current = null;
+        setMic('idle');
+      }
     }
   };
+
+  const stopAtLimit = React.useEffectEvent(() => void stopRecording());
+  React.useEffect(() => {
+    if (!recording) return undefined;
+    const timer = window.setTimeout(() => stopAtLimit(), MAX_CAPTURE_SECONDS * 1000);
+    return () => window.clearTimeout(timer);
+  }, [recording]);
 
   const startTyping = () => {
     startedAt.current = performance.now();
@@ -606,9 +705,7 @@ export default function RehearsalRoom() {
   /** Move on without answering. Nothing is counted for a skipped question. */
   const skip = () => {
     // Call off a microphone that is still being opened, keeping the answer mode.
-    startRun.current += 1;
-    recorder.current?.cancel();
-    recorder.current = null;
+    cancelRecording();
     if (index + 1 < questions.length) {
       ask(index + 1);
       return;
@@ -759,7 +856,7 @@ export default function RehearsalRoom() {
           </fieldset>
         )}
 
-        {hasVoice && (
+        {hasVoice || prepared?.size ? (
           <div className="space-y-3">
             <label className="flex cursor-pointer items-start gap-3 text-sm">
               <input
@@ -771,12 +868,13 @@ export default function RehearsalRoom() {
               <span>
                 Read each question aloud
                 <span className="block text-xs text-muted-foreground">
-                  Uses a voice already on this device. Some sound better than others, so try it
-                  first.
+                  {prepared?.size
+                    ? 'Uses the questions you prepared on this device.'
+                    : 'Uses a voice already on this device.'}
                 </span>
               </span>
             </label>
-            {readAloud && (
+            {readAloud && hasVoice && (
               <div className="flex flex-wrap items-end gap-2">
                 <label className="min-w-0 space-y-1">
                   <span className="block text-sm text-muted-foreground">Voice</span>
@@ -808,7 +906,7 @@ export default function RehearsalRoom() {
               </div>
             )}
           </div>
-        )}
+        ) : null}
 
         {models.length > 0 && (
           <section
@@ -838,37 +936,69 @@ export default function RehearsalRoom() {
                       {model.displayName}, {formatBytes(model.downloadBytes)}
                     </p>
                   </div>
+                  {downloadResult?.id === model.id && (
+                    <p role="status" className="text-xs text-muted-foreground">
+                      {downloadResult.message}
+                    </p>
+                  )}
                   {model.state === 'ready' ? (
-                    model.id === 'kokoro' && !prepared ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={prepareVoice}
-                        disabled={Boolean(preparing)}
-                      >
-                        {preparing ? 'Preparing' : 'Prepare the questions'}
-                      </Button>
+                    model.id === 'kokoro' && !voicePrepared ? (
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={prepareVoice}
+                          disabled={Boolean(preparing)}
+                        >
+                          {preparing ? 'Preparing' : 'Prepare the questions'}
+                        </Button>
+                        {preparing && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => voicePreparation.current?.abort()}
+                          >
+                            Stop
+                          </Button>
+                        )}
+                      </div>
                     ) : (
                       <span className="text-xs font-medium text-foam">Ready</span>
                     )
                   ) : (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={Boolean(downloading)}
-                      onClick={() => download(model.id)}
-                    >
-                      {downloading?.id === model.id
-                        ? `Downloading ${Math.round(downloading.fraction * 100)} percent`
-                        : `Download ${formatBytes(model.downloadBytes)}`}
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={Boolean(downloading)}
+                        onClick={() => void download(model.id)}
+                      >
+                        Download {formatBytes(model.downloadBytes)}
+                      </Button>
+                      {downloading?.id === model.id && (
+                        <>
+                          <span role="status" className="text-xs text-muted-foreground">
+                            Downloading {Math.round(downloading.fraction * 100)} percent
+                          </span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => modelDownload.current?.abort()}
+                          >
+                            Cancel
+                          </Button>
+                        </>
+                      )}
+                    </div>
                   )}
                 </li>
               ))}
             </ul>
-            {kokoroReady && !prepared && !preparing && (
+            {kokoroReady && !voicePrepared && !preparing && (
               <p className="text-xs text-muted-foreground">
                 The natural voice takes a while to speak, so the questions are prepared before you
                 start.
@@ -1048,6 +1178,7 @@ export default function RehearsalRoom() {
           take={take}
           transcribing={transcribing}
           canTranscribe={whisperReady}
+          onStopTranscribing={() => transcription.current?.abort()}
           onTextChange={(text) => setTake({ ...take, text })}
           onKeep={take.audio ? () => runFeature(keep) : null}
           kept={kept}
@@ -1079,6 +1210,9 @@ export default function RehearsalRoom() {
               ask(index + 1);
               return;
             }
+            transcription.current?.abort();
+            transcription.current = null;
+            setTranscribing(false);
             setPhase('done');
             focusWhenReady('rehearsal-done-heading');
           }}
@@ -1154,8 +1288,12 @@ export default function RehearsalRoom() {
                 Stop and review
               </Button>
             ) : (
-              <Button type="button" size="lg" onClick={startRecording}>
-                Record my answer
+              <Button type="button" size="lg" onClick={startRecording} disabled={mic !== 'idle'}>
+                {mic === 'opening'
+                  ? 'Opening microphone'
+                  : mic === 'stopping'
+                    ? 'Finishing recording'
+                    : 'Record my answer'}
               </Button>
             )}
             <span className="font-mono text-2xl tabular-nums text-foreground" aria-live="off">
@@ -1174,10 +1312,17 @@ export default function RehearsalRoom() {
               </span>
             )}
           </div>
-          <p className="text-sm text-muted-foreground" role="status">
-            {recording
-              ? 'Recording. Take a breath, then answer as you would in the room.'
-              : 'Press record when you are ready. A structured answer commonly runs one to two minutes.'}
+          <p className="text-sm text-muted-foreground">
+            Recording stops after {MAX_CAPTURE_SECONDS / 60} minutes.
+          </p>
+          <p className="sr-only" role="status">
+            {mic === 'opening'
+              ? 'Opening microphone.'
+              : mic === 'stopping'
+                ? 'Finishing recording.'
+                : recording
+                  ? 'Recording.'
+                  : ''}
           </p>
           {!recording && (
             <Button type="button" size="sm" variant="ghost" onClick={typeInstead}>

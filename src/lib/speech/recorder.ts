@@ -1,3 +1,4 @@
+import { abortable } from '../abortable';
 import { recorderMimeType } from './capabilities';
 import { SpeechError } from './errors';
 export interface RecordedAudio {
@@ -5,11 +6,15 @@ export interface RecordedAudio {
   mimeType: string;
   durationMs: number;
 }
+export const MICROPHONE_OPEN_MS = 15_000;
+export const MAX_CAPTURE_SECONDS = 180;
+const STOP_MS = 3_000;
+
 export interface RecorderOptions {
   onLevel?: (level: number) => void;
 }
 export interface SpeechRecorder {
-  start(): Promise<void>;
+  start(signal?: AbortSignal): Promise<void>;
   stop(): Promise<RecordedAudio>;
   cancel(): void;
 }
@@ -17,6 +22,7 @@ export interface SpeechRecorder {
 export function createRecorder(options: RecorderOptions = {}): SpeechRecorder {
   let state: 'idle' | 'starting' | 'recording' | 'stopping' = 'idle';
   let generation = 0;
+  let opening: AbortController | undefined;
   let stream: MediaStream | undefined;
   let recorder: MediaRecorder | undefined;
   let context: AudioContext | undefined;
@@ -39,27 +45,39 @@ export function createRecorder(options: RecorderOptions = {}): SpeechRecorder {
   const fail = (error: SpeechError) => {
     cleanup();
     state = 'idle';
+    recorder = undefined;
     chunks = [];
     rejectStop?.(error);
     resolveStop = undefined;
     rejectStop = undefined;
   };
   return {
-    async start() {
+    async start(parent) {
       if (state !== 'idle') throw new SpeechError('busy', 'The microphone is already recording.');
       const mimeType = recorderMimeType();
       if (!mimeType) throw new SpeechError('unsupported', 'Audio recording is unavailable.');
       state = 'starting';
       const ticket = ++generation;
+      const controller = new AbortController();
+      opening = controller;
+      const signals = [controller.signal, AbortSignal.timeout(MICROPHONE_OPEN_MS)];
+      if (parent) signals.push(parent);
+      const signal = AbortSignal.any(signals);
       let acquired: MediaStream | undefined;
       try {
-        acquired = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-        if (ticket !== generation) {
-          for (const track of acquired.getTracks()) track.stop();
-          throw new SpeechError('aborted', 'Recording cancelled.');
-        }
-        stream = acquired;
-        recorder = new MediaRecorder(stream, { mimeType });
+        signal.throwIfAborted();
+        const request = navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        const media = await abortable<MediaStream>(
+          request.then((media) => {
+            if (signal.aborted) for (const track of media.getTracks()) track.stop();
+            return media;
+          }),
+          signal
+        );
+        acquired = media;
+        signal.throwIfAborted();
+        stream = media;
+        recorder = new MediaRecorder(media, { mimeType });
         chunks = [];
         completion = new Promise((resolve, reject) => {
           resolveStop = resolve;
@@ -80,6 +98,7 @@ export function createRecorder(options: RecorderOptions = {}): SpeechRecorder {
           const durationMs = Math.max(0, (stopped ?? performance.now()) - started);
           cleanup();
           state = 'idle';
+          recorder = undefined;
           chunks = [];
           resolveStop?.({ blob, mimeType: blob.type, durationMs });
           resolveStop = undefined;
@@ -89,7 +108,7 @@ export function createRecorder(options: RecorderOptions = {}): SpeechRecorder {
           context = new AudioContext();
           const analyser = context.createAnalyser();
           analyser.fftSize = 256;
-          context.createMediaStreamSource(stream).connect(analyser);
+          context.createMediaStreamSource(media).connect(analyser);
           const samples = new Float32Array(analyser.fftSize);
           const tick = () => {
             analyser.getFloatTimeDomainData(samples);
@@ -98,9 +117,9 @@ export function createRecorder(options: RecorderOptions = {}): SpeechRecorder {
             frame = requestAnimationFrame(tick);
           };
           frame = requestAnimationFrame(tick);
-          await context.resume();
+          await abortable(context.resume(), signal);
         }
-        if (ticket !== generation) throw new SpeechError('aborted', 'Recording cancelled.');
+        signal.throwIfAborted();
         stopped = undefined;
         started = performance.now();
         recorder.start();
@@ -109,27 +128,35 @@ export function createRecorder(options: RecorderOptions = {}): SpeechRecorder {
         for (const track of acquired?.getTracks() ?? []) track.stop();
         const name = error && typeof error === 'object' && 'name' in error ? error.name : '';
         const typed =
-          error instanceof SpeechError
-            ? error
-            : new SpeechError(
-                name === 'NotAllowedError' || name === 'SecurityError'
-                  ? 'permission-denied'
-                  : name === 'NotFoundError' || name === 'DevicesNotFoundError'
-                    ? 'no-device'
-                    : 'capture-failed',
-                name === 'NotAllowedError'
-                  ? 'Microphone permission was denied.'
-                  : name === 'NotFoundError'
-                    ? 'No microphone was found.'
-                    : 'Audio recording failed.'
-              );
+          name === 'TimeoutError'
+            ? new SpeechError('capture-failed', 'The microphone took too long to open.')
+            : signal.aborted
+              ? new SpeechError('aborted', 'Recording cancelled.')
+              : error instanceof SpeechError
+                ? error
+                : new SpeechError(
+                    name === 'NotAllowedError' || name === 'SecurityError'
+                      ? 'permission-denied'
+                      : name === 'NotFoundError' || name === 'DevicesNotFoundError'
+                        ? 'no-device'
+                        : 'capture-failed',
+                    name === 'NotAllowedError'
+                      ? 'Microphone permission was denied.'
+                      : name === 'NotFoundError'
+                        ? 'No microphone was found.'
+                        : 'Audio recording failed.'
+                  );
         if (ticket === generation) fail(typed);
         throw typed;
+      } finally {
+        if (opening === controller) opening = undefined;
       }
     },
     async stop() {
       if (state !== 'recording' || !recorder || !completion)
         throw new SpeechError('not-recording', 'No recording is running.');
+      const ticket = generation;
+      const pending = completion;
       state = 'stopping';
       stopped = performance.now();
       try {
@@ -139,10 +166,19 @@ export function createRecorder(options: RecorderOptions = {}): SpeechRecorder {
       }
       // Release the microphone now, even if the final data event is delayed.
       cleanup();
-      return completion;
+      try {
+        return await abortable(pending, AbortSignal.timeout(STOP_MS));
+      } catch (error) {
+        if (ticket !== generation) throw error;
+        ++generation;
+        const failure = new SpeechError('capture-failed', 'Audio recording did not finish.');
+        fail(failure);
+        throw failure;
+      }
     },
     cancel() {
       ++generation;
+      opening?.abort();
       if (recorder && recorder.state !== 'inactive') {
         try {
           recorder.stop();

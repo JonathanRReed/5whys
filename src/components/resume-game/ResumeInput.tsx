@@ -1,4 +1,5 @@
 import type * as React from 'react';
+import { MAX_RESUME_PDF_PAGES, MAX_RESUME_TEXT } from '../../lib/resume-doc/limits';
 import { MAX_RESUME_FILE_MB } from '../../lib/resume-game';
 import ConfirmButton from '../shared/ConfirmButton';
 import { Button } from '../ui/button';
@@ -9,9 +10,9 @@ import { Textarea } from '../ui/textarea';
 
 type Props = {
   resumeText: string;
-  isScanning: boolean;
   scanComplete: boolean;
-  isLoadingFile?: boolean;
+  importingFile: string | null;
+  onCancelImport: () => void;
   status: string | null;
   fileError?: string | null;
   storageNotice: string | null;
@@ -79,9 +80,9 @@ function SampleButton({
 
 export default function ResumeInput({
   resumeText,
-  isScanning,
   scanComplete,
-  isLoadingFile,
+  importingFile,
+  onCancelImport,
   status,
   fileError,
   storageNotice,
@@ -110,10 +111,10 @@ export default function ResumeInput({
       <CardHeader className="space-y-4">
         <CardTitle className="text-2xl">Upload or paste resume</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Paste your resume or upload a PDF, Word file, or text file. Check the text below before
-          you analyze it. A scanned PDF is a picture of text, so there is nothing to read; export it
-          from the program you wrote it in. Files up to {MAX_RESUME_FILE_MB} MB. Everything stays in
-          your browser.
+          Upload a PDF, Word file, or text file up to {MAX_RESUME_FILE_MB} MB. PDFs can have up to{' '}
+          {MAX_RESUME_PDF_PAGES} pages. Files can contain up to{' '}
+          {MAX_RESUME_TEXT.toLocaleString('en-US')} characters of readable text. For a scanned PDF,
+          paste the text instead.
         </p>
         {onStartBlank && (
           <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4">
@@ -185,7 +186,32 @@ export default function ResumeInput({
             )}
           </div>
         </div>
+        {importingFile && (
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="min-w-0 wrap-anywhere text-xs text-muted-foreground" role="status">
+              Reading {importingFile}
+            </p>
+            <Button type="button" variant="ghost" onClick={onCancelImport}>
+              Cancel import
+            </Button>
+          </div>
+        )}
+        {fileError && (
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm text-love" role="alert">
+              {fileError}
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => document.getElementById('resume-paste-text')?.focus()}
+            >
+              Paste resume text
+            </Button>
+          </div>
+        )}
         <Textarea
+          id="resume-paste-text"
           aria-label="Paste resume text"
           value={resumeText}
           onChange={(event) => onTextChange(event.target.value)}
@@ -198,24 +224,19 @@ export default function ResumeInput({
             data-guide="resume-analyze"
             onClick={onScan}
             className="h-12 rounded-lg bg-foam px-6 text-sm font-semibold text-background transition-colors hover:bg-foam/90 focus-visible:ring-2 focus-visible:ring-foam focus-visible:ring-offset-2"
-            // Busy, not disabled, while it runs: a disabled button drops the
-            // keyboard focus to the top of the page.
-            disabled={!resumeText.trim() || isLoadingFile}
-            aria-disabled={isScanning || undefined}
+            disabled={!resumeText.trim() || Boolean(importingFile)}
             aria-describedby="resume-analyze-state"
           >
-            {isScanning ? 'Analyzing...' : 'Analyze resume'}
+            Analyze resume
           </Button>
           <p id="resume-analyze-state" className="text-sm text-muted-foreground md:ml-4">
-            {isScanning
-              ? 'Analyzing...'
-              : scanComplete
-                ? 'Analysis complete'
-                : resumeText.trim()
-                  ? 'Ready when you are'
-                  : onStartBlank
-                    ? 'Paste a resume, upload one, build one, or try a sample to analyze it.'
-                    : 'Paste a resume, upload one, or try the sample to analyze it.'}
+            {scanComplete
+              ? 'Analysis complete'
+              : resumeText.trim()
+                ? 'Ready when you are'
+                : onStartBlank
+                  ? 'Paste a resume, upload one, build one, or try a sample to analyze it.'
+                  : 'Paste a resume, upload one, or try the sample to analyze it.'}
             {needsRescan && scanComplete && (
               <span className="ml-2 text-xs text-gold">
                 Resume changed. Tap &quot;Analyze resume&quot; to update scores.
@@ -223,17 +244,6 @@ export default function ResumeInput({
             )}
           </p>
         </div>
-        {isLoadingFile && (
-          <div className="flex items-center gap-2">
-            <div className="h-2 w-2 rounded-full bg-foam animate-pulse" />
-            <p className="text-xs text-muted-foreground">Reading file...</p>
-          </div>
-        )}
-        {fileError && (
-          <p className="text-sm text-love" role="alert">
-            {fileError}
-          </p>
-        )}
         {undoSample && (
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border/40 p-3">
             <p className="text-sm text-muted-foreground">
