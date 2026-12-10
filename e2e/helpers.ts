@@ -24,13 +24,13 @@ export const readStorage = (page: Page, key: string) =>
   page.evaluate((k) => window.localStorage.getItem(k), key);
 
 /**
- * Wait until every React island on the page has hydrated. Astro drops the
+ * Wait until every eagerly loaded React island on the page has hydrated. Astro drops the
  * `ssr` attribute from <astro-island> once the component is interactive;
  * typing into a controlled input before that point is silently discarded.
  */
 export async function waitForHydration(page: Page) {
   await page.waitForFunction(() => {
-    const islands = Array.from(document.querySelectorAll('astro-island'));
+    const islands = Array.from(document.querySelectorAll('astro-island:not([client=visible])'));
     return islands.length > 0 && islands.every((island) => !island.hasAttribute('ssr'));
   });
 }

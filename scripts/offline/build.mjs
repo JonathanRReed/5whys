@@ -5,34 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { Resvg } from '@resvg/resvg-js';
 import ts from 'typescript';
-import { SHELL_CACHE_PREFIX } from './routing.mjs';
-
-/** Read Night's background once, rather than maintaining another palette. */
-export async function nightColor() {
-  const css = await readFile(new URL('../../src/styles/globals.css', import.meta.url), 'utf8');
-  const root = css.match(/:root\s*\{([^}]+)\}/)?.[1];
-  const triplet = root?.match(/--background:\s*([\d.]+)\s+([\d.]+)%\s+([\d.]+)%/);
-  if (!triplet) throw new Error('Night background token is missing.');
-  const hue = Number(triplet[1]) / 30;
-  const saturation = Number(triplet[2]) / 100;
-  const lightness = Number(triplet[3]) / 100;
-  const amplitude = saturation * Math.min(lightness, 1 - lightness);
-  const channel = (n) => {
-    const k = (n + hue) % 12;
-    return Math.round(255 * (lightness - amplitude * Math.max(-1, Math.min(k - 3, 9 - k, 1))))
-      .toString(16)
-      .padStart(2, '0');
-  };
-  return `#${channel(0)}${channel(8)}${channel(4)}`;
-}
+import { themeColors } from '../theme-colors.mjs';
+import { OFFLINE_NOT_FOUND_URL, SHELL_CACHE_PREFIX } from './routing.mjs';
 
 /** Canonical shell URL. Asset selection is driven by references, not directories. */
 export function precachePath(path) {
   if (path === 'models' || path.startsWith('models/')) return null;
-  // The host answers /404.html with a redirect to /404, and a redirect makes
-  // the whole install fail. The not-found page is not part of the offline
-  // shell: a path that is not cached has nothing to show offline anyway.
-  if (path === '404.html') return null;
+  // Request an unknown path so the host serves 404.html with status 404.
+  if (path === '404.html') return OFFLINE_NOT_FOUND_URL;
   return `/${path.replace(/(^|\/)index\.html$/, '$1')}`;
 }
 
@@ -192,24 +172,17 @@ export function offlineShell() {
     hooks: {
       'astro:build:done': async ({ dir, logger }) => {
         const directory = fileURLToPath(dir);
-        const color = await nightColor();
-        await installAssets(directory, color);
+        const css = await readFile(
+          new URL('../../src/styles/globals.css', import.meta.url),
+          'utf8'
+        );
+        await installAssets(directory, themeColors(css).night);
         const routing = (
           await readFile(new URL('./routing.mjs', import.meta.url), 'utf8')
         ).replaceAll('export ', '');
         const worker = await readFile(new URL('./worker.js', import.meta.url), 'utf8');
         const source = `${routing}\n${worker}`;
         const files = await builtFiles(directory);
-        // Seo already emits this tag. Bind it to the install palette before hashing HTML.
-        for (const file of files) {
-          if (!file.path.endsWith('.html')) continue;
-          file.bytes = Buffer.from(
-            file.bytes
-              .toString('utf8')
-              .replace(/(<meta name="theme-color" content=")[^"]*"/g, `$1${color}"`)
-          );
-          await writeFile(resolve(directory, file.path), file.bytes);
-        }
         const report = buildPrecache(files, source);
         await writeFile(
           resolve(directory, 'sw.js'),

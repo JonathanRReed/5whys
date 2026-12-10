@@ -110,10 +110,12 @@ export default function HomeSpecimen() {
   // The visitor's own posting, once they choose to paste one.
   const [own, setOwn] = React.useState<string | null>(null);
   const ownId = React.useId();
-  // The button is server-rendered before this island loads. Until it is live
-  // it says so, instead of swallowing a tap.
-  const [live, setLive] = React.useState(false);
-  React.useEffect(() => setLive(true), []);
+  const root = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    root.current?.dispatchEvent(new Event('home-specimen:ready', { bubbles: true }));
+  }, []);
+  const pendingDecode = React.useRef(false);
+  const [decoding, setDecoding] = React.useState(false);
   // The button that was pressed is replaced by another: hand focus to it, so
   // a keyboard or screen-reader user is not dropped at the top of the page.
   const afterRef = React.useRef<HTMLAnchorElement>(null);
@@ -134,21 +136,29 @@ export default function HomeSpecimen() {
     latestSource.current = shownSource;
   }, [shownSource]);
   const sort = () => {
-    if (!source.trim()) return;
+    if (!source.trim() || pendingDecode.current) return;
+    pendingDecode.current = true;
+    setDecoding(true);
     const pressedFor = shownSource;
-    void runFeature(async () => {
-      const loaded = await loadEngine();
-      if (latestSource.current !== pressedFor) return;
-      const parsed = loaded.parsePosting(source);
-      withViewTransition(() => {
-        // The browser may run this later still, after another sample was chosen.
+    void runFeature(
+      async () => {
+        const loaded = await loadEngine();
         if (latestSource.current !== pressedFor) return;
-        moveFocus.current = 'after';
-        setParser(loaded);
-        setText(parsed.text);
-        setRequirements(parsed.requirements);
-      });
-    });
+        const parsed = loaded.parsePosting(source);
+        withViewTransition(() => {
+          // The browser may run this later still, after another sample was chosen.
+          if (latestSource.current !== pressedFor) return;
+          moveFocus.current = 'after';
+          setParser(loaded);
+          setText(parsed.text);
+          setRequirements(parsed.requirements);
+        });
+      },
+      () => {
+        pendingDecode.current = false;
+        setDecoding(false);
+      }
+    );
   };
 
   const reset = () => {
@@ -238,7 +248,10 @@ export default function HomeSpecimen() {
   }));
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
+    <div
+      ref={root}
+      className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start"
+    >
       <div className="space-y-5 lg:sticky lg:top-28">
         <h2 className="text-3xl text-foreground sm:text-[2.4rem] sm:leading-[1.08]">
           See what a job posting is actually asking for.
@@ -256,6 +269,7 @@ export default function HomeSpecimen() {
                 <label key={entry.id} className="relative">
                   <input
                     type="radio"
+                    data-specimen-action=""
                     name="home-sample"
                     checked={sampleId === entry.id}
                     onChange={() => chooseSample(entry.id)}
@@ -293,18 +307,20 @@ export default function HomeSpecimen() {
               ref={beforeRef}
               type="button"
               onClick={sort}
+              data-specimen-action=""
               onPointerEnter={warmEngine}
               onPointerDown={warmEngine}
               onFocus={warmEngine}
-              disabled={!live || !source.trim()}
+              disabled={decoding || !source.trim()}
               className="inline-flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
             >
-              {live ? 'Decode this posting' : 'Getting ready'}
+              {decoding ? 'Decoding...' : 'Decode this posting'}
             </button>
           )}
-          {!requirements && live && (
+          {!requirements && (
             <button
               type="button"
+              data-specimen-action=""
               onClick={() => setOwn((current) => (current === null ? '' : null))}
               className="inline-flex min-h-11 items-center rounded-lg border border-border/60 px-4 text-sm transition-colors hover:bg-overlay/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -315,7 +331,9 @@ export default function HomeSpecimen() {
         <p className="sr-only" role="status">
           {requirements
             ? `Decoded: ${counts.map(({ section, count }) => `${count} ${LABEL[section].toLowerCase()}`).join(', ')}${asks.length ? `, and ${asks.length} ${asks.length === 1 ? 'phrase' : 'phrases'} worth asking about` : ''}.`
-            : ''}
+            : decoding
+              ? 'Decoding the posting.'
+              : ''}
         </p>
         <ul
           className={cn(

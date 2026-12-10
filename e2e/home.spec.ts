@@ -1,21 +1,30 @@
 import { expect, test } from '@playwright/test';
 
 test('the homepage decodes a sample posting on the device with one press', async ({ page }) => {
-  await page.goto('/');
+  let releaseIsland!: () => void;
+  const islandHeld = new Promise<void>((resolve) => {
+    releaseIsland = resolve;
+  });
+  await page.route('**/_astro/HomeSpecimen.*.js', async (route) => {
+    await islandHeld;
+    await route.continue();
+  });
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
+  try {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const specimen = page.getByTestId('home-specimen');
+    await expect(specimen.locator('mark')).toHaveCount(0);
+    expect(requests.some((url) => url.includes('/HomeSpecimen.'))).toBe(false);
+
+    const decode = page.getByRole('button', { name: 'Decode this posting' });
+    await decode.click({ timeout: 4000 });
+    await expect(specimen.locator('mark')).toHaveCount(0);
+  } finally {
+    releaseIsland();
+  }
   const specimen = page.getByTestId('home-specimen');
-  await specimen.scrollIntoViewIfNeeded();
-  await expect(specimen.locator('mark')).toHaveCount(0);
-  // The demo hydrates when it scrolls into view, so a press can land a moment
-  // before it is live. Press until it takes, as a visitor would.
-  await expect(async () => {
-    // Once a press has taken, the button is renamed; do not press again.
-    if ((await specimen.locator('mark').count()) === 0) {
-      await page.getByRole('button', { name: 'Decode this posting' }).click({ timeout: 1000 });
-    }
-    await expect(specimen.locator('mark').first()).toBeVisible({ timeout: 2000 });
-  }).toPass();
+  await expect(specimen.locator('mark').first()).toBeVisible();
   // It also names what the posting leaves unsaid, with a question to ask.
   await expect(page.getByTestId('home-asks').getByRole('listitem')).not.toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Do this with a real posting' })).toHaveAttribute(
@@ -71,4 +80,47 @@ test('the sample posting box can be scrolled from the keyboard', async ({ page }
   const top = await specimen.evaluate((el) => el.scrollTop);
   await page.keyboard.press('PageDown');
   await expect.poll(() => specimen.evaluate((el) => el.scrollTop)).toBeGreaterThan(top);
+});
+
+test('Home text and links are readable before the client modules arrive', async ({ page }) => {
+  await page.route('**/_astro/*.js', (route) => route.abort());
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const content = [
+    page.getByRole('heading', { level: 1 }),
+    page.getByRole('link', { name: 'Find where to start' }),
+    page.getByRole('link', { name: 'See the six tools' }),
+    page.getByRole('heading', { name: /six tools, one place/i }),
+  ];
+  for (const part of content) {
+    await expect(part).toBeVisible();
+    expect(
+      await part.evaluate((element) => {
+        for (let node: Element | null = element; node; node = node.parentElement) {
+          if (getComputedStyle(node).opacity !== '1') return false;
+        }
+        return true;
+      })
+    ).toBe(true);
+  }
+});
+
+test('the Home diagram fits its labels in OpenDyslexic on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('career-tools-font', 'dyslexic'));
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready.then(() => {}));
+  const diagram = page.getByRole('img', { name: /a diagram of a career decision/i });
+  expect(
+    await diagram.evaluate((node) => {
+      const svg = node as SVGSVGElement;
+      return [...svg.querySelectorAll('text')].every((label) => {
+        const { x, width } = label.getBBox();
+        return (
+          getComputedStyle(label).fontFamily.includes('OpenDyslexic') &&
+          x + width <= svg.viewBox.baseVal.width
+        );
+      });
+    })
+  ).toBe(true);
 });

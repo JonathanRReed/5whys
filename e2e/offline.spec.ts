@@ -79,6 +79,10 @@ test('the installed shell opens tools and saved work offline, including query ro
     await expect(page.locator('main')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   }
+  const missing = await page.goto('/no-such-tool/?from=offline');
+  expect(missing?.fromServiceWorker()).toBe(true);
+  expect(missing?.status()).toBe(404);
+  await expect(page.getByRole('heading', { name: /page not found/i })).toBeVisible();
   const origin = new URL(page.url()).origin;
   expect(requests.every((url) => new URL(url).origin === origin)).toBe(true);
   expect(requests.filter((url) => new URL(url).pathname.startsWith('/models/'))).toEqual([]);
@@ -90,6 +94,7 @@ test('the installed shell opens tools and saved work offline, including query ro
 });
 
 test('the manifest and generated icons describe a standalone install', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
   const manifest = await (await page.request.get('/site.webmanifest')).json();
   expect(manifest).toMatchObject({
@@ -117,6 +122,17 @@ test('the manifest and generated icons describe a standalone install', async ({ 
     'content',
     'yes'
   );
+});
+
+test('the browser chrome uses the saved theme and follows a theme change', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('career-tools-theme', 'dawn'));
+  await page.goto('/');
+  const chrome = page.locator('meta[name="theme-color"]');
+  await expect(chrome).toHaveAttribute('content', '#f6f5ee');
+  await waitForHydration(page);
+  await page.getByRole('button', { name: 'Display settings' }).click();
+  await page.getByLabel('Night').check();
+  await expect(chrome).toHaveAttribute('content', '#101312');
 });
 
 test('an update reuses unchanged assets, waits for approval, and keeps the saved draft', async ({
