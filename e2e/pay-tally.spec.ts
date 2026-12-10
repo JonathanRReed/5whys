@@ -65,7 +65,11 @@ test('the guide keeps the bottom edge while it is open', async ({ page }) => {
   await summerJob(page);
   await page.getByLabel('Base pay').evaluate((field) => field.scrollIntoView({ block: 'center' }));
   await expect(page.getByTestId('pay-bar')).toBeVisible();
-  await page.getByRole('radio', { name: 'Guide me' }).check();
+  // A radio today; a button once the guide becomes a margin note (look/shell).
+  await page
+    .getByRole('radio', { name: 'Guide me' })
+    .or(page.getByRole('button', { name: 'Guide me' }))
+    .click();
   await page.getByLabel('Base pay').evaluate((field) => field.scrollIntoView({ block: 'center' }));
   await expect(page.getByTestId('pay-bar')).toBeHidden();
 });
