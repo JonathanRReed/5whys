@@ -148,23 +148,71 @@ test('Home text and links are readable before the client modules arrive', async 
   }
 });
 
-test('the Home diagram fits its labels in OpenDyslexic on a phone', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(() => localStorage.setItem('career-tools-font', 'dyslexic'));
+test('the student example fits a phone and works by keyboard without JavaScript', async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    javaScriptEnabled: false,
+    viewport: { width: 360, height: 800 },
+  });
+  try {
+    await page.goto('/');
+    await page.evaluate(() => {
+      document.documentElement.dataset.font = 'dyslexic';
+    });
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.getByRole('img', { name: /a diagram of a career decision/i })).toBeVisible();
+    const lesson = page.getByRole('group', { name: /use this experience/ });
+    await lesson.getByRole('radio', { name: 'Direction' }).focus();
+    for (const [name, href] of [
+      ['Explore an experience', '/career/?start=experience&guide=1&path=direction'],
+      ['Build my first resume', '/resume-game/?start=blank&guide=1&path=starting'],
+      ['Prepare my own story', '/interview-glow-up/workspace/?tab=stories&new=1'],
+    ]) {
+      await expect(lesson.getByRole('link')).toHaveAccessibleName(name);
+      await expect(lesson.getByRole('link')).toHaveAttribute('href', href);
+      expect(await lesson.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await page.keyboard.press('ArrowRight');
+    }
+  } finally {
+    await page.close();
+  }
+});
+
+test('the example opens an experience for a new visitor and respects a saved topic', async ({
+  page,
+}) => {
   await page.goto('/');
-  await page.evaluate(() => document.fonts.ready.then(() => {}));
-  const diagram = page.getByRole('img', { name: /a diagram of a career decision/i });
-  expect(
-    await diagram.evaluate((node) => {
-      const svg = node as SVGSVGElement;
-      return [...svg.querySelectorAll('text')].every((label) => {
-        const { x, width } = label.getBBox();
-        return (
-          getComputedStyle(label).fontFamily.includes('OpenDyslexic') &&
-          x + width <= svg.viewBox.baseVal.width
-        );
-      });
-    })
-  ).toBe(true);
+  await page.getByRole('link', { name: 'Explore an experience' }).click();
+  await expect(page.getByLabel('The experience', { exact: true })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Name an experience' })).toHaveCount(1);
+  const key = 'career-why-session-v2';
+  expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBeNull();
+  const saved = JSON.stringify({ track: 'career', topic: 'Teaching' });
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [key, saved]);
+  await page.reload();
+  await expect(page.getByLabel('Target role / path')).toHaveValue('Teaching');
+  expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(saved);
+});
+
+test('a student can write an interview story without a posting', async ({ page }) => {
+  await page.goto('/');
+  await page.getByText('Interview', { exact: true }).click();
+  await page.getByRole('link', { name: 'Prepare my own story' }).click();
+  await expect(page.locator('#story-play')).toBeVisible();
+});
+
+test('posting counts take keyboard focus to the matching source line', async ({ page }) => {
+  await page.goto('/');
+  const demo = page.getByRole('region', { name: 'Try it' });
+  await demo.getByRole('button', { name: 'Decode this posting' }).click();
+  for (const label of ['Preferred', 'Required', 'What you would do']) {
+    const jump = demo.getByRole('button', { name: new RegExp(label) });
+    const matches = demo.locator('mark').filter({ hasText: new RegExp(`^${label}:`) });
+    await expect(jump).toBeEnabled();
+    await expect(jump).toContainText(String(await matches.count()));
+    await jump.press('Enter');
+    await expect(matches.first()).toBeFocused();
+    await expect(matches.first()).toBeInViewport();
+  }
 });

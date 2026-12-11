@@ -927,7 +927,11 @@ export function useStoredSession() {
       if (!stored) {
         // First visit: students and early-career people usually have an
         // interest before they have a target role, so start them there.
-        if (isStudentLike(readProfile())) setLoaded(createEmptySession('interest'));
+        if (new URLSearchParams(window.location.search).get('start') === 'experience') {
+          setLoaded({ ...createEmptySession('interest'), start: 'experience' });
+        } else if (isStudentLike(readProfile())) {
+          setLoaded(createEmptySession('interest'));
+        }
         return;
       }
       if (stored) {

@@ -1,0 +1,66 @@
+---
+const petals = Array.from({ length: 13 }, (_, i) => i * 360 / 13);
+const veins = Array.from({ length: 9 }, (_, i) => 6 + i * 7);
+---
+
+<svg viewBox="0 0 260 440" class="w-full" role="img"
+  aria-label="A diagram of a career decision. One experience takes root and branches into possible kinds of work.">
+  <defs>
+    <g id="leaf" stroke="currentColor" stroke-width="1.2">
+      <path d="M0 0 Q20 -38 88 -12 Q46 25 0 0Z" fill="currentColor" fill-opacity=".16"/>
+      <path d="M0 0 Q42 -11 88 -12" fill="none"/>
+      {veins.map(x => (
+        <path d={`M${x} ${-x * .19} q6 -9 17 ${-15 + x * .09} M${x} ${-x * .19} q7 8 16 ${9 + x * .05}`}
+          fill="none" stroke-width=".7" opacity=".7"/>
+      ))}
+    </g>
+    <g id="flower" stroke="currentColor">
+      {petals.map(angle => (
+        <g transform={`rotate(${angle})`}>
+          <path d="M0 0 C-6 -13 -16 -41 -6 -49 Q0 -53 6 -49 C16 -41 6 -13 0 0Z"
+            fill="currentColor" fill-opacity=".24"/>
+          <path d="M0 -8 Q-4 -28 -2 -45 M1 -10 Q6 -30 3 -40" fill="none" stroke-width=".75"/>
+        </g>
+      ))}
+      <circle r="15" fill="currentColor"/>
+      {Array.from({length: 42}, (_, i) => (
+        <circle transform={`rotate(${137.5*i})`} cx={Math.sqrt(i)*2.1} r="1" class="fill-background" stroke="none"/>
+      ))}
+    </g>
+  </defs>
+  <g class="text-gold" stroke="currentColor" fill="none">
+    <circle cx="133" cy="135" r="112" stroke-dasharray="1 5" opacity=".8"/>
+    <circle cx="133" cy="135" r="101" opacity=".32"/>
+    <circle cx="133" cy="135" r="95" fill="currentColor" fill-opacity=".06" opacity=".65"/>
+  </g>
+  <g class="text-foam" stroke="currentColor" fill="none" stroke-linecap="round">
+    <path d="M125 300 C108 233 173 178 141 95 M135 218 Q159 168 204 168 M127 250 Q115 186 55 150" stroke-width="3"/>
+    <use href="#leaf" transform="translate(125 267) rotate(222) scale(1.28 -1.1)"/>
+    <use href="#leaf" transform="translate(122 283) rotate(-17) scale(1.45 1.35)"/>
+    <use href="#leaf" transform="translate(146 161) rotate(218) scale(.84 -1)"/>
+    <use href="#leaf" transform="translate(145 174) rotate(-46) scale(.78 .8)"/>
+    <use href="#leaf" transform="translate(102 194) rotate(193) scale(.89 -.72)"/>
+    <use href="#leaf" transform="translate(141 210) rotate(6) scale(1 .76)"/>
+  </g>
+  <use href="#flower" x="141" y="87" class="flower text-gold" style="opacity:var(--resume)"/>
+  <use href="#flower" transform="translate(53 144) scale(.62)" class="flower text-love" style="opacity:var(--interview)"/>
+  <use href="#flower" transform="translate(209 166) scale(.48)" class="flower text-foam" style="opacity:var(--direction)"/>
+  <g fill="none" stroke="currentColor" class="text-gold" stroke-linecap="round">
+    <path d="M5 300 H255 M32 305 H91 M159 305 H227" stroke-dasharray="2 4"/>
+    <path d="M125 300 C123 337 153 340 131 380 Q118 401 123 427" stroke-width="2.4"/>
+    <path d="M125 300 Q121 315 92 320 T38 359 M125 301 C144 328 190 295 228 350
+      M130 328 C94 348 106 375 59 395 M137 344 Q169 336 183 365 T220 391
+      M133 376 Q154 386 165 413 M129 385 Q113 381 94 414" stroke-width="1.5"/>
+    <path d="M91 320 Q77 335 76 356 L65 366 M76 345 L89 335 M62 336 L33 338 L24 345
+      M107 351 Q85 361 84 381 M94 369 L104 384 L97 400 M71 389 L67 405
+      M165 313 Q186 319 194 343 L205 346 M199 323 L229 326 L242 335
+      M155 345 Q172 362 165 380 L171 394 M183 365 Q207 361 232 381 M200 383 L208 405
+      M133 378 L150 369 L153 359 M147 387 L149 408" opacity=".8"/>
+  </g>
+</svg>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .flower { transition: opacity .2s ease-out; }
+  }
+</style>

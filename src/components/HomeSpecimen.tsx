@@ -247,16 +247,26 @@ export default function HomeSpecimen() {
     .filter((r) => SHOWN.includes(r.section) && isSourceSpan(r.span, text))
     .sort((a, b) => (a.span?.start ?? 0) - (b.span?.start ?? 0));
   const pieces: React.ReactNode[] = [];
+  const counts = SHOWN.map((section) => ({ section, count: 0 }));
+  const showSection = (section: PostingSection) => {
+    const line = root.current?.querySelector<HTMLElement>(`mark[data-section="${section}"]`);
+    line?.focus({ preventScroll: true });
+    line?.scrollIntoView({ block: 'center' });
+  };
   let cursor = 0;
   for (const requirement of marks) {
     const span = requirement.span;
     if (!span || span.start < cursor) continue;
     if (span.start > cursor) pieces.push(...slice(cursor, span.start));
+    const category = counts.find((item) => item.section === requirement.section);
+    if (category) category.count++;
     pieces.push(
       <mark
+        data-section={requirement.section}
+        tabIndex={-1}
         key={requirement.id}
         className={cn(
-          'rounded-[3px] px-0.5 text-foreground underline underline-offset-4',
+          'rounded-[3px] px-0.5 text-foreground underline underline-offset-4 focus:outline-2 focus:outline-offset-2 focus:outline-ring',
           MARK[requirement.section],
           LINE[requirement.section]
         )}
@@ -271,11 +281,6 @@ export default function HomeSpecimen() {
   // One question per phrase, in the order the posting uses them.
   const asks = [...new Map(vague.map((hit) => [hit.id, hit])).values()].slice(0, 4);
 
-  const counts = SHOWN.map((section) => ({
-    section,
-    count: marks.filter((r) => r.section === section).length,
-  }));
-
   return (
     <div
       ref={root}
@@ -283,12 +288,12 @@ export default function HomeSpecimen() {
     >
       <div className="space-y-5 lg:sticky lg:top-28">
         <h2 className="text-3xl text-foreground sm:text-[2.4rem] sm:leading-[1.08]">
-          See what a job posting is actually asking for.
+          What does the job require?
         </h2>
         <p className="max-w-[46ch] text-pretty text-base leading-relaxed text-muted-foreground">
           {own === null
-            ? "Here's a sample posting. Click the button and the same parser from the Application Desk will sort what it asks for and flag the vague phrases worth asking about, right here on your device."
-            : 'Paste a job posting you are looking at. It sorts right on your device and never gets sent anywhere.'}
+            ? 'Compare what you need with what the employer would prefer. Look for vague phrases you can ask about in an interview.'
+            : 'Your posting stays on this device.'}
         </p>
         {own === null && !requirements && (
           <fieldset className="min-w-0 border-0 p-0">
@@ -399,26 +404,38 @@ export default function HomeSpecimen() {
               ? 'Decoding the posting.'
               : ''}
         </p>
-        <ul
-          className={cn(
-            'space-y-1.5 text-sm transition-opacity duration-300 motion-reduce:transition-none',
-            requirements ? 'opacity-100' : 'opacity-0'
-          )}
-        >
-          {requirements &&
-            counts.map(({ section, count }) => (
-              <li key={section} className="flex items-center gap-2 text-muted-foreground">
-                <span
-                  className={cn('forced-fill h-2 w-2 rounded-full', DOT[section])}
-                  aria-hidden="true"
-                />
-                <span className="font-mono tabular-nums text-foreground">{count}</span>
-                <span className={cn('underline underline-offset-4', LINE[section])}>
-                  {LABEL[section].toLowerCase()}
-                </span>
+        {requirements && (
+          <ul className="divide-y divide-border border-y border-border text-sm">
+            {counts.map(({ section, count }) => (
+              <li key={section}>
+                <button
+                  type="button"
+                  disabled={!count}
+                  data-press="off"
+                  onClick={() => showSection(section)}
+                  className="flex min-h-11 w-full items-center gap-3 rounded-sm px-2 text-left enabled:hover:bg-overlay/40 enabled:active:bg-overlay focus-visible:ring-2 focus-visible:ring-ring disabled:text-muted-foreground"
+                >
+                  <span
+                    className={cn('forced-fill size-2 shrink-0 rounded-full', DOT[section])}
+                    aria-hidden="true"
+                  />
+                  <span className="font-mono tabular-nums">{count}</span>
+                  <span className={cn('underline underline-offset-4', LINE[section])}>
+                    {LABEL[section]}
+                  </span>
+                  {count > 0 && (
+                    <>
+                      <span className="sr-only">Jump to first match</span>
+                      <span aria-hidden="true" className="ml-auto text-lg text-muted-foreground">
+                        ↗
+                      </span>
+                    </>
+                  )}
+                </button>
               </li>
             ))}
-        </ul>
+          </ul>
+        )}
         {asks.length > 0 && (
           <div className="space-y-2 border-t border-border pt-4" data-testid="home-asks">
             <p className="text-sm font-medium text-foreground">
@@ -443,7 +460,7 @@ export default function HomeSpecimen() {
       {own !== null && !requirements ? (
         <div className="space-y-2">
           <label htmlFor={ownId} className="block text-sm text-muted-foreground">
-            Your posting
+            Your posting · {postingLimit} characters max
           </label>
           {own.length >= MAX_POSTING * 0.8 && (
             <p className="text-xs text-muted-foreground">

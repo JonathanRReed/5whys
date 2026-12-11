@@ -374,17 +374,6 @@
   mask-image: radial-gradient(ellipse 78% 52% at 50% 0%, #000 0%, transparent 72%);
 }
 
-@utility bg-strata {
-  /* Soil-strata wash behind the descent plate: surface green fading to brass ore */
-  background-image: linear-gradient(
-    to bottom,
-    hsl(var(--foam) / 0.06) 0%,
-    hsl(var(--background) / 0) 26%,
-    hsl(var(--background) / 0) 64%,
-    hsl(var(--gold) / 0.07) 100%
-  );
-}
-
 @utility rule-brass {
   /* Brass rule: the field-guide divider, fading to the right */
   height: 2px;
@@ -825,101 +814,6 @@ main .shell .max-w-6xl {
 }
 
 /* ============================================================================
-   Field guide: orchestrated hero load (taproot draws, rules expand, root glows)
-   ============================================================================ */
-@keyframes fg-rise {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes fg-rule {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-@keyframes fg-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes fg-glow {
-  0%,
-  100% {
-    opacity: 0.5;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.fg-rise {
-  opacity: 0;
-  animation: fg-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.fg-rule-in {
-  transform-origin: left center;
-  animation: fg-rule 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-/* The wider reading font wraps the fixed SVG labels at word boundaries. */
-.home-diagram .diagram-wrap,
-:root[data-font="dyslexic"] .home-diagram .diagram-line {
-  display: none;
-}
-:root[data-font="dyslexic"] .home-diagram .diagram-wrap {
-  display: inline;
-}
-
-/* Taproot path uses pathLength="1" so the draw is resolution-independent */
-.fg-root-path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: fg-draw 1.7s cubic-bezier(0.5, 0, 0.2, 1) forwards;
-  animation-delay: 0.4s;
-}
-
-.fg-root-tip {
-  opacity: 0;
-  transform-origin: center;
-  animation:
-    fg-rise 0.6s ease forwards,
-    fg-glow 3.4s ease-in-out 2.4s 3;
-  animation-delay: 1.9s, 2.4s;
-}
-
-.fg-label {
-  opacity: 0;
-  animation: fg-rise 0.6s ease forwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fg-rise,
-  .fg-rule-in,
-  .fg-root-tip,
-  .fg-label {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
-  .fg-root-path {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-}
-
-/* ============================================================================
    Press and transition
    One give for every button, on the control itself, with the transition on the
    resting state so release eases back as well. Exact properties only. A large
@@ -988,8 +882,7 @@ main .shell .max-w-6xl {
 
   /* Slanted letters are harder to tell apart, and the italic is a second file
      that would reflow the headline when it arrived. Colour keeps the emphasis. */
-  & .display-italic,
-  & .home-diagram text {
+  & .display-italic {
     font-style: normal;
   }
 }

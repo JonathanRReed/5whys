@@ -21,9 +21,9 @@ export const careerGuide: Guide = {
   steps: [
     {
       id: 'topic',
-      title: 'Type the role or subject you are weighing',
-      body: 'Pick "Career Path" or "Interest Path" first. A word or two is enough.',
-      why: 'Every question quotes what you typed.',
+      title: 'Name an experience, interest or job',
+      body: 'A few words are enough. Try "helping a friend study" if you chose an experience.',
+      why: 'Your choice shapes the questions that follow.',
       target: '[data-guide="why-track"]',
       done: { kind: 'filled', selector: '#career-topic', minLength: 2 },
     },

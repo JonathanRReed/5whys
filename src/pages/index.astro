@@ -1,4 +1,5 @@
 ---
+import CareerBloom from '../components/CareerBloom.astro';
 import HomeReturn from '../components/HomeReturn';
 import HomeSpecimen from '../components/HomeSpecimen';
 import Base from '../layouts/Base.astro';
@@ -6,7 +7,35 @@ import { hasWages } from '../config/pay';
 import { siteConfig } from '../config/site';
 import { PLATES, type PlateId, plateById, plateTag } from '../lib/plates';
 
-const privacyChips = ['No account', 'Local only', 'Open source', 'Free'];
+const experienceHref = '/career/?start=experience&guide=1&path=direction';
+const resumeHref = '/resume-game/?start=blank&guide=1&path=starting';
+
+const lessons = [
+  {
+    label: 'Direction',
+    prompt: 'Which part did you enjoy?',
+    answer: 'I liked finding a way to explain fractions that finally made sense to her. I want to try tutoring after school.',
+    action: 'Explore an experience',
+    href: experienceHref,
+    accent: 'foam',
+  },
+  {
+    label: 'Resume',
+    prompt: 'What did you actually do?',
+    answer: 'Drew fraction diagrams and wrote practice problems to help a classmate compare fractions.',
+    action: 'Build my first resume',
+    href: resumeHref,
+    accent: 'gold',
+  },
+  {
+    label: 'Interview',
+    prompt: 'When did you change your approach?',
+    answer: 'My friend was stuck on fractions. I drew two pizzas instead of repeating the rule. She used the drawings to solve the next problem herself.',
+    action: 'Prepare my own story',
+    href: '/interview-glow-up/workspace/?tab=stories&new=1',
+    accent: 'love',
+  },
+];
 
 // Examples show how to use each tool without promising a score or outcome.
 const about: Record<PlateId, { desc: string; caption: string }> = {
@@ -44,10 +73,16 @@ const plates = PLATES.map((plate) => ({ ...plate, ...about[plate.id], tag: plate
 // so a first visit starts with a hand on the shoulder.
 const situations: { say: string; get: string; plate: PlateId; href: string }[] = [
   {
+    say: 'I don\'t know what I want to do next.',
+    get: 'Start with something you did. Find what you liked about it and choose a way to test it.',
+    plate: 'five-whys',
+    href: experienceHref,
+  },
+  {
     say: 'I\'ve never had a job and need a first resume.',
     get: 'Answer a few short questions to build one. Babysitting, sports, and school projects all count.',
     plate: 'resume-game',
-    href: '/resume-game/?start=blank&guide=1&path=starting',
+    href: resumeHref,
   },
   {
     say: 'I found a job I want to apply for.',
@@ -79,28 +114,22 @@ const situations: { say: string; get: string; plate: PlateId; href: string }[] =
     plate: 'pay',
     href: '/pay/?guide=1&path=offer',
   },
-  {
-    say: 'I don\'t know what I want to do next.',
-    get: 'Ask why five times to get underneath your first answer.',
-    plate: 'five-whys',
-    href: '/career/?guide=1&path=direction',
-  },
 ];
 
 const fieldNotes = [
   {
     k: 'Nothing leaves your browser',
-    v: 'Open your browser\'s network tab while you use any tool here. Every request goes to this site and nowhere else, with no trackers, no analytics, and no outside AI servers.',
+    v: 'The tools process your writing on this device, including any AI suggestions.',
     c: 'foam',
   },
   {
     k: 'No accounts or cookies',
-    v: 'You don\'t have to sign up for anything. Your work saves right on this device, and you can export one file from the dashboard if you want to move it to another computer.',
+    v: 'To move your work to another computer, export a backup on the dashboard.',
     c: 'gold',
   },
   {
     k: 'Easy to wipe clean',
-    v: 'The dashboard shows everything stored on your device and lets you delete all of it in one click, which helps if you\'re on a school or library computer.',
+    v: 'On a shared computer, clear your saved work on the dashboard before you leave.',
     c: 'iris',
   },
 ];
@@ -141,341 +170,51 @@ const homeStructuredData = [
   structuredData={homeStructuredData}
 >
   <div class="shell relative space-y-16 pb-16 pt-4 sm:space-y-20 sm:pt-6">
-    <div class="space-y-8">
-    {/* ============================ MASTHEAD ============================ */}
-    <div>
-      <div class="rule-double mb-3"></div>
-      <div
-        class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-muted-foreground"
-      >
-        <span class="eyebrow">5 Whys Career Studio</span>
-        <span class="eyebrow hidden text-gold sm:block"
-          >Practical Career Tools</span
-        >
-        <span class="eyebrow">Vol. 01</span>
-      </div>
-      <div class="rule-brass mt-3"></div>
-    </div>
-
-    {/* ============================ COVER PLATE / HERO ============================ */}
-    <section class="grid gap-10 lg:grid-cols-[1fr_minmax(320px,400px)] lg:items-center">
-      <div class="space-y-6">
-        <div class="flex items-center gap-3">
-          <span class="h-px w-10 bg-gold" aria-hidden="true"></span>
-          <span class="eyebrow" style="color:hsl(var(--gold))">The 5 Whys Method · Plate 00</span>
-        </div>
-
-        <h1
-          class="home-title text-[2.65rem] leading-none tracking-[-0.02em] text-foreground sm:text-6xl lg:text-[4.1rem]"
-        >
-          Figure out what you <span class="display-italic text-foam">want</span>.<br />
-          Then <span class="display-italic text-gold">back it up</span>.
+    <section class="cover">
+      <div class="intro">
+        <h1 class="home-title text-balance text-[clamp(2.8rem,5.5vw,4.9rem)] leading-[1.02] tracking-[-0.035em]">
+          What kind of work <span class="display-italic text-foam">fits you?</span>
         </h1>
-
-        <p
-          class="max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg"
-        >
-          Six free career tools for students and anyone switching fields. Work out what you
-          want, then turn it into a resume, an application, a short intro, and interview
-          answers you can stand behind. Everything you write stays on your device.
+        <p class="mt-5 max-w-md text-pretty leading-relaxed text-muted-foreground sm:text-lg">
+          Start with something you've done, even if you've never had a job. Use it to explore careers, write a resume or practice for an interview.
         </p>
-
-        <div class="flex flex-wrap items-center gap-3">
-          <a
-            href="#start"
-            class="group inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-[translate,background-color] duration-200 hover-lift hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            Find where to start
-            <svg
-              class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="1.8"
-              aria-hidden="true"
-            >
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
-            </svg>
+        <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-semibold">
+          <a href="#start" class="inline-flex min-h-12 items-center gap-3 rounded-lg bg-primary px-5 text-primary-foreground hover-lift hover:bg-primary/90" data-press>
+            Find where to start <span aria-hidden="true">↓</span>
           </a>
-          <a
-            href="#plates"
-            class="inline-flex items-center gap-2 rounded-lg border border-border px-5 py-3 text-sm font-semibold text-foreground transition-colors duration-200 hover:border-gold/50 hover:text-gold"
-          >
-            See the six tools
-          </a>
+          <a href="#plates" class="inline-flex min-h-11 items-center underline decoration-gold underline-offset-4 hover:text-foam">See the six tools</a>
         </div>
-
-        <div
-          class="flex flex-wrap gap-x-5 gap-y-2 pt-1"
-          aria-label="What this costs you"
-        >
-          {
-            privacyChips.map((chip) => (
-              <span class="eyebrow inline-flex items-center gap-2 text-muted-foreground">
-                <span class="h-1 w-1 rounded-full bg-gold" aria-hidden="true" />
-                {chip}
-              </span>
-            ))
-          }
-        </div>
+        <p class="mt-4 text-sm text-muted-foreground">Free. No account or cookies. Your work stays on this device.</p>
       </div>
 
-      {/* The signature plate: a botanical diagram of a career decision */}
-      <figure
-        class="fg-rise relative mx-auto w-full max-w-[400px] overflow-hidden rounded-xl border border-border bg-strata bg-card"
-        style="animation-delay:0.32s"
-      >
-        {/* corner registration ticks */}
-        <span
-          class="pointer-events-none absolute left-2.5 top-2.5 h-3 w-3 border-l border-t border-gold/55"
-          aria-hidden="true"></span>
-        <span
-          class="pointer-events-none absolute right-2.5 top-2.5 h-3 w-3 border-r border-t border-gold/55"
-          aria-hidden="true"></span>
-        <span
-          class="pointer-events-none absolute bottom-12 left-2.5 h-3 w-3 border-b border-l border-gold/55"
-          aria-hidden="true"></span>
-        <span
-          class="pointer-events-none absolute bottom-12 right-2.5 h-3 w-3 border-b border-r border-gold/55"
-          aria-hidden="true"></span>
-
-        <svg
-          viewBox="0 0 480 600"
-          class="home-diagram block w-full"
-          style="color:hsl(var(--foreground))"
-          role="img"
-          aria-label="A diagram of a career decision drawn as a plant. The leaf is the answer you give out loud: I should switch majors. The taproot runs down through three deeper reasons to the root cause at the bottom: help people directly."
-        >
-          {/* deeper / surface guide ruling */}
-          <line
-            x1="34"
-            y1="182"
-            x2="270"
-            y2="182"
-            stroke="hsl(var(--border))"
-            stroke-width="1"
-            stroke-dasharray="2 5"></line>
-          <text
-            x="34"
-            y="174"
-            class="font-mono"
-            font-size="10.5"
-            letter-spacing="2"
-            fill="hsl(var(--muted-foreground))">SURFACE</text
-          >
-
-          {/* plant above ground: stem + leaves (the visible answer) */}
-          <g class="fg-rise" style="animation-delay:0.5s">
-            <path
-              d="M160 182 C160 150 160 120 160 96"
-              fill="none"
-              stroke="hsl(var(--foam))"
-              stroke-width="2.4"
-              stroke-linecap="round"></path>
-            <path
-              d="M160 138 C132 132 116 110 118 86 C142 92 160 110 160 138 Z"
-              fill="hsl(var(--foam)/0.14)"
-              stroke="hsl(var(--foam))"
-              stroke-width="1.8"></path>
-            <path
-              d="M160 120 C188 112 206 90 204 66 C180 74 160 92 160 120 Z"
-              fill="hsl(var(--foam)/0.14)"
-              stroke="hsl(var(--foam))"
-              stroke-width="1.8"></path>
-            <path
-              d="M160 100 C160 84 168 70 182 60"
-              fill="none"
-              stroke="hsl(var(--foam))"
-              stroke-width="1.8"
-              stroke-linecap="round"></path>
-          </g>
-
-          {/* rootlets (static) */}
-          <g
-            stroke="hsl(var(--foam))"
-            fill="none"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            opacity="0.85"
-          >
-            <path d="M159 252 C140 258 126 270 112 290"></path>
-            <path d="M161 330 C182 338 198 352 214 372"></path>
-            <path d="M159 408 C138 416 124 432 110 456"></path>
-            <path d="M161 470 C176 478 188 492 198 512"></path>
-          </g>
-
-          {/* the taproot: the signature draw-on-load line, surface foam to brass root */}
-          <defs>
-            <linearGradient id="taproot" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="hsl(var(--foam))"></stop>
-              <stop offset="100%" stop-color="hsl(var(--gold))"></stop>
-            </linearGradient>
-          </defs>
-          <path
-            class="fg-root-path"
-            pathLength="1"
-            d="M160 182 C150 232 174 300 160 360 C150 420 168 486 160 540"
-            fill="none"
-            stroke="url(#taproot)"
-            stroke-width="2.8"
-            stroke-linecap="round"></path>
-
-          {/* numbered nodes down the descent */}
-          <g class="font-mono" font-size="11" font-weight="500">
-            {/* 01 · the leaf / answer */}
-            <g class="fg-label" style="animation-delay:1.0s">
-              <line
-                x1="172"
-                y1="112"
-                x2="284"
-                y2="100"
-                stroke="hsl(var(--border))"
-                stroke-width="1"
-                stroke-dasharray="2 4"></line>
-              <circle cx="160" cy="120" r="3.5" fill="hsl(var(--foam))"></circle>
-              <text x="290" y="96" fill="hsl(var(--muted-foreground))">01 · the answer</text>
-              <text
-                x="290"
-                y="112"
-                class="font-display"
-                font-size="15"
-                font-style="italic"
-                fill="hsl(var(--foreground))"
-              >
-                <tspan class="diagram-line">“I should switch majors.”</tspan>
-                <tspan class="diagram-wrap">“I should</tspan>
-                <tspan class="diagram-wrap" x="290" dy="1.35em">switch majors.”</tspan>
-              </text>
-            </g>
-            {/* 02 */}
-            <g class="fg-label" style="animation-delay:1.25s">
-              <line
-                x1="160"
-                y1="252"
-                x2="284"
-                y2="252"
-                stroke="hsl(var(--border))"
-                stroke-width="1"
-                stroke-dasharray="2 4"></line>
-              <circle
-                cx="160"
-                cy="252"
-                r="3.5"
-                fill="hsl(var(--background))"
-                stroke="hsl(var(--foam))"
-                stroke-width="1.6"></circle>
-              <text x="290" y="249" fill="hsl(var(--muted-foreground))">02</text>
-              <text
-                x="290"
-                y="263"
-                class="font-display"
-                font-size="14"
-                fill="hsl(var(--foreground))"
-              >
-                <tspan class="diagram-line">the classes feel pointless</tspan>
-                <tspan class="diagram-wrap">the classes feel</tspan>
-                <tspan class="diagram-wrap" x="290" dy="1.35em">pointless</tspan>
-              </text>
-            </g>
-            {/* 03 */}
-            <g class="fg-label" style="animation-delay:1.45s">
-              <line
-                x1="160"
-                y1="330"
-                x2="284"
-                y2="330"
-                stroke="hsl(var(--border))"
-                stroke-width="1"
-                stroke-dasharray="2 4"></line>
-              <circle
-                cx="160"
-                cy="330"
-                r="3.5"
-                fill="hsl(var(--background))"
-                stroke="hsl(var(--foam))"
-                stroke-width="1.6"></circle>
-              <text x="290" y="327" fill="hsl(var(--muted-foreground))">03</text>
-              <text
-                x="290"
-                y="341"
-                class="font-display"
-                font-size="14"
-                fill="hsl(var(--foreground))"
-              >
-                <tspan class="diagram-line">I never see who it helps</tspan>
-                <tspan class="diagram-wrap">I never see</tspan>
-                <tspan class="diagram-wrap" x="290" dy="1.35em">who it helps</tspan>
-              </text>
-            </g>
-            {/* 04 */}
-            <g class="fg-label" style="animation-delay:1.65s">
-              <line
-                x1="160"
-                y1="408"
-                x2="284"
-                y2="408"
-                stroke="hsl(var(--border))"
-                stroke-width="1"
-                stroke-dasharray="2 4"></line>
-              <circle
-                cx="160"
-                cy="408"
-                r="3.5"
-                fill="hsl(var(--background))"
-                stroke="hsl(var(--gold))"
-                stroke-width="1.6"></circle>
-              <text x="290" y="405" fill="hsl(var(--muted-foreground))">04</text>
-              <text
-                x="290"
-                y="419"
-                class="font-display"
-                font-size="14"
-                fill="hsl(var(--foreground))"
-              >
-                <tspan class="diagram-line">I like explaining things</tspan>
-                <tspan class="diagram-wrap">I like</tspan>
-                <tspan class="diagram-wrap" x="290" dy="1.35em">explaining things</tspan>
-              </text>
-            </g>
-            {/* 05 · the root cause */}
-            <g class="fg-root-tip">
-              <line
-                x1="160"
-                y1="540"
-                x2="284"
-                y2="525"
-                stroke="hsl(var(--gold)/0.6)"
-                stroke-width="1"></line>
-              <circle cx="160" cy="540" r="11" fill="hsl(var(--gold)/0.18)"></circle>
-              <circle cx="160" cy="540" r="5.5" fill="hsl(var(--gold))"></circle>
-              <text x="290" y="518" fill="hsl(var(--gold))" letter-spacing="1.5"
-                >05 · ROOT CAUSE</text
-              >
-              <text
-                x="290"
-                y="536"
-                class="font-display"
-                font-size="16"
-                font-weight="500"
-                fill="hsl(var(--foreground))"
-              >
-                <tspan class="diagram-line">help people directly</tspan>
-                <tspan class="diagram-wrap">help people</tspan>
-                <tspan class="diagram-wrap" x="290" dy="1.35em">directly</tspan>
-              </text>
-            </g>
-          </g>
-        </svg>
-
-        <figcaption
-          class="flex items-center justify-between border-t border-border px-4 py-2.5"
-        >
-          <span class="eyebrow">Fig. 1</span>
-          <span class="eyebrow text-muted-foreground">Anatomy of a decision</span>
-        </figcaption>
-      </figure>
+      <div class="art"><CareerBloom /></div>
+      <div class="example">
+        <span class="eyebrow text-gold">Student example</span>
+        <h2 class="mt-2 text-balance text-3xl leading-tight sm:text-[2.15rem]">“I helped a friend study for a math test.”</h2>
+      </div>
+      <fieldset class="lesson min-w-0">
+        <legend class="sr-only">How would you use this experience?</legend>
+        <div class="flex flex-wrap gap-x-3 border-b border-border sm:gap-x-5">
+          {lessons.map((item, index) => (
+            <label class="choice" style={`--p: var(--${item.accent})`}>
+              <input class="sr-only" type="radio" name="lesson" value={item.accent} checked={index === 0} />
+              {item.label}
+            </label>
+          ))}
+        </div>
+        <div class="grid" aria-live="polite">
+          {lessons.map(item => (
+            <div class="answer" data-answer={item.accent} style={`--p: var(--${item.accent})`}>
+              <h3 class="text-xl leading-snug">{item.prompt}</h3>
+              <p class="mt-2 text-pretty leading-relaxed text-muted-foreground">{item.answer}</p>
+              <a class="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold hover:underline underline-offset-4" href={item.href}>
+                {item.action} <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          ))}
+        </div>
+      </fieldset>
     </section>
-    </div>
 
     {/* ============================ THE WAY IN ============================ */}
     <section
@@ -488,13 +227,11 @@ const homeStructuredData = [
       <HomeReturn client:idle />
       <div class="grid gap-x-14 gap-y-6 lg:grid-cols-[0.8fr_1.2fr]">
         <div class="space-y-4">
-          <span class="eyebrow" style="color:hsl(var(--gold))">Start from where you are</span>
           <h2 id="start-title" class="text-3xl text-foreground sm:text-[2.4rem] sm:leading-[1.08]">
             What brought you <span class="display-italic text-foam">here</span>?
           </h2>
           <p class="max-w-md text-pretty text-base leading-relaxed text-muted-foreground">
-            Pick the line that sounds closest to where you are. The tool opens with a step-by-step
-            guide turned on, and you can close it whenever you want.
+            Each choice opens a step-by-step guide.
           </p>
           <p class="max-w-md text-sm leading-relaxed text-muted-foreground">
             Not sure? <a href="/start/" class="text-foreground underline underline-offset-4"
@@ -573,31 +310,9 @@ const homeStructuredData = [
 
     {/* ============================ THE PLATES ============================ */}
     <section id="plates" class="scroll-mt-24 space-y-6">
-      <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-        <div class="max-w-xl space-y-3">
-          <span class="eyebrow" style="color:hsl(var(--gold))">The six tools · Plates I–VI</span>
-          <h2 class="text-3xl text-foreground sm:text-[2.6rem] sm:leading-[1.05]">
-            Six tools, <span class="display-italic text-foam">one place</span
-            >.
-          </h2>
-          <p class="text-pretty text-base text-muted-foreground">
-            Each tool works on its own, so you can jump straight to whatever you need. Use them in
-            order and they walk through the whole process: figure out what you want, put it on a
-            resume, practice talking about it, prep for interviews, apply, and weigh the offer.
-          </p>
-        </div>
-        <div class="eyebrow flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground md:max-w-xs md:justify-end lg:max-w-none">
-          {
-            PLATES.map((plate, index) => (
-              <span class="inline-flex items-center gap-2 whitespace-nowrap">
-                {index > 0 && <span aria-hidden="true">→</span>}
-                <span style={`color: hsl(var(--${plate.accent}))`}>{plate.verb}</span>
-              </span>
-            ))
-          }
-        </div>
-      </div>
-
+      <h2 class="text-3xl text-foreground sm:text-[2.6rem] sm:leading-[1.05]">
+        Six tools, <span class="display-italic text-foam">one place</span>.
+      </h2>
       <div class="rule-brass"></div>
 
       {/* A ruled index, not a box of boxes: the rules separate the plates. */}
@@ -611,7 +326,8 @@ const homeStructuredData = [
               style={`--p: var(--${p.accent})`}
             >
               <span
-                class="absolute inset-x-0 -bottom-px h-0.5 origin-left scale-x-0 bg-p transition-transform duration-300 group-hover:scale-x-100"
+                class="absolute inset-x-0 -bottom-px h-0.5 origin-left scale-x-0 transition-transform duration-300 group-hover:scale-x-100"
+                style="background: hsl(var(--p))"
                 aria-hidden="true"
               />
               <div class="flex items-start justify-between gap-4">
@@ -622,7 +338,8 @@ const homeStructuredData = [
                   <h3 class="text-2xl text-foreground">{p.name}</h3>
                 </div>
                 <span
-                  class="plate-numeral select-none text-[2.75rem] leading-none text-p/85 transition-colors duration-200 group-hover:text-p sm:text-[3.4rem]"
+                  style="color: hsl(var(--p))"
+                  class="plate-numeral select-none text-[2.75rem] leading-none opacity-85 transition-opacity duration-200 group-hover:opacity-100 sm:text-[3.4rem]"
                   aria-hidden="true"
                 >
                   {p.numeral}
@@ -632,7 +349,7 @@ const homeStructuredData = [
               <p class="text-sm leading-relaxed text-muted-foreground">{p.desc}</p>
 
               {/* the pinned specimen */}
-              <div class="specimen mt-auto hidden p-4 sm:block">
+              <div class="specimen mt-auto p-4">
                 <p class="eyebrow mb-3" style="color:hsl(var(--p))">
                   {p.caption}
                 </p>
@@ -650,12 +367,12 @@ const homeStructuredData = [
                     <div class="flex items-start gap-2 text-muted-foreground">
                       <span class="num-index shrink-0 text-love">Draft</span>
                       <span>
-                        Helped improve the company website.
+                        Helped with a school fundraiser.
                       </span>
                     </div>
                     <div class="flex items-start gap-2 text-foreground">
                       <span class="num-index shrink-0 text-gold">Review</span>
-                      <span>Name what you changed and the evidence you can support.</span>
+                      <span>What did you organize? How did you know it worked?</span>
                     </div>
                   </div>
                 )}
@@ -707,7 +424,7 @@ const homeStructuredData = [
                 )}
               </div>
 
-              <span class="inline-flex items-center gap-1.5 text-sm font-semibold text-p">
+              <span class="inline-flex items-center gap-1.5 text-sm font-semibold" style="color: hsl(var(--p))">
                 Open {p.name}
                 <svg
                   class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
@@ -767,35 +484,71 @@ const homeStructuredData = [
       </div>
     </section>
 
-    {/* ============================ COLOPHON / CTA ============================ */}
-    <section>
-      <div class="rule-double"></div>
-      <div class="flex flex-col items-start gap-6 py-10 sm:py-12">
-        <span class="eyebrow" style="color:hsl(var(--gold))">Start here</span>
-        <h2 class="max-w-3xl text-balance text-3xl leading-[1.08] text-foreground sm:text-5xl sm:leading-[1.02]">
-          Not sure what you want yet? Start by asking <span
-            class="display-italic text-foam">why</span
-          >.
-        </h2>
-        <a
-          href="/career/"
-          class="group inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground transition-[translate,background-color] duration-200 hover-lift hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        >
-          Open The Five Whys
-          <svg
-            class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="1.8"
-            aria-hidden="true"
-          >
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
-          </svg>
-        </a>
-      </div>
-      <div class="rule-brass"></div>
-    </section>
-
   </div>
 </Base>
+
+<style>
+  .cover {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 23% minmax(0, .93fr);
+    grid-template-rows: 1fr auto;
+    column-gap: 2%;
+    padding-top: 2rem;
+  }
+  .cover:has([value="foam"]:checked) { --interview: .58; --resume: .65; }
+  .cover:has([value="gold"]:checked) { --interview: .58; --direction: .58; }
+  .cover:has([value="love"]:checked) { --resume: .65; --direction: .58; }
+  .intro, .art {
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+  .example { align-self: end; }
+  .lesson { margin-top: 1rem; }
+  .choice {
+    display: inline-flex;
+    align-items: center;
+    min-height: 46px;
+    padding: 0 .2rem;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -1px;
+    font-weight: 600;
+    font-size: .9rem;
+    color: hsl(var(--muted-foreground));
+    cursor: pointer;
+    transition: color .15s, border-color .15s;
+  }
+  .choice:hover, .choice:has(:checked) { color: hsl(var(--p)); }
+  .choice:has(:checked) { border-color: currentColor; }
+  .choice:has(:focus-visible) { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+  .answer a { color: hsl(var(--p)); }
+  .answer {
+    grid-area: 1 / 1;
+    visibility: hidden;
+    opacity: 0;
+    padding-top: 1.2rem;
+    transition: opacity .18s ease-out;
+  }
+  .lesson:has([value="foam"]:checked) [data-answer="foam"],
+  .lesson:has([value="gold"]:checked) [data-answer="gold"],
+  .lesson:has([value="love"]:checked) [data-answer="love"] {
+    display: block;
+    visibility: visible;
+    opacity: 1;
+  }
+  @media (max-width: 62rem) {
+    .cover { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; gap: 1rem 2rem; }
+    .art { grid-area: 1 / 2; width: 29%; }
+    .example { grid-area: 1 / 2; padding-left: 32%; align-self: center; }
+    .lesson { margin: 0; }
+  }
+  @media (max-width: 48rem) {
+    .cover { grid-template-columns: 1fr; padding-top: 1rem; }
+    .intro { grid-area: 1 / 1; padding-bottom: 1.5rem; border-bottom: 1px solid hsl(var(--border)); }
+    .art, .example { grid-area: 2 / 1; }
+    .example h2 { font-size: 1.5rem; }
+    .answer { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .answer, .choice { transition: none; }
+  }
+</style>
