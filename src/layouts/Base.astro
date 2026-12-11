@@ -104,13 +104,21 @@ const footerAction =
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content={night} data-night={night} data-dawn={dawn} />
+    <link rel="expect" blocking="render" href="#page-footer" />
     <script is:inline set:html={themeInit} />
+    <style
+      is:inline
+      set:html={`html{background-color:${night};color-scheme:dark}html[data-theme="dawn"]{background-color:${dawn};color-scheme:light}`}
+    />
     <script is:inline>
       (() => {
         const root = document.documentElement;
         const chrome = document.querySelector('meta[name="theme-color"]');
+        const scheme = document.querySelector('meta[name="color-scheme"]');
         const updateChrome = () => {
-          chrome.content = chrome.dataset[root.dataset.theme];
+          const theme = root.dataset.theme;
+          if (chrome) chrome.content = chrome.dataset[theme];
+          if (scheme) scheme.content = theme === 'dawn' ? 'light' : 'dark';
         };
         updateChrome();
         new MutationObserver(updateChrome).observe(root, { attributeFilter: ['data-theme'] });
@@ -151,7 +159,7 @@ const footerAction =
       <script is:inline set:html={offlineRegistration} />
     </>}
   </head>
-  <body class="min-h-screen bg-background text-foreground transition-colors duration-300">
+  <body class="min-h-screen bg-background text-foreground">
     <a
       href="#main-content"
       class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
@@ -204,7 +212,7 @@ const footerAction =
         <slot />
       </main>
       {/* Every page ends with its own bottom padding, so the footer adds little. */}
-      <footer role="contentinfo" class="shell relative z-10 mt-8">
+      <footer id="page-footer" role="contentinfo" class="shell relative z-10 mt-8">
         <div class="border-t border-border pt-10">
           <div class="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
             <div class="col-span-2 space-y-3 lg:col-span-1">

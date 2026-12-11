@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { setResumeSelection, updateBulletsFlow } from '../../lib/application-desk';
-import { readResumeRewrites, readResumeText } from '../../lib/career-bridge';
+import { readResumeRewrites, readResumeText } from '../../lib/bridge/resume';
 import { deskRequirements } from '../../lib/desk-checks';
 import { slugFileName } from '../../lib/file-slug';
 import { loadFeature, reportFeatureFailure } from '../../lib/lazy-feature';

@@ -8,19 +8,7 @@
  * same commit or the dashboard silently reads nothing.
  */
 
-import {
-  computeSynthesis,
-  ensureResponsesLength,
-  lensOf,
-  normalizeSnapshot,
-  readOutcome,
-  type Track,
-  validRootIndex,
-  HISTORY_KEY as WHY_HISTORY_KEY,
-  SESSION_KEY as WHY_SESSION_KEY,
-  type WhyOutcome,
-  type WhySnapshot,
-} from '../components/career-5whys/shared';
+import type { Track } from '../components/career-5whys/shared';
 import { isWritten, MORE_SCENARIOS } from '../components/networking/practice-model';
 import scenarioData from '../data/networking-scenarios.json';
 import {
@@ -45,18 +33,41 @@ import {
   type SetAside,
   shortDate,
   sortApplications,
-  type TrackedApplication,
 } from './applications';
+import { isRecord, numberOr, readJson, records, textOr, timeOr } from './bridge/primitives';
+import { readCareer5Whys, sessionSynthesisOf } from './bridge/reflection';
+import { RESUME_SESSION_KEY } from './bridge/resume';
+import {
+  type GlowUpRaw,
+  isDecoded,
+  readGlowUpRaw,
+  rolesForApplications,
+  withRole,
+} from './bridge/roles';
 import { loadData as loadGlowUp } from './glowup-store';
 import { averageRating, computeNextStep, type Ratings } from './networking-advice';
 import { hasCents, moneyRange } from './pay-money';
 import { requirementsFromBullets } from './posting/saved-requirements';
 import type { PostingRequirement } from './posting/types';
 import { type CareerProfile, readProfile } from './profile';
-import { bulletRewrites } from './resume-doc/rewrites';
 import { scoreBullet } from './resume-game/scoring';
 import { skillAsWritten } from './resume-game/skills';
 import { STRONG_SCORE } from './resume-game/thresholds';
+
+export {
+  type ReflectionForReuse,
+  readReflectionForReuse,
+  readReflectionReason,
+} from './bridge/reflection';
+export { RESUME_SESSION_KEY, readResumeRewrites, readResumeText } from './bridge/resume';
+export {
+  applicationIdsForRole,
+  readFocusedApplication,
+  readPostingFor,
+  readTrackedApplications,
+  rolesForApplications,
+  withRole,
+} from './bridge/roles';
 
 export type ToolName =
   | 'The Five Whys'
@@ -73,38 +84,6 @@ export const TOOL_URLS: Record<ToolName, string> = {
   'Interview Glow Up': '/interview-glow-up/workspace/',
   'The Application Desk': '/application/',
   Pay: '/pay/',
-};
-
-function readJson<T>(key: string): T | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : null;
-  } catch {
-    return null;
-  }
-}
-
-// Stored data can be hand-edited, imported from an older build, or written
-// by a tool mid-change. Every reader below treats a wrong shape as empty and
-// never throws: one malformed store must not take the dashboard down with it.
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
-
-/** The objects in a stored list; anything that is not a list is an empty one. */
-const records = (value: unknown): Record<string, unknown>[] =>
-  Array.isArray(value) ? value.filter(isRecord) : [];
-
-const textOr = <T>(value: unknown, fallback: T): string | T =>
-  typeof value === 'string' ? value : fallback;
-
-const numberOr = <T>(value: unknown, fallback: T): number | T =>
-  typeof value === 'number' && Number.isFinite(value) ? value : fallback;
-
-/** A stored time in milliseconds, only when a Date can hold it. */
-const timeOr = <T>(value: unknown, fallback: T): number | T => {
-  const at = numberOr(value, null);
-  return at !== null && Math.abs(at) <= 8.64e15 ? at : fallback;
 };
 
 /** An ISO date for a stored time, or null when it is not one a Date can hold. */
@@ -127,9 +106,6 @@ const clip = (text: string, max: number): string => {
   const trimmed = text.trim();
   return trimmed.length > max ? `${trimmed.slice(0, max).trimEnd()}...` : trimmed;
 };
-
-/** Read here; written only by the Resume Game. */
-export const RESUME_SESSION_KEY = 'resume-game-session-v2';
 
 interface ResumeBulletRecord {
   id: string;
@@ -199,107 +175,6 @@ function readResumeGame(): ResumeGameData | null {
   }
 }
 
-interface WhySession extends WhyOutcome {
-  track: Track;
-  topic: string;
-  responses: string[];
-  rootIndex?: number;
-  /** Set when the chain started from an experience rather than a role or interest. */
-  start?: 'experience';
-}
-
-function readCareer5Whys(): { session: WhySession | null; snapshots: WhySnapshot[] } {
-  const sessionRaw = readJson<Partial<WhySession>>(WHY_SESSION_KEY);
-  const historyRaw = readJson<unknown[]>(WHY_HISTORY_KEY);
-  const session: WhySession | null =
-    sessionRaw && isRecord(sessionRaw)
-      ? {
-          track: sessionRaw.track === 'interest' ? 'interest' : 'career',
-          topic: typeof sessionRaw.topic === 'string' ? sessionRaw.topic : '',
-          responses: ensureResponsesLength(sessionRaw.responses),
-          // Which answer the visitor chose as the real reason, when they chose one.
-          rootIndex: validRootIndex((sessionRaw as { rootIndex?: unknown }).rootIndex),
-          ...((sessionRaw as { start?: unknown }).start === 'experience'
-            ? { start: 'experience' as const }
-            : {}),
-          ...readOutcome(sessionRaw as Record<string, unknown>),
-        }
-      : null;
-  const snapshots = Array.isArray(historyRaw)
-    ? (historyRaw.map((entry) => normalizeSnapshot(entry)).filter(Boolean) as WhySnapshot[])
-    : [];
-  return { session, snapshots };
-}
-
-/**
- * The synthesis of the session as the Five Whys shows it: a chain started
- * from an experience is read with the experience questions and next steps,
- * not the interest ones it is stored under.
- */
-function sessionSynthesisOf(session: WhySession) {
-  return computeSynthesis(session.responses, session.topic, lensOf(session), session.rootIndex);
-}
-
-/** A finished reflection another tool can offer back to the visitor. */
-export type ReflectionForReuse = {
-  topic: string;
-  /** The visitor's own statement, or their root reason when they wrote none. */
-  statement: string;
-  mustOffer: string;
-  fromExperience: boolean;
-};
-
-function reuseOf(entry: WhySession): ReflectionForReuse | null {
-  const synthesis = computeSynthesis(entry.responses, entry.topic, lensOf(entry), entry.rootIndex);
-  if (!synthesis.isComplete) return null;
-  const statement = entry.statement?.trim() || synthesis.root;
-  if (!statement) return null;
-  return {
-    topic: entry.topic.trim(),
-    statement,
-    mustOffer: entry.mustOffer?.trim() ?? '',
-    fromExperience: entry.start === 'experience',
-  };
-}
-
-/**
- * The finished reflection to offer in another tool: the session on screen in
- * the Five Whys when it is complete, otherwise the newest saved snapshot that
- * is. Null when there is none. Read only.
- */
-export function readReflectionForReuse(): ReflectionForReuse | null {
-  try {
-    const why = readCareer5Whys();
-    for (const entry of [...(why.session ? [why.session] : []), ...why.snapshots]) {
-      const found = reuseOf(entry);
-      if (found) return found;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-const GLOWUP_KEY = 'interview-glow-up-data';
-
-interface GlowUpRaw {
-  roles?: Array<{
-    id: string;
-    jobTitle?: string;
-    company?: string;
-    /** The posting as pasted. */
-    rawJdText?: string;
-    updatedAt?: number;
-    bullets?: Array<{ status?: string }>;
-  }>;
-  /** `words` is the story as the visitor opens it: its hook, else what they did. */
-  stories?: Array<{ id?: string; updatedAt?: number; words?: string }>;
-  packets?: Array<{ roleId?: string; topStoryIds?: unknown[]; updatedAt?: number }>;
-  /** Answers kept from the rehearsal room: written or spoken interview practice. */
-  answers?: Array<{ roleId: string | null; updatedAt?: number }>;
-  currentRoleId?: string | null;
-}
-
 export interface GlowUpSummary {
   roleCount: number;
   storyCount: number;
@@ -309,45 +184,6 @@ export interface GlowUpSummary {
   currentRoleTitle: string | null;
   currentCompany: string | null;
   lastUpdated: number | null;
-}
-
-/** The Glow Up store reduced to the fields read here, each in the shape expected. */
-function readGlowUpRaw(): GlowUpRaw | null {
-  const data = readJson<unknown>(GLOWUP_KEY);
-  if (!isRecord(data)) return null;
-  return {
-    roles: records(data.roles)
-      .filter((role) => typeof role.id === 'string')
-      .map((role) => ({
-        id: role.id as string,
-        jobTitle: textOr(role.jobTitle, undefined),
-        company: textOr(role.company, undefined),
-        rawJdText: textOr(role.rawJdText, undefined),
-        updatedAt: timeOr(role.updatedAt, undefined),
-        bullets: records(role.bullets).map((bullet) => ({
-          status: textOr(bullet.status, undefined),
-        })),
-      })),
-    stories: records(data.stories).map((story) => ({
-      id: textOr(story.id, undefined),
-      updatedAt: timeOr(story.updatedAt, undefined),
-      words: [story.hook, story.play, story.trigger]
-        .map((part) => textOr(part, '').trim())
-        .find(Boolean),
-    })),
-    packets: records(data.packets).map((packet) => ({
-      roleId: textOr(packet.roleId, undefined),
-      topStoryIds: Array.isArray(packet.topStoryIds) ? packet.topStoryIds : [],
-      updatedAt: timeOr(packet.updatedAt, undefined),
-    })),
-    answers: records(data.answers)
-      .filter((answer) => typeof answer.id === 'string' && textOr(answer.text, '').trim())
-      .map((answer) => ({
-        roleId: textOr(answer.roleId, null),
-        updatedAt: timeOr(answer.updatedAt, undefined),
-      })),
-    currentRoleId: textOr(data.currentRoleId, null),
-  };
 }
 
 function readGlowUp(data: GlowUpRaw | null): GlowUpSummary | null {
@@ -516,95 +352,6 @@ export interface ApplicationSummary {
   updatedAt: number;
 }
 
-/** A title or company as compared: case, spacing and punctuation do not count. */
-const sameName = (a: string | undefined, b: string | undefined): boolean => {
-  const clean = (value: string | undefined) =>
-    (value ?? '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, ' ')
-      .trim();
-  return clean(a) === clean(b);
-};
-
-type RawRole = NonNullable<GlowUpRaw['roles']>[number];
-
-/**
- * The applications a decoded role's posting belongs to: a saved link, or the
- * same title match the desk and the dashboard use. Only reads.
- */
-export function applicationIdsForRole(roleId: string, roles: RawRole[]): string[] {
-  const applications = readTrackedApplications();
-  const links = rolesForApplications(applications, roles);
-  return applications.filter((app) => links.get(app.id)?.roleId === roleId).map((app) => app.id);
-}
-
-/**
- * Every tracked application, for a tool that needs to find the one its own
- * work belongs to (the rehearsal room, a posting decoded again). Only reads.
- */
-export function readTrackedApplications(): TrackedApplication[] {
-  try {
-    return loadApplications().applications;
-  } catch {
-    return [];
-  }
-}
-
-/**
- * The application in focus on the dashboard, for a tool that offers its role
- * and company back to the visitor (networking prompts). Only reads.
- */
-export function readFocusedApplication(): { title: string; company: string } | null {
-  try {
-    const data = loadApplications();
-    const id = activeApplicationId(data);
-    const app = data.applications.find((item) => item.id === id);
-    return app ? { title: app.title, company: app.company } : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The posting behind a role was actually parsed into requirements. */
-const isDecoded = (role: RawRole | undefined): boolean =>
-  !!role?.bullets?.some((b) => b.status !== 'ignored');
-
-/**
- * The decoded role each application belongs to. A saved link wins. An
- * application with no link (one added in Pay, say) is matched to a decoded
- * role with the same title, and the same company when both name one, but
- * only when exactly one role fits and no other application already holds it.
- * Matching is read only: nothing is written.
- */
-export function rolesForApplications(
-  applications: TrackedApplication[],
-  roles: RawRole[]
-): Map<string, { roleId: string; matched: boolean }> {
-  const out = new Map<string, { roleId: string; matched: boolean }>();
-  const held = new Set<string>();
-  for (const app of applications) {
-    if (app.roleId && roles.some((r) => r.id === app.roleId)) {
-      out.set(app.id, { roleId: app.roleId, matched: false });
-      held.add(app.roleId);
-    }
-  }
-  for (const app of applications) {
-    if (out.has(app.id) || !app.title.trim()) continue;
-    const fits = roles.filter(
-      (role) =>
-        !held.has(role.id) &&
-        isDecoded(role) &&
-        sameName(role.jobTitle, app.title) &&
-        (!role.company?.trim() || !app.company.trim() || sameName(role.company, app.company))
-    );
-    if (fits.length === 1) {
-      out.set(app.id, { roleId: fits[0].id, matched: true });
-      held.add(fits[0].id);
-    }
-  }
-  return out;
-}
-
 function summarizeApplications(
   data: ApplicationsData,
   glow: GlowUpRaw | null,
@@ -700,30 +447,6 @@ export const applicationName = (app: Pick<ApplicationSummary, 'title' | 'company
   `${app.title}${app.company ? ` at ${app.company}` : ''}`;
 
 /**
- * The posting text for one application: from its linked role, or a decoded
- * role matched by title and company. Read only. Null when there is none.
- */
-export function readPostingFor(
-  applicationId: string
-): { roleId: string; title: string; company: string; text: string } | null {
-  try {
-    const data = loadApplications();
-    const roles = readGlowUpRaw()?.roles ?? [];
-    const link = rolesForApplications(data.applications, roles).get(applicationId);
-    const role = link ? roles.find((r) => r.id === link.roleId) : undefined;
-    if (!role?.rawJdText?.trim()) return null;
-    return {
-      roleId: role.id,
-      title: role.jobTitle ?? '',
-      company: role.company ?? '',
-      text: role.rawJdText,
-    };
-  } catch {
-    return null;
-  }
-}
-
-/**
  * What "Before you send" checks for one application, as the desk holds it
  * now: the letter, the posting's requirements, and where the visitor stands
  * on each. The role is the one saved on the application, as on the desk.
@@ -748,28 +471,6 @@ export function readSendInputs(applicationId: string): {
       requirements: requirementsFromBullets(role?.bullets ?? []),
       rows: desk.qualifications,
     };
-  } catch {
-    return null;
-  }
-}
-
-/**
- * The reason the visitor reached in the Five Whys, in their words, with the
- * topic it was about: from the latest saved snapshot, or a finished session.
- * Null when there is none. Read only.
- */
-export function readReflectionReason(): { reason: string; topic: string } | null {
-  try {
-    const why = readCareer5Whys();
-    const latest = why.snapshots[0];
-    if (latest?.rootReason?.trim()) {
-      return { reason: latest.rootReason.trim(), topic: latest.topic.trim() };
-    }
-    if (!why.session) return null;
-    const synthesis = sessionSynthesisOf(why.session);
-    return synthesis.isComplete && synthesis.root.trim()
-      ? { reason: synthesis.root.trim(), topic: why.session.topic.trim() }
-      : null;
   } catch {
     return null;
   }
@@ -1359,68 +1060,6 @@ function latestOffer(
     total: moneyRange(base, top, per, symbol, cents).trim(),
     includesGuaranteedBonus: false,
   };
-}
-
-/**
- * The master resume's text, for tools that compare it with a posting. Read
- * only: this never writes to the Resume Game's session.
- */
-export function readResumeText(): string {
-  if (typeof window === 'undefined') return '';
-  try {
-    const raw = window.localStorage.getItem(RESUME_SESSION_KEY);
-    if (!raw) return '';
-    const parsed = JSON.parse(raw) as { resumeText?: unknown };
-    return typeof parsed.resumeText === 'string' ? parsed.resumeText : '';
-  } catch {
-    return '';
-  }
-}
-
-/**
- * Resume lines the visitor rewrote in the Resume Game, as the original text,
- * its new wording, and which occurrence of that line it was (counted from 0
- * in resume order), so a line that appears twice is rewritten in the right
- * place. Counted the way the Resume Game's own export counts. Read only.
- */
-export function readResumeRewrites(): { original: string; improved: string; occurrence: number }[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.localStorage.getItem(RESUME_SESSION_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as { bullets?: unknown };
-    if (!Array.isArray(parsed.bullets)) return [];
-    // Every line counts toward the occurrence, edited or not, so the count
-    // matches the line's place on the resume.
-    const bullets = parsed.bullets.map((bullet: unknown) => {
-      const { original, improved, edited } = isRecord(bullet) ? bullet : {};
-      return {
-        original: typeof original === 'string' ? original : '',
-        improved: typeof improved === 'string' ? improved : '',
-        edited: edited === true,
-      };
-    });
-    return bulletRewrites(bullets)
-      .filter((rewrite) => rewrite.improved.trim() !== rewrite.original.trim())
-      .map(({ original, improved, occurrence }) => ({
-        original,
-        improved,
-        occurrence: occurrence ?? 0,
-      }));
-  } catch {
-    return [];
-  }
-}
-
-/**
- * A link into the interview tools that names the role it is about, so it
- * opens on that role even in a new tab: "/interview-glow-up/rehearse/?role=r1".
- */
-export function withRole(href: string, roleId: string | null | undefined): string {
-  if (!roleId) return href;
-  const [path, hash] = href.split('#');
-  const joiner = path.includes('?') ? '&' : '?';
-  return `${path}${joiner}role=${encodeURIComponent(roleId)}${hash === undefined ? '' : `#${hash}`}`;
 }
 
 /** " (in 3 days)", " (today)", or "" when there is no date or it has passed. */

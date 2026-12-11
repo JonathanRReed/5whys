@@ -28,6 +28,7 @@ import { cn, scrollBehavior } from '../../lib/utils';
 import { Button } from '../ui/button';
 
 const WATCH_MS = 500;
+const REACT_DEBOUNCE_MS = 120;
 const TARGET_ATTR = 'data-guide-active';
 /**
  * Screens where an open coach would sit on top of the thing it describes:
@@ -183,9 +184,12 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
   // load (a decoded posting, a saved story) moves the coach forward, a page
   // that no longer shows what the step needs (a reload back at the start)
   // moves it back, and the current step finishes when the visitor does it.
+  // Reacts quickly to DOM mutations and input events while pausing in hidden tabs.
   React.useEffect(() => {
     if (!guide || !progress || progress.mode !== 'guided') return undefined;
+    let debounceTimer: number | null = null;
     const look = () => {
+      if (document.hidden) return;
       let next = progress;
       const now = passedSteps(guide, document);
       const furthest = furthestNewlyPassed(guide, now, passedRef.current);
@@ -211,9 +215,54 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
       }
       if (next !== progress) update(next);
     };
+    const schedule = () => {
+      if (debounceTimer !== null) return;
+      debounceTimer = window.setTimeout(() => {
+        debounceTimer = null;
+        look();
+      }, REACT_DEBOUNCE_MS);
+    };
+    const onMutations = (records: MutationRecord[]) => {
+      const coach = coachRef.current;
+      const relevant = records.some((record) => {
+        if (record.type === 'attributes' && record.attributeName === TARGET_ATTR) return false;
+        return !coach?.contains(record.target);
+      });
+      if (relevant) schedule();
+    };
+    const onActivity = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Node && coachRef.current?.contains(target)) return;
+      schedule();
+    };
+    const onVisible = () => {
+      if (!document.hidden) look();
+    };
     look();
-    const timer = window.setInterval(look, WATCH_MS);
-    return () => window.clearInterval(timer);
+    // React immediately to DOM mutations and user input, with a single
+    // visibility-gated fallback interval for programmatic `.value` updates.
+    const pollTimer = window.setInterval(look, WATCH_MS);
+    const observer =
+      typeof MutationObserver === 'undefined' ? null : new MutationObserver(onMutations);
+    observer?.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      characterData: true,
+    });
+    document.addEventListener('input', onActivity, true);
+    document.addEventListener('change', onActivity, true);
+    document.addEventListener('click', onActivity, true);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+      window.clearInterval(pollTimer);
+      observer?.disconnect();
+      document.removeEventListener('input', onActivity, true);
+      document.removeEventListener('change', onActivity, true);
+      document.removeEventListener('click', onActivity, true);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [guide, progress, update]);
 
   // Once the steps are done, watch for the closing task: the same thing
@@ -223,14 +272,45 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
     if (!task || !progress?.finished || progress.challenge || progress.mode !== 'guided') {
       return undefined;
     }
+    let debounceTimer: number | null = null;
     const look = () => {
+      if (document.hidden) return;
       const holds = evaluateCheck(task.done, document);
       if (!holds) challengeArmed.current = true;
       else if (challengeArmed.current) update({ ...progress, challenge: true });
     };
+    const schedule = () => {
+      if (debounceTimer !== null) return;
+      debounceTimer = window.setTimeout(() => {
+        debounceTimer = null;
+        look();
+      }, REACT_DEBOUNCE_MS);
+    };
+    const onMutations = (records: MutationRecord[]) => {
+      const coach = coachRef.current;
+      if (records.some((record) => !coach?.contains(record.target))) schedule();
+    };
+    const onActivity = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Node && coachRef.current?.contains(target)) return;
+      schedule();
+    };
     look();
-    const timer = window.setInterval(look, WATCH_MS);
-    return () => window.clearInterval(timer);
+    const pollTimer = window.setInterval(look, WATCH_MS);
+    const observer =
+      typeof MutationObserver === 'undefined' ? null : new MutationObserver(onMutations);
+    observer?.observe(document.body, { childList: true, subtree: true, attributes: true });
+    document.addEventListener('input', onActivity, true);
+    document.addEventListener('change', onActivity, true);
+    document.addEventListener('click', onActivity, true);
+    return () => {
+      if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+      window.clearInterval(pollTimer);
+      observer?.disconnect();
+      document.removeEventListener('input', onActivity, true);
+      document.removeEventListener('change', onActivity, true);
+      document.removeEventListener('click', onActivity, true);
+    };
   }, [guide, progress, update]);
 
   // Keep the coach off the field being used: measure it, leave that much room
@@ -263,6 +343,7 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
   React.useEffect(() => {
     if (!step?.target) return undefined;
     let marked: Element | null = null;
+    let frame = 0;
     const mark = () => {
       let found: Element | null = null;
       try {
@@ -278,10 +359,24 @@ export default function GuideCoach({ tool }: { tool: GuideTool }) {
       found?.setAttribute(TARGET_ATTR, '');
       marked = found;
     };
+    const scheduleMark = (records: MutationRecord[]) => {
+      if (frame) return;
+      const relevant = records.some(
+        (record) => !(record.type === 'attributes' && record.attributeName === TARGET_ATTR)
+      );
+      if (!relevant) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        mark();
+      });
+    };
     mark();
-    const timer = window.setInterval(mark, WATCH_MS);
+    const observer =
+      typeof MutationObserver === 'undefined' ? null : new MutationObserver(scheduleMark);
+    observer?.observe(document.body, { childList: true, subtree: true });
     return () => {
-      window.clearInterval(timer);
+      if (frame) window.cancelAnimationFrame(frame);
+      observer?.disconnect();
       marked?.removeAttribute(TARGET_ATTR);
     };
   }, [step]);

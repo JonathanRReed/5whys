@@ -372,6 +372,7 @@
   background-position: center -1px;
   -webkit-mask-image: radial-gradient(ellipse 78% 52% at 50% 0%, #000 0%, transparent 72%);
   mask-image: radial-gradient(ellipse 78% 52% at 50% 0%, #000 0%, transparent 72%);
+  contain: strict;
 }
 
 @utility rule-brass {
@@ -550,7 +551,7 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased transition-colors duration-300;
+    @apply bg-background text-foreground antialiased;
     /* A word longer than its column breaks instead of running off the screen. */
     overflow-wrap: break-word;
     font-family: var(--font-sans);
@@ -603,8 +604,8 @@
     background: hsl(var(--muted-foreground) / 0.5);
   }
 
-  /* Firefox scrollbar */
-  * {
+  /* Firefox scrollbar (inherited, so setting on html avoids matching every node) */
+  html {
     scrollbar-width: thin;
     scrollbar-color: hsl(var(--border)) hsl(var(--background));
   }
@@ -637,10 +638,16 @@ main .shell .max-w-6xl {
 }
 
 /* Dawn is paper, Night is a lamp on a desk. Both are still, painted once, and
-   made from tokens and one inline tile of noise. */
+   made from tokens plus a pre-baked static tile (no runtime SVG feTurbulence). */
 .page-grain {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.3 0 0 0 0 0.16 0.9 0 0 0 -0.34'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-image: url("../assets/paper-grain.png");
+  background-size: 128px 128px;
   opacity: var(--grain-strength);
+  contain: strict;
+}
+
+:root:not([data-theme="dawn"]) .page-grain {
+  display: none;
 }
 
 .page-lamp {
@@ -651,6 +658,11 @@ main .shell .max-w-6xl {
     hsl(var(--gold) / calc(var(--lamp-strength) * 0.2)) 70%,
     transparent
   );
+  contain: strict;
+}
+
+:root[data-theme="dawn"] .page-lamp {
+  display: none;
 }
 
 @layer components {
@@ -1130,10 +1142,23 @@ main .shell .max-w-6xl {
     scroll-behavior: smooth;
   }
 
-  /* Moving between pages cross-fades in browsers that support it. The
-     browser does this itself; no router script is shipped. */
+  /* Hold the outgoing page until the incoming page is ready to paint, then swap
+     cleanly against the active theme background without a 250ms cross-fade flash. */
   @view-transition {
     navigation: auto;
+  }
+
+  ::view-transition {
+    background-color: hsl(var(--background));
+  }
+
+  ::view-transition-old(root) {
+    animation: none;
+    opacity: 0;
+  }
+
+  ::view-transition-new(root) {
+    animation: none;
   }
 }
 

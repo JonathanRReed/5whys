@@ -186,14 +186,15 @@ function sessionFrom(stored: string | null): StoredResumeSession {
   }
 }
 
-function persistResumeSession(session: StoredResumeSession) {
-  if (!isBrowser()) return true;
+function persistResumeSession(session: StoredResumeSession): string | null {
+  const serialized = JSON.stringify(session);
+  if (!isBrowser()) return serialized;
   try {
-    window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-    return true;
+    window.localStorage.setItem(SESSION_STORAGE_KEY, serialized);
+    return serialized;
   } catch (err) {
     console.warn('Unable to persist resume game session', err);
-    return false;
+    return null;
   }
 }
 
@@ -272,9 +273,9 @@ export function useResumeSession() {
       );
       return;
     }
-    const success = persistResumeSession(session);
-    if (success) lastSeen.current = readStoredSession();
-    if (!success) {
+    const saved = persistResumeSession(session);
+    if (saved !== null) lastSeen.current = saved;
+    if (saved === null) {
       setStorageNotice('Auto-save is paused because browser storage is unavailable.');
     } else if (storageNotice) {
       setStorageNotice(null);

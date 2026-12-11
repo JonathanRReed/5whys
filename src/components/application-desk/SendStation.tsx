@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { setChecklistTick } from '../../lib/application-desk';
 import { markSent } from '../../lib/applications';
-import { readReflectionReason } from '../../lib/career-bridge';
+import { readReflectionReason } from '../../lib/bridge/reflection';
 import { countWord, endSentence, fullLetter, letterText, wornPhrases } from '../../lib/desk-checks';
 import { requirementsFromBullets } from '../../lib/posting';
 import { cn } from '../../lib/utils';

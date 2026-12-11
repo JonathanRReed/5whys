@@ -11,9 +11,9 @@ self.addEventListener('install', (event) => {
             .filter((name) => name.startsWith(SHELL_CACHE_PREFIX))
             .map((name) => caches.open(name))
         );
-        for (let at = 0; at < PRECACHE.length; at += 16) {
+        for (let at = 0; at < PRECACHE.length; at += 6) {
           await Promise.all(
-            PRECACHE.slice(at, at + 16).map(async (url) => {
+            PRECACHE.slice(at, at + 6).map(async (url) => {
               // HTML always checks the server. Assets with the same URL and
               // revision can be copied without a request, including older Vite caches.
               const html = url.endsWith('/') || url.endsWith('.html');
@@ -129,7 +129,13 @@ self.addEventListener('fetch', (event) => {
   if (!strategy) return;
   // The next install checks revisions for public shell assets too. Avoid
   // overwriting that metadata with a background refresh between deploys.
-  if (strategy !== 'network-first' && PRECACHE.includes(new URL(request.url).pathname)) {
+  const path = new URL(request.url).pathname;
+  if (
+    strategy !== 'network-first' &&
+    !path.endsWith('/') &&
+    !path.endsWith('.html') &&
+    PRECACHE.includes(path)
+  ) {
     strategy = 'cache-first';
   }
 
@@ -137,7 +143,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         try {
-          const response = await fetch(request, { cache: 'no-cache' });
+          const response = await fetch(request);
           if (response.status < 500) return response;
           const saved = await (await caches.open(CACHE_NAME)).match(navigationKey(request.url));
           return saved ?? response;

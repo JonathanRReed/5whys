@@ -32,7 +32,8 @@ import {
   shortDate,
   type TrackedApplication,
 } from '../../lib/applications';
-import { readPostingFor, readReflectionReason } from '../../lib/career-bridge';
+import { readReflectionReason } from '../../lib/bridge/reflection';
+import { readPostingFor } from '../../lib/bridge/roles';
 import { onDeviceCleared } from '../../lib/device-events';
 import { replayEarlyInput } from '../../lib/early-input';
 import {
@@ -497,15 +498,12 @@ export default function PayTool() {
       id = application.id;
       setApplications(data.applications);
     }
-    const kept = !appId && JSON.stringify(scratch) !== JSON.stringify(createEmptyDesk().offer);
+    const emptyOfferJson = JSON.stringify(createEmptyDesk().offer);
+    const kept = !appId && JSON.stringify(scratch) !== emptyOfferJson;
     if (kept) {
       const latest = loadApplicationDesks();
       const persisted = latest.desks[id]?.offer;
-      if (
-        pendingOfferId &&
-        persisted &&
-        JSON.stringify(persisted) !== JSON.stringify(createEmptyDesk().offer)
-      ) {
+      if (pendingOfferId && persisted && JSON.stringify(persisted) !== emptyOfferJson) {
         setPendingOfferId(null);
         setAddFailed(
           'This offer has a worksheet saved in another tab. Your worksheet is still here. Save it as a new offer.'

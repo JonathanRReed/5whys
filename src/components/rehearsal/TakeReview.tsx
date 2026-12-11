@@ -176,7 +176,7 @@ export default function TakeReview({
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)]);
     void abortable(
-      import('../../lib/local-ai').then(({ getDefaultRegistry }) =>
+      import('../../lib/local-ai/registry').then(({ getDefaultRegistry }) =>
         signal.aborted ? null : getDefaultRegistry().pick(signal)
       ),
       signal

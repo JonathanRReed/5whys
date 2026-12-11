@@ -91,7 +91,7 @@ export default function Career5Whys({
   const [modelReady, setModelReady] = React.useState(false);
   React.useEffect(() => {
     let cancelled = false;
-    void loadFeature(import('../lib/local-ai'))
+    void loadFeature(import('../lib/local-ai/browser-model'))
       .then(async ({ getBrowserModelCapability }) => {
         const capability = await getBrowserModelCapability();
         if (!cancelled) setModelReady(capability.state === 'available');

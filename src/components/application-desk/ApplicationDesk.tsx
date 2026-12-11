@@ -15,7 +15,7 @@ import {
   shortDate,
   updateApplication,
 } from '../../lib/applications';
-import { withRole } from '../../lib/career-bridge';
+import { withRole } from '../../lib/bridge/roles';
 import { fullLetter } from '../../lib/desk-checks';
 import { keepDeskDraft } from '../../lib/desk-drafts';
 import { replayEarlyInput } from '../../lib/early-input';

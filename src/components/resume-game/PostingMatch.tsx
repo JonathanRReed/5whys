@@ -8,14 +8,14 @@ import {
 } from '../../lib/application-desk';
 import { loadApplications, type TrackedApplication } from '../../lib/applications';
 import { type DecodedRole, loadData } from '../../lib/glowup-store';
+import { hiringCondition } from '../../lib/posting/conditions';
 import {
   type CoverageState,
   describeCoverage,
   describeParts,
-  hiringCondition,
-  requirementsFromBullets,
   summarizeCoverage,
-} from '../../lib/posting';
+} from '../../lib/posting/coverage';
+import { requirementsFromBullets } from '../../lib/posting/saved-requirements';
 import { LEADING_GLYPHS } from '../../lib/resume-game/verbs';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
@@ -72,13 +72,14 @@ export default function PostingMatch({ resumeText, onRewriteLine }: Props) {
     setReady(true);
   }, []);
 
+  const deferredResume = React.useDeferredValue(resumeText);
   const target = targets.find((t) => t.application.id === selected) ?? null;
   const coverage = React.useMemo(
     () =>
-      target && resumeText.trim()
-        ? summarizeCoverage(requirementsFromBullets(target.role.bullets), resumeText)
+      target && deferredResume.trim()
+        ? summarizeCoverage(requirementsFromBullets(target.role.bullets), deferredResume)
         : null,
-    [target, resumeText]
+    [target, deferredResume]
   );
 
   if (!ready || !resumeText.trim()) return null;

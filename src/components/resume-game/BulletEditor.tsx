@@ -1,4 +1,4 @@
-import type * as React from 'react';
+import * as React from 'react';
 import type { BulletRecord, Register } from '../../lib/resume-game';
 import {
   exampleFor,
@@ -43,12 +43,19 @@ export default function BulletEditor({
   onFieldChange,
   wording,
 }: Props) {
-  const suggestions = bullet ? generateBulletSuggestions(bullet, index ?? bullet.original) : [];
+  const suggestions = React.useMemo(
+    () => (bullet ? generateBulletSuggestions(bullet, index ?? bullet.original) : []),
+    [bullet, index]
+  );
   const current = bullet ? bullet.improved || bullet.original : '';
-  const parts = bullet ? scoreParts(current) : null;
+  const parts = React.useMemo(() => (bullet ? scoreParts(current) : null), [bullet, current]);
   const placeholders = FIELD_PLACEHOLDERS[register];
   const typedNumber = bullet?.fields.quantifier.trim() ?? '';
-  const lineMeasure = bullet ? findMeasures(bullet.original)[0] : undefined;
+  const originalText = bullet?.original ?? null;
+  const lineMeasure = React.useMemo(
+    () => (originalText !== null ? findMeasures(originalText)[0] : undefined),
+    [originalText]
+  );
   // Money reads best as "$1,200 in sales" or "for a $1,200 budget", which
   // join the line without an odd comma.
   const money = /^[$€£₹₦¥]\s?\d[\d,.]*[kKmM]?$/.test(typedNumber);
@@ -63,7 +70,10 @@ export default function BulletEditor({
   // The words each field started with. A keyboard visitor who tabs into a
   // field that still holds them gets them selected, so typing replaces them
   // instead of running into them.
-  const seeded = bullet ? seedFields(bullet.original) : null;
+  const seeded = React.useMemo(
+    () => (originalText !== null ? seedFields(originalText) : null),
+    [originalText]
+  );
   const selectSeeded =
     (field: 'verb' | 'task' | 'impact') =>
     (event: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {

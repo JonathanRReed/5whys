@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { type ReflectionForReuse, readReflectionForReuse } from '../lib/career-bridge';
+import { type ReflectionForReuse, readReflectionForReuse } from '../lib/bridge/reflection';
 import { cn } from '../lib/utils';
 import ConversationIngredients from './networking/ConversationIngredients';
 import IntroDraft from './networking/IntroDraft';

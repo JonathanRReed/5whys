@@ -107,7 +107,7 @@ export default function InterviewGlowUpWorkspace() {
   const touchedRef = React.useRef(false);
   // What storage held when this tab last read or wrote it: the raw text, to
   // notice another tab's write, and the data, to merge against.
-  const baseRef = React.useRef<{ raw: string | null; data: GlowUpData } | null>(null);
+  const baseRef = React.useRef<{ raw: string | null; data: GlowUpData; json: string } | null>(null);
 
   /**
    * Write this tab's data. When another tab wrote since we last read, merge
@@ -120,14 +120,14 @@ export default function InterviewGlowUpWorkspace() {
     const raw = readStoredJson();
     const toWrite = base && raw !== base.raw ? mergeGlowUp(base.data, ours, loadData()) : ours;
     if (!saveData(toWrite)) return null;
-    baseRef.current = { raw: readStoredJson(), data: toWrite };
+    baseRef.current = { raw: readStoredJson(), data: toWrite, json: JSON.stringify(toWrite) };
     return toWrite;
   }, []);
 
   React.useEffect(() => {
     const raw = readStoredJson();
     const stored = loadData();
-    baseRef.current = { raw, data: stored };
+    baseRef.current = { raw, data: stored, json: JSON.stringify(stored) };
     const opened = stored.currentRoleId
       ? ensurePacketForRole(stored, stored.currentRoleId)
       : stored;
@@ -164,12 +164,13 @@ export default function InterviewGlowUpWorkspace() {
   // a quick tab switch or a closed laptop never drops the last edit.
   React.useEffect(() => {
     if (!hydrated) return;
+    const dataJson = JSON.stringify(data);
     if (!touchedRef.current) {
-      if (JSON.stringify(data) === loadedJsonRef.current) return;
+      if (dataJson === loadedJsonRef.current) return;
       touchedRef.current = true;
     }
     // Nothing new since the last write (or since another tab's change was read in).
-    if (baseRef.current && JSON.stringify(data) === JSON.stringify(baseRef.current.data)) return;
+    if (baseRef.current && dataJson === baseRef.current.json) return;
     latestRef.current = data;
     setSaveState('saving');
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
@@ -223,8 +224,9 @@ export default function InterviewGlowUpWorkspace() {
       const raw = readStoredJson();
       if (raw === baseRef.current?.raw) return;
       const fresh = loadData();
-      baseRef.current = { raw, data: fresh };
-      if (!touchedRef.current) loadedJsonRef.current = JSON.stringify(fresh);
+      const freshJson = JSON.stringify(fresh);
+      baseRef.current = { raw, data: fresh, json: freshJson };
+      if (!touchedRef.current) loadedJsonRef.current = freshJson;
       setData(fresh);
     };
     window.addEventListener('pagehide', flush);

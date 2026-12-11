@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { readFocusedApplication } from '../../lib/career-bridge';
+import { readFocusedApplication } from '../../lib/bridge/roles';
 import { localDate } from '../../lib/local-date';
 import {
   completeRatings,

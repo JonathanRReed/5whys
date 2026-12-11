@@ -17,12 +17,8 @@ import {
   saveApplications,
   type TrackedApplication,
 } from '../../lib/applications';
-import {
-  RESUME_SESSION_KEY,
-  readResumeRewrites,
-  readResumeText,
-  rolesForApplications,
-} from '../../lib/career-bridge';
+import { RESUME_SESSION_KEY, readResumeRewrites, readResumeText } from '../../lib/bridge/resume';
+import { rolesForApplications } from '../../lib/bridge/roles';
 import { forgetDeskDrafts } from '../../lib/desk-drafts';
 import { onDeviceCleared } from '../../lib/device-events';
 import {

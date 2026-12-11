@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { saveRemappedDesks } from '../../lib/application-desk';
-import { applicationIdsForRole } from '../../lib/career-bridge';
+import { applicationIdsForRole } from '../../lib/bridge/roles';
 import {
   type Audience,
   getSkillName,

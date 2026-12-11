@@ -228,16 +228,21 @@ export default function RehearsalRoom() {
       return current;
     };
     void (async () => {
-      const [{ likelyQuestions }, { readProfile }, { readResumeText, readTrackedApplications }] =
-        await abortable(
-          Promise.all([
-            import('../../lib/local-ai'),
-            import('../../lib/profile'),
-            // The one cross-tool reader for applications and the resume.
-            import('../../lib/career-bridge'),
-          ]),
-          signal
-        );
+      const [
+        { likelyQuestions },
+        { readProfile },
+        { readResumeText },
+        { readTrackedApplications },
+      ] = await abortable(
+        Promise.all([
+          import('../../lib/local-ai'),
+          import('../../lib/profile'),
+          // The cross-tool readers for the resume and tracked applications.
+          import('../../lib/bridge/resume'),
+          import('../../lib/bridge/roles'),
+        ]),
+        signal
+      );
       signal.throwIfAborted();
       const current = open(readTrackedApplications());
       // The career review decides; without one, years of dated work on the

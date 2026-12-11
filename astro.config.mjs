@@ -17,6 +17,10 @@ export default defineConfig({
   // space between adjacent inline elements in the editorial copy. Keep the
   // pre-7 behaviour: collapse whitespace but never remove it between siblings.
   compressHTML: true,
+  prefetch: {
+    prefetchAll: true,
+    defaultStrategy: 'hover',
+  },
   build: {
     inlineStylesheets: 'never',
   },
