@@ -35,6 +35,7 @@ function harness(urls: string[], revisions: Record<string, string>) {
     (event: { waitUntil: (task: Promise<unknown>) => void }) => void
   >();
   const fetch = vi.fn(async (request: Request) => new Response(`fresh ${path(request)}`));
+  const skipWaiting = vi.fn(async () => {});
   const caches = {
     keys: async () => [...stores.keys()],
     open: async (name: string) => {
@@ -59,6 +60,7 @@ function harness(urls: string[], revisions: Record<string, string>) {
       ) => listeners.set(name, listener),
       location: { origin },
       clients: { claim: async () => {} },
+      skipWaiting,
     },
     caches,
     fetch,
@@ -76,7 +78,7 @@ function harness(urls: string[], revisions: Record<string, string>) {
     });
     await task;
   };
-  return { cache, stores, fetch, fire, opened };
+  return { cache, stores, fetch, fire, opened, skipWaiting };
 }
 
 test('a new version reuses immutable URLs and matching revisions, but refreshes HTML and changed assets', async () => {
@@ -121,6 +123,8 @@ test('a new version reuses immutable URLs and matching revisions, but refreshes 
     '/site.webmanifest',
   ]);
   expect(h.fetch.mock.calls.every(([request]) => request.cache === 'no-cache')).toBe(true);
+  // A complete install takes over without waiting for every tab to close.
+  expect(h.skipWaiting).toHaveBeenCalledOnce();
   expect(
     await (await h.cache('career-studio-shell-new').match('/_astro/core.12345678.js'))?.text()
   ).toBe('unchanged');
@@ -134,4 +138,16 @@ test('a new version reuses immutable URLs and matching revisions, but refreshes 
   expect(h.stores.has('career-studio-shell-old')).toBe(false);
   expect(h.stores.has('models-owned')).toBe(true);
   expect(h.opened.some((name) => name.startsWith('models-'))).toBe(false);
+});
+
+test('an install that cannot cache the shell never takes over', async () => {
+  const h = harness(['/', '/_astro/new.87654321.js'], {});
+  h.fetch.mockImplementation(async (request: Request) =>
+    new URL(request.url).pathname === '/'
+      ? new Response('fresh /')
+      : new Response('missing', { status: 404 })
+  );
+  await expect(h.fire('install')).rejects.toThrow('Could not cache');
+  expect(h.skipWaiting).not.toHaveBeenCalled();
+  expect(h.stores.has('career-studio-shell-new')).toBe(false);
 });

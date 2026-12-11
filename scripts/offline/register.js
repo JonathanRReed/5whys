@@ -10,7 +10,6 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker
       .register('/sw.js', { scope: '/', updateViaCache: 'none' })
       .then(() => {
-        window.dispatchEvent(new Event('career-studio:offline-change'));
         if (navigator.serviceWorker.controller) cacheUsed();
       })
       .catch(() => {});

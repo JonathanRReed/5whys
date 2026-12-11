@@ -48,7 +48,6 @@
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
   --shadow-pause-mark: -3px 0 0 hsl(var(--love));
-  --shadow-update-notice: 0 28px 70px -32px hsl(var(--background));
 }
 
 /* Alternative typefaces for the Aa menu. Self-hosted under the SIL Open Font

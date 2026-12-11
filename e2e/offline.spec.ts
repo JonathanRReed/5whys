@@ -128,7 +128,7 @@ test('the browser chrome uses the saved theme and follows a theme change', async
   await expect(chrome).toHaveAttribute('content', '#101312');
 });
 
-test('an update reuses unchanged assets, waits for approval, and keeps the saved draft', async ({
+test('an update reuses unchanged assets, takes over without a reload, and keeps the saved draft', async ({
   page,
   context,
 }) => {
@@ -155,16 +155,22 @@ test('an update reuses unchanged assets, waits for approval, and keeps the saved
   context.on('request', (request) => {
     if (request.serviceWorker()) updateRequests.push(new URL(request.url()).pathname);
   });
-  // A distinct main-script URL creates a real waiting worker without changing the shared dist.
+  await page.evaluate(() => {
+    document.documentElement.dataset.updateTest = 'before-update';
+  });
+  // A distinct main-script URL creates a real new worker without changing the shared dist.
   await page.evaluate(() =>
     navigator.serviceWorker
       .register('/sw.js?update-test=1', { scope: '/', updateViaCache: 'none' })
       .then(() => {})
   );
-  // The new worker precaches the whole shell before it waits; with the suite
-  // running in parallel that takes longer than the default five seconds.
-  const update = page.getByRole('button', { name: 'Update now' });
-  await expect(update).toBeVisible({ timeout: 45_000 });
+  // The new worker precaches the whole shell before it takes over; with the
+  // suite running in parallel that takes longer than the default five seconds.
+  await page.waitForFunction(
+    () => navigator.serviceWorker.controller?.scriptURL.includes('update-test=1'),
+    undefined,
+    { timeout: 45_000 }
+  );
   expect(
     updateRequests.filter(
       (path) => report.urls.includes(path) && !path.endsWith('/') && !path.endsWith('.html')
@@ -173,27 +179,16 @@ test('an update reuses unchanged assets, waits for approval, and keeps the saved
   expect(updateRequests.filter((path) => path.endsWith('/') || path.endsWith('.html')).length).toBe(
     report.urls.filter((path: string) => path.endsWith('/') || path.endsWith('.html')).length
   );
-  expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).not.toContain(
-    'update-test'
-  );
+  // No prompt, no reload, and the draft stays put.
+  await expect(page.getByRole('button', { name: /update now|reload page/i })).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-update-test', 'before-update');
   await expect(page.locator('#career-topic')).toHaveValue('Keep this draft through an update');
-  await page.evaluate(() => {
-    document.documentElement.dataset.updateTest = 'before-reload';
-  });
-  await update.click();
-  const reload = page.getByRole('button', { name: 'Reload page' });
-  await expect(reload).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-update-test', 'before-reload');
-  await expect(page.locator('#career-topic')).toHaveValue('Keep this draft through an update');
-  await Promise.all([page.waitForEvent('load'), reload.click()]);
+  await expect
+    .poll(() => page.evaluate(() => caches.keys()))
+    .not.toContain('career-studio-shell-before-update-test');
+  await page.reload();
   await waitForHydration(page);
-  expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toContain(
-    'update-test=1'
-  );
   await expect(page.locator('#career-topic')).toHaveValue('Keep this draft through an update');
-  expect(await page.evaluate(() => caches.keys())).not.toContain(
-    'career-studio-shell-before-update-test'
-  );
 });
 
 test('a visited PDF feature works offline with its lazy code and font data', async ({

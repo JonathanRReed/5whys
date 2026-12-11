@@ -49,7 +49,11 @@ self.addEventListener('install', (event) => {
         if (!existed) await caches.delete(CACHE_NAME);
         throw error;
       }
-      // Updates wait here until a visitor explicitly asks to apply them.
+      // Take over at once. A waiting worker never activates while any tab of
+      // the site stays open, so visitors were asked to update after every deploy.
+      // Nothing reloads: HTML is network-first, so pages already open move to the
+      // new version on their next navigation, and activation carries old assets over.
+      await self.skipWaiting();
     })()
   );
 });
@@ -87,7 +91,6 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data?.type === 'APPLY_UPDATE') event.waitUntil(self.skipWaiting());
   if (event.data?.type === 'CACHE_USED' && Array.isArray(event.data.urls)) {
     event.waitUntil(
       (async () => {

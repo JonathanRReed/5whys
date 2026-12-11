@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
-import UpdateNotice from '../src/components/UpdateNotice';
+import FeatureFailureNotice from '../src/components/FeatureFailureNotice';
 import {
   dismissFeatureFailure,
   FAILED_FEATURE_MESSAGE,
@@ -17,7 +17,7 @@ afterEach(() => {
 
 test('a missing offline module gives a readable alert and resets the action', async () => {
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-  render(<UpdateNotice />);
+  render(<FeatureFailureNotice />);
   const settled = vi.fn();
   await act(async () => {
     await runFeature(
