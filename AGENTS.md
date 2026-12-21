@@ -1,12 +1,12 @@
 # AGENTS.md
 
-## Values & Defaults
+## Project
 
-Career tools for students and early-career people. Every piece of user data lives on the visitor's device: nothing is sent to a server and the site sets no cookies. The homepage repeats that promise. Treat this file as strong defaults. If two instructions conflict, or a change would break one of the rules below, stop and ask for human sign-off before proceeding.
+Career tools for students and early-career people. Every piece of user data lives on the visitor's device: nothing is sent to a server and the site sets no cookies. The homepage repeats that promise.
 
-## Verification Loop
+## Verification
 
-Bun is the only package manager (`bun install`). Run these after every meaningful change. Fix all errors before reporting back:
+Bun is the only package manager (`bun install`). Run the relevant checks:
 
 - Typecheck: `bun run typecheck`
 - Lint: `bun run lint`
@@ -16,7 +16,7 @@ Bun is the only package manager (`bun install`). Run these after every meaningfu
 
 For anything visual, look at it in Night and Dawn and at a phone width. Fix Biome a11y findings, do not suppress them. Main deploys to Cloudflare after CI is green.
 
-## Failure-Mode Ledger
+## Project rules
 
 ### Data and privacy
 
@@ -45,9 +45,9 @@ For anything visual, look at it in Night and Dawn and at a phone width. Fix Biom
 - Elevation is declared once. Inline surfaces get a hairline border. Floating surfaces (dialog and select content) get a shadow and no border.
 - A component with no interactivity gets no client directive, so the page ships no JavaScript for it.
 
-## Workflows (Load on Demand)
+## References
 
-Do not guess multi-step procedures. Read the matching file before executing:
+Read the relevant guide:
 
 - Changing anything a user sees: `PRODUCT.md` and `DESIGN.md`
 - Adding a feature: `docs/superpowers/specs/2026-11-12-relaunch-design.md`
