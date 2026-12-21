@@ -6,7 +6,7 @@ Career tools for students and early-career people. Every piece of user data live
 
 ## Verification
 
-Bun is the only package manager (`bun install`). Run the relevant checks:
+Bun is the only package manager (`bun install`). Run these checks after each meaningful change and fix errors:
 
 - Typecheck: `bun run typecheck`
 - Lint: `bun run lint`
