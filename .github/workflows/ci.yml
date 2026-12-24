@@ -99,8 +99,10 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      # The runner image ships Chrome, so the system libraries are there already.
+      # --with-deps would fetch them again and can hang on the Ubuntu mirror.
       - name: Install Playwright Chromium
-        run: bunx playwright install --with-deps chromium
+        run: bunx playwright install chromium
 
       - name: Download build
         uses: actions/download-artifact@v7
