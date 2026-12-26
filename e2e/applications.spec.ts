@@ -159,3 +159,58 @@ test('Dashboard keeps the application and the reason when writes fail', async ({
   await expect(row).toHaveCount(0);
   await expect(page.locator('#app-row-first')).toBeFocused();
 });
+
+test('a failed role rename keeps the form open for retry', async ({ page }) => {
+  await injectWriteFailure(page);
+  await page.addInitScript(() => {
+    const timestamps = { createdAt: 1, updatedAt: 1 };
+    localStorage.setItem(
+      'career-applications',
+      JSON.stringify({
+        version: 1,
+        activeId: 'first',
+        applications: [{ id: 'first', title: 'Analyst', roleId: 'r1', ...timestamps }],
+      })
+    );
+    localStorage.setItem(
+      'interview-glow-up-data',
+      JSON.stringify({
+        version: 1,
+        roles: [
+          {
+            id: 'r1',
+            jobTitle: 'Analyst',
+            company: 'Acme',
+            rawJdText: 'Posting',
+            bullets: [],
+            ...timestamps,
+          },
+        ],
+        stories: [],
+        packets: [],
+        currentRoleId: 'r1',
+        currentPacketId: null,
+      })
+    );
+  });
+  await page.goto('/dashboard/');
+  await waitForHydration(page);
+  const row = page.locator('#app-row-first');
+  await row.getByRole('button', { name: /^Edit\b/ }).click();
+  const title = row.getByLabel('Role', { exact: true });
+  await title.fill('Designer');
+  const save = row.getByRole('button', { name: 'Save', exact: true });
+  const role = async () =>
+    JSON.parse((await readStorage(page, 'interview-glow-up-data')) ?? '{}').roles[0].jobTitle;
+  await blockWrite(page, 'interview-glow-up-data');
+  await save.click();
+  await expect(row.getByRole('alert')).toBeVisible();
+  await expect(title).toHaveValue('Designer');
+  await expect(page.getByText('Saved Designer.', { exact: true })).toHaveCount(0);
+  expect(await role()).toBe('Analyst');
+
+  await blockWrite(page, null);
+  await save.click();
+  await expect(title).toHaveCount(0);
+  expect(await role()).toBe('Designer');
+});

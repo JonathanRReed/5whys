@@ -357,7 +357,10 @@ export default function ApplicationsPanel({ applications, readiness, onChanged }
       const glow = loadData();
       const role = glow.roles.find((r) => r.id === app.roleId);
       if (role && (role.jobTitle !== title || role.company !== company)) {
-        saveData(updateRole(glow, role.id, { jobTitle: title, company }));
+        if (!saveData(updateRole(glow, role.id, { jobTitle: title, company }))) {
+          setEditing({ ...editing, failed: true });
+          return;
+        }
         onChanged();
       }
     }
